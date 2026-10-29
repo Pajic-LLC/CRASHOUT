@@ -5,7 +5,7 @@ CRASHOUT integration → engine regression and consumer validation. Do not merge
 repositories. Stop speculative engine expansion when the playable needs attention.
 
 First Block is deliberately smaller than the original full vertical-slice scope:
-46 entities, a road rectangle, one home shell/interior, store/forecourt, sidewalks,
+195 entities (including architectural detail), a road rectangle, one home shell/interior, store/forecourt, sidewalks,
 prototype palms, one player, one contact and one compact car. No final protagonist
 casting, licensed vehicles or Palma Bay production geography is implied.
 
@@ -30,6 +30,23 @@ presentation from the World and increments launch count. Schema versions are 1;
 there is no automatic game schema migration yet. Failed engine restore is
 transactional; multi-operation game actions are checked but not a new game-wide
 transaction API. Authoring source never becomes the active Runtime database.
+
+## Visual foundation pass (2026-10-29)
+
+The native scene now uses VICE's lit fallback for meshes without render materials:
+authored directional/point lights, hemispheric ambient fill and cascaded sun
+shadows. The authored sun now points down into the scene. Original procedural
+fronds/trunks, car wheels/glazing/trim, roof tiles, window frames, continuous
+sidewalk slabs, curbs and forecourt posts improve shape and scale. Hold right
+mouse and drag to orbit; focus changes and ordinary pointer motion no longer
+change the view. The mounted driver offset places the seated mannequin below the
+roof, while the driving camera tracks the car center independently of seat offset.
+On-foot strafing follows the actual camera right vector.
+
+This remains prototype art. These meshes still use vertex colors, without PBR
+surface textures, normal maps, reflection materials, production foliage or final
+characters. Wheels are part of the car mesh and do not yet spin or articulate.
+The renderer change makes basic shapes legible; it does not establish AAA fidelity.
 
 ## Next concrete production blockers
 

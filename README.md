@@ -24,14 +24,17 @@ python3 tools/play.py --vice /absolute/path/to/vice --resume SLOT
 
 On Windows use `python`, and the reported `Release/vice.exe`. Bootstrap verifies the
 exact engine revision in `vice.lock.json`. It currently pins a **candidate revision
-of VICE PR #432**, which adds generic headless project playback. The game does not
+of VICE PR #433**, which adds lit prototype surfaces on top of PR #432's
+headless project playback. The game does not
 require the separate physical-rig research PR #431. Update the lock only after
-validating both this project's CI and VICE's regressions.
+validating both this project's CI and VICE's regressions. This revision has local
+Mac acceptance evidence; hosted Windows game acceptance remains unverified.
 
 Build prints `game_executable`: launch that native executable for human play.
-WASD/arrows move or drive, mouse orbits camera, E enters/exits, Space brakes,
+WASD/arrows move or drive, E enters/exits, Space brakes,
 F interacts within two metres of the nearby contact. Stop before exiting. Escape
-closes the native Runtime. The default authored world has no automated driver.
+closes the native Runtime. Hold the right mouse button and drag to orbit; ordinary
+mouse movement leaves the camera steady. The default authored world has no automated driver.
 
 `tools/play.py` opens native play with a development console: type `save SLOT`
 there, then `quit`. Restart with `--resume SLOT`. Immutable World checkpoints and

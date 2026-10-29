@@ -48,11 +48,12 @@ bool schema(
   }
   return c.register_component_schema(s) == Result::success;
 }
+constexpr Vector3 driver_seat{-.35F, -.98F, -.15F};
 constexpr RelationKey knows() { return {id(1), id(4100), id(3)}; }
 constexpr RelationKey owns() { return {id(3), id(4101), id(2)}; }
 class Crashout final : public Game {
   bool forward_ = false, back_ = false, left_ = false, right_ = false,
-       brake_ = false;
+       brake_ = false, orbit_ = false;
   float yaw_ = 0, pitch_ = -.35F;
   bool checked(Context &c, Result r, ComponentData &session) {
     if (r == Result::success)
@@ -113,7 +114,7 @@ class Crashout final : public Game {
     if (c.read_character_attachment(id(1), a) != Result::success)
       return;
     auto r = a.attached ? c.detach_character(id(1), {2, -.5F, 0}, 1, .5F)
-                        : c.attach_character(id(1), id(2), {0, -.4F, 0}, 3);
+                        : c.attach_character(id(1), id(2), driver_seat, 3);
     if (r != Result::success)
       c.log(LogLevel::info,
             "Approach the car to enter; stop and find clear ground to exit.");
@@ -222,8 +223,10 @@ public:
   }
   void on_event(Context &c, const Event &e) override {
     if (e.kind == EventKind::window_focus_changed && !(e.flags & 1U))
-      forward_ = back_ = left_ = right_ = brake_ = false;
-    if (e.kind == EventKind::mouse_move) {
+      forward_ = back_ = left_ = right_ = brake_ = orbit_ = false;
+    if (e.kind == EventKind::mouse_button && e.code == 1U)
+      orbit_ = (e.flags & 1U) != 0;
+    if (e.kind == EventKind::mouse_move && orbit_) {
       yaw_ += static_cast<float>(e.delta_x) * .003F;
       pitch_ = std::clamp(pitch_ + static_cast<float>(e.delta_y) * .002F, -1.1F,
                           -.1F);
@@ -306,7 +309,7 @@ public:
         if (player.position[0] < -2.1) {
           checked(c, c.control_character(id(1), {2, 0, 0}), session);
           moving = true;
-        } else if (checked(c, c.attach_character(id(1), id(2), {0, -.4F, 0}, 3),
+        } else if (checked(c, c.attach_character(id(1), id(2), driver_seat, 3),
                            session))
           phase = 1;
       } else if (phase == 1) {
@@ -353,8 +356,8 @@ public:
       checked(
           c,
           c.control_character(
-              id(1), {walk_speed * (f * std::sin(yaw_) + s * std::cos(yaw_)), 0,
-                      walk_speed * (f * std::cos(yaw_) - s * std::sin(yaw_))}),
+              id(1), {walk_speed * (f * std::sin(yaw_) - s * std::cos(yaw_)), 0,
+                      walk_speed * (f * std::cos(yaw_) + s * std::sin(yaw_))}),
           session);
     }
     checked(c,
@@ -365,9 +368,10 @@ public:
                                 1, true, true),
             session);
     CameraPose camera;
-    camera.position[0] = player.position[0] - 6 * std::sin(yaw_);
-    camera.position[1] = player.position[1] + 3;
-    camera.position[2] = player.position[2] - 6 * std::cos(yaw_);
+    const auto &focus = attachment.attached ? car : player;
+    camera.position[0] = focus.position[0] - 6 * std::sin(yaw_);
+    camera.position[1] = focus.position[1] + 3;
+    camera.position[2] = focus.position[2] - 6 * std::cos(yaw_);
     float sy = std::sin((yaw_ + 3.141592654F) * .5F),
           cy = std::cos((yaw_ + 3.141592654F) * .5F),
           sp = std::sin(pitch_ * .5F), cp = std::cos(pitch_ * .5F);
