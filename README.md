@@ -18,6 +18,8 @@ tools on macOS ARM64; Visual Studio C++ tools on Windows x64).
 python3 tools/bootstrap.py --directory /absolute/path/outside/CRASHOUT/dependency
 python3 tools/build.py --vice /absolute/path/to/dependency/build/tools/vice_cli/vice
 python3 tools/smoke.py --vice /absolute/path/to/vice --output evidence/first-block.json
+python3 tools/play.py --vice /absolute/path/to/vice
+python3 tools/play.py --vice /absolute/path/to/vice --resume SLOT
 ```
 
 On Windows use `python`, and the reported `Release/vice.exe`. Bootstrap verifies the
@@ -30,6 +32,12 @@ Build prints `game_executable`: launch that native executable for human play.
 WASD/arrows move or drive, mouse orbits camera, E enters/exits, Space brakes,
 F interacts within two metres of the nearby contact. Stop before exiting. Escape
 closes the native Runtime. The default authored world has no automated driver.
+
+`tools/play.py` opens native play with a development console: type `save SLOT`
+there, then `quit`. Restart with `--resume SLOT`. Immutable World checkpoints and
+an atomic metadata-only slot pointer live in the OS user-data directory, outside
+the repository. Revision/checksum validation prevents accidental incompatible
+loads. This console is temporary development UX; an in-game save menu is pending.
 
 Build inputs are explicitly listed in `build-inputs.json`, copied into an immutable
 content-keyed OS cache outside cloud-synced source directories, and cooked/staged

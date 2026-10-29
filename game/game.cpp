@@ -64,7 +64,7 @@ class Crashout final : public Game {
   bool fact(Context &c, unsigned kind, EntityId target, ComponentData &session,
             double amount = 0) {
     WorldEventRequest event;
-    event.subject = id(1);
+    event.subject = kind == 2 ? id(2) : id(1);
     event.target = target;
     event.payload = data(4300, {ComponentKind::integer, ComponentKind::real});
     field(event.payload, 1).integer = kind;
@@ -118,6 +118,21 @@ class Crashout final : public Game {
 
 public:
   bool on_start(Context &c) override {
+    EntitySnapshot initial_player, initial_car, initial_contact, initial_camera,
+        initial_session;
+    if (c.read_entity(id(1), initial_player) != Result::success ||
+        c.read_entity(id(2), initial_car) != Result::success ||
+        c.read_entity(id(3), initial_contact) != Result::success ||
+        c.read_entity(id(4), initial_camera) != Result::success ||
+        c.read_entity(id(5), initial_session) != Result::success)
+      return false;
+    // Camera pose is World truth; reconstruct transient input angles on
+    // restart.
+    const auto &q = initial_camera.rotation;
+    const float camera_yaw = std::atan2(2 * (q[3] * q[1] + q[0] * q[2]),
+                                        1 - 2 * (q[0] * q[0] + q[1] * q[1]));
+    yaw_ = std::remainder(camera_yaw - 3.141592654F, 6.283185308F);
+    pitch_ = std::asin(std::clamp(2 * (q[3] * q[0] - q[1] * q[2]), -1.F, 1.F));
     using K = ComponentKind;
     if (!schema(c, 4000, "SessionState",
                 {{"launch_count", K::integer},

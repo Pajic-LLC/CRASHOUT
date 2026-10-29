@@ -26,7 +26,7 @@ def build(vice, smoke=False):
             raise ValueError(f'Invalid build input: {name}')
         inputs[name] = path.read_bytes()
     lock = (ROOT / 'vice.lock.json').read_bytes()
-    digest = hashlib.sha256(lock + bytes([smoke]))
+    digest = hashlib.sha256(lock + bytes([smoke]) + Path(__file__).read_bytes())
     for name, content in sorted(inputs.items()):
         digest.update(name.encode() + b'\0' + content)
     if sys.platform == 'darwin':
