@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cstring>
 #include <initializer_list>
+#include <limits>
 #include <utility>
 #include <vice/runtime/module_api.hpp>
 namespace {
@@ -99,10 +100,12 @@ class Crashout final : public Game {
       return false;
     field(relation, 1).real =
         std::max(0., field(relation, 1).real - field(condition, 1).real * .4);
-    ++field(relation, 2).integer;
+    if (field(relation, 2).integer < std::numeric_limits<std::int64_t>::max())
+      ++field(relation, 2).integer;
     if (!checked(c, c.set_relation_component(knows(), relation), session))
       return false;
-    ++field(session, 5).integer;
+    if (field(session, 5).integer < std::numeric_limits<std::int64_t>::max())
+      ++field(session, 5).integer;
     return true;
   }
   void toggle(Context &c) {
@@ -125,6 +128,14 @@ public:
         c.read_entity(id(3), initial_contact) != Result::success ||
         c.read_entity(id(4), initial_camera) != Result::success ||
         c.read_entity(id(5), initial_session) != Result::success)
+      return false;
+    CharacterSnapshot player_controller, contact_controller;
+    VehicleSnapshot vehicle_controller;
+    CharacterAttachmentSnapshot carrier;
+    if (c.read_character(id(1), player_controller) != Result::success ||
+        c.read_character(id(3), contact_controller) != Result::success ||
+        c.read_vehicle(id(2), vehicle_controller) != Result::success ||
+        c.read_character_attachment(id(1), carrier) != Result::success)
       return false;
     // Camera pose is World truth; reconstruct transient input angles on
     // restart.
@@ -171,17 +182,35 @@ public:
         return false;
     } else if (result != Result::success)
       return false;
+    if (field(session, 1).integer < 0 ||
+        field(session, 1).integer == std::numeric_limits<std::int64_t>::max() ||
+        field(session, 2).integer < 0 || field(session, 2).integer > 4 ||
+        field(session, 4).integer != 0 || field(session, 5).integer < 0 ||
+        field(session, 8).integer < 0 || field(condition, 1).real < 0 ||
+        field(condition, 1).real > 1 || field(condition, 2).integer < 0)
+      return false;
     RelationInfo r;
-    if (c.read_relation(knows(), r) == Result::no_relation) {
+    auto relation_result = c.read_relation(knows(), r);
+    if (relation_result == Result::no_relation) {
       if (c.add_relation(knows()) != Result::success)
         return false;
       auto relation = data(4200, {K::real, K::integer});
       field(relation, 1).real = .8;
       if (c.set_relation_component(knows(), relation) != Result::success)
         return false;
-    }
-    if (c.read_relation(owns(), r) == Result::no_relation &&
-        c.add_relation(owns()) != Result::success)
+    } else if (relation_result != Result::success)
+      return false;
+    ComponentData relationship;
+    if (c.read_relation_component(knows(), id(4200), relationship) !=
+            Result::success ||
+        field(relationship, 1).real < 0 || field(relationship, 1).real > 1 ||
+        field(relationship, 2).integer < 0)
+      return false;
+    relation_result = c.read_relation(owns(), r);
+    if (relation_result == Result::no_relation) {
+      if (c.add_relation(owns()) != Result::success)
+        return false;
+    } else if (relation_result != Result::success)
       return false;
     ++field(session, 1).integer;
     if (!fact(c, 1, id(5), session))
@@ -262,7 +291,9 @@ public:
       if (fact(c, 2, hit, session, closing)) {
         field(condition, 1).real =
             std::min(1., field(condition, 1).real + closing * .025);
-        ++field(condition, 2).integer;
+        if (field(condition, 2).integer <
+            std::numeric_limits<std::int64_t>::max())
+          ++field(condition, 2).integer;
       }
     }
     field(condition, 5).boolean = touching ? 1 : 0;

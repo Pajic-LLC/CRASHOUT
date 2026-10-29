@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import tempfile
+import subprocess
 from build import ROOT, build, command
 
 def ident(n):
@@ -65,10 +66,15 @@ def smoke(vice):
         assert resumed_fact['parent_state']=='included'
         assert resume['causal_history']['history_id'] == done['causal_history']['history_id']
         assert {e['id'] for e in events}.issubset({e['id'] for e in continued})
+    invalid = build(vice, True, initial_phase=99)
+    with tempfile.TemporaryDirectory(prefix='crashout-invalid-') as temp:
+        rejected = Path(temp) / 'must-not-exist.vworldc'
+        process = subprocess.run([str(vice),'runtime','simulate',invalid['game_executable'],'1',str(rejected)], capture_output=True, text=True, timeout=60)
+        assert process.returncode == 3 and not rejected.exists(), (process.stdout, process.stderr)
     assert before == {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in before}
     return {'ok':True,'checks':['walk','mount_and_drive','physics_contact_damage','safe_exit',
             'contact_consequence','checkpoint_restore_each_phase','persistent_causal_chain',
-            'no_duplicate_damage_or_conversation','source_unchanged'],'observed':evidence}
+            'no_duplicate_damage_or_conversation','invalid_game_state_rejected','source_unchanged'],'observed':evidence}
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()

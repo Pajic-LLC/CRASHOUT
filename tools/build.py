@@ -17,7 +17,7 @@ def command(vice, *args):
         raise RuntimeError(result.stdout + '\n' + result.stderr)
     return json.loads(result.stdout)['data']
 
-def build(vice, smoke=False):
+def build(vice, smoke=False, initial_phase=0):
     manifest = json.loads((ROOT / 'build-inputs.json').read_text())
     inputs = {}
     for name in manifest['files']:
@@ -26,7 +26,7 @@ def build(vice, smoke=False):
             raise ValueError(f'Invalid build input: {name}')
         inputs[name] = path.read_bytes()
     lock = (ROOT / 'vice.lock.json').read_bytes()
-    digest = hashlib.sha256(lock + bytes([smoke]) + Path(__file__).read_bytes())
+    digest = hashlib.sha256(lock + json.dumps([smoke, initial_phase]).encode() + Path(__file__).read_bytes())
     for name, content in sorted(inputs.items()):
         digest.update(name.encode() + b'\0' + content)
     if sys.platform == 'darwin':
@@ -49,6 +49,7 @@ def build(vice, smoke=False):
 component c9000000-0000-4000-8000-000000000fa0 1 "SessionState" fields 8 1 integer "launch_count" 2 integer "phase" 3 bool "smoke_mode" 4 integer "health" 5 integer "interactions" 6 id "cause_history" 7 id "cause_id" 8 integer "cause_sequence"
 ''', 1)
         source = source.replace('entity c9000000-0000-4000-8000-000000000005 none', 'entity c9000000-0000-4000-8000-000000000005 none state c9000000-0000-4000-8000-000000000fa0 1 8 1 integer 0 2 integer 0 3 bool 1 4 integer 0 5 integer 0 6 id c9000000-0000-4000-8000-000000000005 7 id c9000000-0000-4000-8000-000000000005 8 integer 0')
+        source = source.replace('2 integer 0 3 bool 1', f'2 integer {initial_phase} 3 bool 1', 1)
         world.write_text(source)
     return command(vice, 'project', 'build', stage / 'crashout.viceproj')
 
