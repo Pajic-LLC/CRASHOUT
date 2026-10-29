@@ -242,9 +242,9 @@ public:
       right_ = down;
     if (k == Key::space)
       brake_ = down;
-    if (k == Key::e && down)
+    if (k == Key::e && down && !(e.flags & 2U))
       toggle(c);
-    if (k == Key::f && down) {
+    if (k == Key::f && down && !(e.flags & 2U)) {
       ComponentData session, condition;
       if (c.read_component(id(5), id(4000), session) == Result::success &&
           c.read_component(id(2), id(4001), condition) == Result::success) {
@@ -349,11 +349,13 @@ public:
       float f = float(forward_) - float(back_),
             s = float(right_) - float(left_);
       moving = f != 0 || s != 0;
-      checked(c,
-              c.control_character(
-                  id(1), {2 * (f * std::sin(yaw_) + s * std::cos(yaw_)), 0,
-                          2 * (f * std::cos(yaw_) - s * std::sin(yaw_))}),
-              session);
+      const float walk_speed = 2 / std::max(1.F, std::hypot(f, s));
+      checked(
+          c,
+          c.control_character(
+              id(1), {walk_speed * (f * std::sin(yaw_) + s * std::cos(yaw_)), 0,
+                      walk_speed * (f * std::cos(yaw_) - s * std::sin(yaw_))}),
+          session);
     }
     checked(c,
             c.control_animation(id(1),
