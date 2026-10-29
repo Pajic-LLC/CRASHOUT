@@ -1,0 +1,41 @@
+name: CRASHOUT consumer
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  first-block:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS ARM64
+            os: macos-15
+          - name: Windows x64
+            os: windows-2025
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build pinned public VICE dependency
+        shell: python
+        run: |
+          import os, pathlib, subprocess, sys
+          dependency=pathlib.Path(os.environ['RUNNER_TEMP'])/'crashout-dependency'
+          subprocess.run([sys.executable,'tools/bootstrap.py','--directory',str(dependency)],check=True)
+      - name: Build game and execute save/restart loop
+        shell: python
+        run: |
+          import os, pathlib, subprocess, sys
+          build=pathlib.Path(os.environ['RUNNER_TEMP'])/'crashout-dependency/build/tools/vice_cli'
+          choices=[build/'Release/vice.exe',build/'vice',build/'vice.exe']
+          vice=next(p for p in choices if p.is_file())
+          subprocess.run([sys.executable,'tools/smoke.py','--vice',str(vice),'--output','evidence/first-block.json'],check=True)
+          subprocess.run([sys.executable,'tools/build.py','--vice',str(vice)],check=True)
+      - name: Preserve authoritative inspection evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: first-block-${{ matrix.name }}
+          path: evidence/

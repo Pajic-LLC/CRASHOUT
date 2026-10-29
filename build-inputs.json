@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "files": [
+    "crashout.viceproj",
+    "assets/character/character.vrig",
+    "assets/character/node_11.vmesh",
+    "assets/meshes/asphalt.vmesh",
+    "assets/meshes/barrier.vmesh",
+    "assets/meshes/compact.vmesh",
+    "assets/meshes/glass.vmesh",
+    "assets/meshes/grass.vmesh",
+    "assets/meshes/palm.vmesh",
+    "assets/meshes/roof.vmesh",
+    "assets/meshes/stucco.vmesh",
+    "assets/meshes/trunk.vmesh",
+    "assets/meshes/white.vmesh",
+    "assets/worlds/first_block.vworld",
+    "game/game.cpp"
+  ]
+}

@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Drive normal game controls, then inspect authoritative checkpoints."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+from build import ROOT, build, command
+
+def ident(n):
+    return f'c9000000-0000-4000-8000-{n:012x}'
+
+def entity(world, n):
+    return next(e for e in world['entities'] if e['id'] == ident(n))
+
+def payload(owner, n):
+    d = next(p for p in owner['component_payloads'] if p['type'] == ident(n))
+    return {f['id']: f['value'] for f in d['fields']}
+
+def smoke(vice):
+    before = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+              for name in json.loads((ROOT / 'build-inputs.json').read_text())['files']}
+    staged = build(vice, True)
+    exe = staged['game_executable']
+    evidence = {}
+    with tempfile.TemporaryDirectory(prefix='crashout-smoke-') as temp:
+        root = Path(temp)
+        previous = None
+        for name, steps in [('walking',120), ('driving',240), ('complete',2400), ('resumed',120)]:
+            checkpoint = root / (name + '.vworldc')
+            args = ['runtime','simulate',exe,steps,checkpoint]
+            if previous:
+                args += ['--restore',previous]
+            command(vice,*args)
+            world = command(vice,'world','inspect',checkpoint)
+            session = payload(entity(world,5),4000)
+            condition = payload(entity(world,2),4001)
+            assert int(session[4]) == 0, (name,session)
+            evidence[name] = {'session':session,'condition':condition,
+                              'player':entity(world,1),'car':entity(world,2),
+                              'relations':world['relations'],'causal_history':world['causal_history'],
+                              'clock':world['world_clock'],
+                              'sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest()}
+            previous = checkpoint
+        walk,drive,done,resume = (evidence[n] for n in ('walking','driving','complete','resumed'))
+        assert int(walk['session'][2]) == 0 and walk['player']['spatial']['global_position'][0] > -4
+        assert int(drive['session'][2]) == 1 and drive['player']['character_attachment']['carrier'] == ident(2)
+        assert drive['car']['vehicle']['distance'] > .1
+        assert int(done['session'][2]) == 4 and int(done['session'][5]) == 1
+        assert done['player']['character_attachment'] is None
+        assert int(done['condition'][2]) == 1 and done['condition'][1] > 0
+        assert int(resume['session'][1]) == 4 and int(resume['session'][2]) == 4
+        assert resume['condition'][1] == done['condition'][1]
+        assert resume['condition'][2] == done['condition'][2]
+        assert resume['relations'] == done['relations']
+        assert resume['clock']['ticks'] > done['clock']['ticks']
+        events = done['causal_history']['events']
+        facts = [e for e in events if e['kind']=='world_event']
+        conversation = facts[-1]
+        assert conversation['payload'][0]['fields'][0]['value'] == '3'
+        assert conversation['parent_sequence'] > 0 and conversation['parent_state']=='included'
+        continued = resume['causal_history']['events']
+        resumed_fact = [e for e in continued if e['kind']=='world_event'][-1]
+        assert resumed_fact['parent_id'] == conversation['id']
+        assert resumed_fact['parent_state']=='included'
+        assert resume['causal_history']['history_id'] == done['causal_history']['history_id']
+        assert {e['id'] for e in events}.issubset({e['id'] for e in continued})
+    assert before == {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in before}
+    return {'ok':True,'checks':['walk','mount_and_drive','physics_contact_damage','safe_exit',
+            'contact_consequence','checkpoint_restore_each_phase','persistent_causal_chain',
+            'no_duplicate_damage_or_conversation','source_unchanged'],'observed':evidence}
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--vice',type=Path,required=True)
+    parser.add_argument('--output',type=Path)
+    a=parser.parse_args()
+    result=smoke(a.vice.resolve())
+    text=json.dumps(result,indent=2)+'\n'
+    if a.output:
+        a.output.parent.mkdir(parents=True,exist_ok=True)
+        a.output.write_text(text)
+    print(json.dumps({'ok':result['ok'],'checks':result['checks']}))

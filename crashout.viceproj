@@ -1,0 +1,7 @@
+vice-project 1
+id c9000000-0000-4000-8000-000000002328
+name "CRASHOUT First Block"
+game_name "CRASHOUT Phase 0 - WASD move/drive | E enter/exit | F talk | Space brake"
+game_target "crashout"
+assets "assets"
+startup_world "worlds/first_block.vworld"

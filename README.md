@@ -1,0 +1,50 @@
+# CRASHOUT — First Block
+
+CRASHOUT is VICE's first production-driving game project. This private repository
+owns the world, assets, handling setup, player controls, vehicle damage rules,
+contact relationships and its acceptance scenario. VICE remains a separate engine.
+
+The current milestone is a small Florida-inspired prototype block: walk from a
+home, enter an unbranded compact, drive, hit an avoidable barrier, exit, talk to a
+nearby contact, save and restart. The automated driver uses the same SDK controls
+as human input. It never teleports to complete the scenario or fabricates damage.
+
+## Build
+
+Requires Python 3, Git, CMake 3.28+ and the platform C++ compiler (Apple command-line
+tools on macOS ARM64; Visual Studio C++ tools on Windows x64).
+
+```
+python3 tools/bootstrap.py --directory /absolute/path/outside/CRASHOUT/dependency
+python3 tools/build.py --vice /absolute/path/to/dependency/build/tools/vice_cli/vice
+python3 tools/smoke.py --vice /absolute/path/to/vice --output evidence/first-block.json
+```
+
+On Windows use `python`, and the reported `Release/vice.exe`. Bootstrap verifies the
+exact engine revision in `vice.lock.json`. It currently pins a **candidate revision
+of VICE PR #432**, which adds generic headless project playback. The game does not
+require the separate physical-rig research PR #431. Update the lock only after
+validating both this project's CI and VICE's regressions.
+
+Build prints `game_executable`: launch that native executable for human play.
+WASD/arrows move or drive, mouse orbits camera, E enters/exits, Space brakes,
+F interacts within two metres of the nearby contact. Stop before exiting. Escape
+closes the native Runtime. The default authored world has no automated driver.
+
+Build inputs are explicitly listed in `build-inputs.json`, copied into an immutable
+content-keyed OS cache outside cloud-synced source directories, and cooked/staged
+through the standard VICE CLI. Game builds contain no vendored engine source.
+
+## What is proven
+
+`tools/smoke.py` builds the actual native module, then runs it against VICE's real
+physics/presentation lifecycle. Four separate Runtime sessions checkpoint and
+resume during walking, mounted driving, completed collision/interaction, and after
+completion. Assertions cover persistent IDs, contact damage, safe exit, relationship
+consequences, retained causal parents, time, and absence of duplicated damage or
+interaction. CI runs this on macOS ARM64 and Windows x64.
+
+These are prototype visuals and a technical first playable, not final character
+animation, driving quality, a polished conversation system or finished game UI.
+Headless tests do not establish rendering, actual input or audible playback quality.
+See `docs/PHASE0.md` for current gaps and production priorities.
