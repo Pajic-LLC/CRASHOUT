@@ -9,6 +9,13 @@ home, enter an unbranded compact, drive, hit an avoidable barrier, exit, talk to
 nearby contact, save and restart. The automated driver uses the same SDK controls
 as human input. It never teleports to complete the scenario or fabricates damage.
 
+## Game direction
+
+`docs/PHASE0.md` defines the immediate production milestone. For the long-term game
+scope, story foundation, dynamic relationship rules and narrative guardrails, read
+`docs/GAME_SCOPE.md` before making CRASHOUT-specific product or social-system
+assumptions. Game-specific semantics stay here; VICE remains generic.
+
 ## Build
 
 Requires Python 3, Git, CMake 3.28+ and the platform C++ compiler (Apple command-line
