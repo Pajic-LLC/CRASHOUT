@@ -11,10 +11,20 @@ as human input. It never teleports to complete the scenario or fabricates damage
 
 ## Game direction
 
-`docs/PHASE0.md` defines the immediate production milestone. For the long-term game
-scope, story foundation, dynamic relationship rules and narrative guardrails, read
-`docs/GAME_SCOPE.md` before making CRASHOUT-specific product or social-system
-assumptions. Game-specific semantics stay here; VICE remains generic.
+Read the design docs together before making product assumptions:
+
+- `docs/PHASE0.md` — immediate production milestone and current blockers.
+- `docs/GAME_SCOPE.md` — current story, protagonist, relationships, dynamic social
+  casting and narrative guardrails.
+- `docs/PRODUCT_SCOPE.md` — broader long-term CRASHOUT world and systems scope,
+  preserving the 2026-10-27 game/VICE reference so narrower later discussions do
+  not accidentally erase vehicles, traffic, economy, property, weather, audio,
+  phone, population, persistence and other product pillars.
+
+Where the documents differ, `PHASE0.md` governs what is being built right now,
+`GAME_SCOPE.md` governs current narrative decisions, and `PRODUCT_SCOPE.md`
+preserves the broader target. Game-specific semantics stay here; VICE remains
+generic.
 
 ## Build
 
