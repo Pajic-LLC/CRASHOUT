@@ -41,7 +41,9 @@ loads. This console is temporary development UX; an in-game save menu is pending
 
 Build inputs are explicitly listed in `build-inputs.json`, copied into an immutable
 content-keyed OS cache outside cloud-synced source directories, and cooked/staged
-through the standard VICE CLI. Game builds contain no vendored engine source.
+through the standard VICE CLI. The cache also includes the CLI installation path
+so CMake module caches cannot leak absolute SDK paths between engine checkouts.
+Game builds contain no vendored engine source.
 
 ## What is proven
 

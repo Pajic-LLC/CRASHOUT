@@ -26,7 +26,10 @@ def build(vice, smoke=False, initial_phase=0):
             raise ValueError(f'Invalid build input: {name}')
         inputs[name] = path.read_bytes()
     lock = (ROOT / 'vice.lock.json').read_bytes()
-    digest = hashlib.sha256(lock + json.dumps([smoke, initial_phase]).encode() + Path(__file__).read_bytes())
+    # CMake module builds record absolute SDK source paths. Never share their
+    # build tree across engine installations, even at the same locked revision.
+    digest = hashlib.sha256(lock + str(vice.resolve()).encode() +
+                            json.dumps([smoke, initial_phase]).encode() + Path(__file__).read_bytes())
     for name, content in sorted(inputs.items()):
         digest.update(name.encode() + b'\0' + content)
     if sys.platform == 'darwin':
