@@ -9,11 +9,19 @@ home, enter an unbranded compact, drive, hit an avoidable barrier, exit, talk to
 nearby contact, save and restart. The automated driver uses the same SDK controls
 as human input. It never teleports to complete the scenario or fabricates damage.
 
+Before broad game expansion, CRASHOUT must pass the showcase quality gate in
+`docs/SHOWCASE_GATE.md`: one tiny Tyler-and-car slice must look and feel genuinely
+premium in both daytime and night conditions. The purpose is to prove the visual,
+physical and sensory ceiling before scaling the city and feature set.
+
 ## Game direction
 
 Read the design docs together before making product assumptions:
 
-- `docs/PHASE0.md` — immediate production milestone and current blockers.
+- `docs/PHASE0.md` — immediate technical production milestone and current blockers.
+- `docs/SHOWCASE_GATE.md` — quality gate that must be proven before broad game
+  expansion: Tyler, car, one block, day/night, presentation-grade graphics/audio/
+  camera/driving.
 - `docs/GAME_SCOPE.md` — current story, protagonist, relationships, dynamic social
   casting and narrative guardrails.
 - `docs/PRODUCT_SCOPE.md` — broader long-term CRASHOUT world and systems scope,
@@ -21,7 +29,8 @@ Read the design docs together before making product assumptions:
   not accidentally erase vehicles, traffic, economy, property, weather, audio,
   phone, population, persistence and other product pillars.
 
-Where the documents differ, `PHASE0.md` governs what is being built right now,
+Where the documents differ, `PHASE0.md` governs what is being built technically
+right now, `SHOWCASE_GATE.md` governs the quality threshold before expansion,
 `GAME_SCOPE.md` governs current narrative decisions, and `PRODUCT_SCOPE.md`
 preserves the broader target. Game-specific semantics stay here; VICE remains
 generic.
@@ -74,4 +83,5 @@ interaction. CI runs this on macOS ARM64 and Windows x64.
 These are prototype visuals and a technical first playable, not final character
 animation, driving quality, a polished conversation system or finished game UI.
 Headless tests do not establish rendering, actual input or audible playback quality.
-See `docs/PHASE0.md` for current gaps and production priorities.
+See `docs/PHASE0.md` for current gaps and `docs/SHOWCASE_GATE.md` for the presentation
+bar the project must prove next.
