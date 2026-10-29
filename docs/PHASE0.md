@@ -31,18 +31,40 @@ there is no automatic game schema migration yet. Failed engine restore is
 transactional; multi-operation game actions are checked but not a new game-wide
 transaction API. Authoring source never becomes the active Runtime database.
 
+## Controller acceptance requirement
+
+Gamepad input is a Phase 0 showcase requirement, not a post-demo enhancement.
+VICE must expose a generic gamepad layer instead of CRASHOUT binding directly to a
+specific controller API. Physical devices map to normalized buttons, sticks and
+triggers; CRASHOUT maps those generic inputs to game actions.
+
+A paired or wired supported controller on macOS or Windows must work without a
+special launch path. Hot-plug, disconnect/reconnect and device handoff must be
+handled cleanly. Analog steering uses the full signed stick range; throttle and
+brake use independent 0..1 trigger values rather than digital on/off emulation.
+Dead zones, response curves and filtering must be configurable so small hardware
+noise does not move the player or vehicle while useful analog precision is kept.
+
+Keyboard and mouse remain fully supported, but controller is the primary feel
+target for the showcase. Character movement, camera response, vehicle steering,
+throttle and braking must all be tuned with a controller in hand. A showcase that
+looks correct but has coarse or digital-feeling vehicle control does not pass the
+First Believable Minute bar.
+
 ## Next concrete production blockers
 
 1. Legible in-game interaction prompts, vehicle state and save feedback.
 2. In-game save/load UI through a generic Runtime checkpoint request contract.
    The current CLI/console development path is not shipping game UX.
-3. Character-facing animation, seat/exit alignment, camera feel and collision-safe
+3. Generic VICE gamepad input with analog sticks/triggers, hot-plug/reconnect,
+   configurable dead zones/response curves and CRASHOUT action mappings.
+4. Character-facing animation, seat/exit alignment, camera feel and collision-safe
    camera behaviour. Current weighted procedural avatar is a placeholder.
-4. Vehicle handling/feedback, wheel/suspension presentation, collision audio and
+5. Vehicle handling/feedback, wheel/suspension presentation, collision audio and
    visible damage. Current scalar damage persists but does not deform the mesh.
-5. Replace blockout with a small coherent authored environment, better lighting
+6. Replace blockout with a small coherent authored environment, better lighting
    and art direction. Keep a fast reproducible acceptance scene.
-6. Only then add a useful schedule/message consequence, navigation and perception.
+7. Only then add a useful schedule/message consequence, navigation and perception.
 
 Game-module operations never expose solver/backend types. No phone, police, school,
 traffic or game-specific social concepts go into VICE. Every reusable addition
