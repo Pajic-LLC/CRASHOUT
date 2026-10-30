@@ -216,7 +216,7 @@ for suffix in ['l','r']:
  for j in range(13):
   t=j/12;x=cx+(t-.5)*.095/k;z=.011/k+math.sin(math.pi*t)*.052/k
   vs.extend([(x,cy-.045/k,z),(x,cy+.025/k,z)])
- for j in range(12):a=j*2;fs.append((a,a+1,a+3,a+2))
+ for j in range(12):a=j*2;fs.append((a,a+2,a+3,a+1))
  me2=bpy.data.meshes.new('Slide strap');me2.from_pydata(vs,[],fs);me2.update();strap=bpy.data.objects.new('SlideStrap_'+suffix,me2);bpy.context.collection.objects.link(strap)
  thick=strap.modifiers.new('Padded strap thickness','SOLIDIFY');thick.thickness=.004/k;thick.offset=0
  bevel=strap.modifiers.new('Rounded strap edges','BEVEL');bevel.width=.003/k;bevel.segments=3

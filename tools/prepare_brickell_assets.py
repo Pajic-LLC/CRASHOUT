@@ -65,8 +65,6 @@ material('marking',(.70,.68,.58),0,.9)
 material('hair-strands',(1,1,1),0,.76)
 material('gold',(.56,.35,.10),1,.25)
 material('socks',(.85,.86,.83),0,.95,tex='cotton')
-material('gold',(.56,.35,.10),1,.25)
-material('socks',(.85,.86,.83),0,.95,tex='cotton')
 shutil.copyfile(W/'vendor/textures/afternoon.hdr',A/'images/afternoon.hdr')
 (A/'environments/summer.venv').write_text(f'''vice-environment 1
 id {uid(49000)}
