@@ -77,16 +77,16 @@ vertex 0.0910000056 1.65992594 0.0399902016 1 1 1 0 0.479083329 -0.877769411 0.6
 vertex 0.0910000056 1.65832603 0.0395614766 1 1 1 0 0 -1 0.699999988 0.5
 vertex 0.0910000056 1.65672612 0.0399902016 1 1 1 0 -0.479083329 -0.877769411 0.699999988 0.666666687
 vertex 0.0910000056 1.65555477 0.0411614813 1 1 1 0 -0.843780875 -0.536687851 0.699999988 0.833333313
+triangle 73 72 2
+triangle 73 2 3
+triangle 71 70 0
+triangle 71 0 1
 triangle 74 73 3
 triangle 74 3 4
 triangle 72 71 1
 triangle 72 1 2
 triangle 70 36 0
 triangle 56 74 4
-triangle 73 72 2
-triangle 73 2 3
-triangle 71 70 0
-triangle 71 0 1
 triangle 4 3 8
 triangle 4 8 9
 triangle 2 1 6
@@ -97,6 +97,8 @@ triangle 3 2 7
 triangle 3 7 8
 triangle 1 0 5
 triangle 1 5 6
+triangle 9 8 13
+triangle 9 13 14
 triangle 7 6 11
 triangle 7 11 12
 triangle 5 34 10
@@ -105,18 +107,19 @@ triangle 8 7 12
 triangle 8 12 13
 triangle 6 5 10
 triangle 6 10 11
-triangle 9 8 13
-triangle 9 13 14
+triangle 14 13 18
+triangle 14 18 19
+triangle 12 11 16
+triangle 12 16 17
 triangle 10 33 15
 triangle 53 14 19
 triangle 13 12 17
 triangle 13 17 18
 triangle 11 10 15
 triangle 11 15 16
-triangle 14 13 18
-triangle 14 18 19
-triangle 12 11 16
-triangle 12 16 17
+triangle 17 16 21
+triangle 17 21 22
+triangle 15 32 20
 triangle 52 19 24
 triangle 18 17 22
 triangle 18 22 23
@@ -124,9 +127,7 @@ triangle 16 15 20
 triangle 16 20 21
 triangle 19 18 23
 triangle 19 23 24
-triangle 17 16 21
-triangle 17 21 22
-triangle 15 32 20
+triangle 20 31 25
 triangle 51 24 29
 triangle 23 22 27
 triangle 23 27 28
@@ -136,7 +137,6 @@ triangle 24 23 28
 triangle 24 28 29
 triangle 22 21 26
 triangle 22 26 27
-triangle 20 31 25
 triangle 50 29 48
 triangle 28 27 44
 triangle 28 44 46
@@ -147,6 +147,7 @@ triangle 29 46 48
 triangle 27 26 42
 triangle 27 42 44
 triangle 25 30 40
+triangle 59 49 64
 triangle 47 45 62
 triangle 47 62 63
 triangle 43 41 60
@@ -156,7 +157,9 @@ triangle 49 63 64
 triangle 45 43 61
 triangle 45 61 62
 triangle 41 39 60
-triangle 59 49 64
+triangle 58 64 69
+triangle 63 62 67
+triangle 63 67 68
 triangle 61 60 65
 triangle 61 65 66
 triangle 64 63 68
@@ -164,16 +167,13 @@ triangle 64 68 69
 triangle 62 61 66
 triangle 62 66 67
 triangle 60 38 65
-triangle 58 64 69
-triangle 63 62 67
-triangle 63 67 68
+triangle 68 67 72
+triangle 68 72 73
+triangle 66 65 70
+triangle 66 70 71
 triangle 69 68 73
 triangle 69 73 74
 triangle 67 66 71
 triangle 67 71 72
 triangle 65 37 70
 triangle 57 69 74
-triangle 68 67 72
-triangle 68 72 73
-triangle 66 65 70
-triangle 66 70 71

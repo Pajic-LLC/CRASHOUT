@@ -213,10 +213,16 @@ for suffix in ['l','r']:
  me=bpy.data.meshes.new('Slide sole');me.from_pydata(vs,[],fs);me.update();shoe=bpy.data.objects.new('Slide_'+suffix,me);bpy.context.collection.objects.link(shoe)
  # Arch strap, open heel and visible toes.
  vs=[];fs=[]
- for j in range(13):
-  t=j/12;x=cx+(t-.5)*.095/k;z=.011/k+math.sin(math.pi*t)*.052/k
-  vs.extend([(x,cy-.045/k,z),(x,cy+.025/k,z)])
- for j in range(12):a=j*2;fs.append((a,a+2,a+3,a+1))
+ from mathutils.bvhtree import BVHTree
+ sock=bpy.data.objects['Socks_'+suffix];bm=bmesh.new();bm.from_mesh(sock.data);surface=BVHTree.FromBMesh(bm)
+ for j in range(17):
+  t=j/16;x=cx+(t-.5)*.104/k
+  for y in [cy-.050/k,cy+.035/k]:
+   hit,_,_,_=surface.ray_cast(Vector((x,y,.30/k)),Vector((0,0,-1)))
+   z=max(.012/k,hit.z+.005/k) if hit is not None else .012/k
+   vs.append((x,y,z))
+ bm.free()
+ for j in range(16):a=j*2;fs.append((a,a+2,a+3,a+1))
  me2=bpy.data.meshes.new('Slide strap');me2.from_pydata(vs,[],fs);me2.update();strap=bpy.data.objects.new('SlideStrap_'+suffix,me2);bpy.context.collection.objects.link(strap)
  thick=strap.modifiers.new('Padded strap thickness','SOLIDIFY');thick.thickness=.004/k;thick.offset=0
  bevel=strap.modifiers.new('Rounded strap edges','BEVEL');bevel.width=.003/k;bevel.segments=3
