@@ -1,5 +1,7 @@
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <source_location>
 #include <cstring>
 #include <initializer_list>
 #include <limits>
@@ -7,6 +9,7 @@
 #include <vice/runtime/module_api.hpp>
 namespace {
 using namespace vice::runtime::module;
+#include "foot_bindings.hpp"
 constexpr EntityId id(unsigned n) {
   EntityId v{};
   v.bytes[0] = 0xc9;
@@ -16,6 +19,7 @@ constexpr EntityId id(unsigned n) {
     v.bytes[15 - i] = static_cast<std::uint8_t>(n >> (8 * i));
   return v;
 }
+bool same_entity(EntityId a,EntityId b) {return std::memcmp(a.bytes,b.bytes,16)==0;}
 ComponentValue &field(ComponentData &d, unsigned n) {
   for (unsigned i = 0; i < d.field_count; ++i)
     if (d.fields[i].id == n)
@@ -48,19 +52,21 @@ bool schema(
   }
   return c.register_component_schema(s) == Result::success;
 }
-constexpr Vector3 driver_seat{-.35F, -.98F, -.15F};
+constexpr Vector3 driver_seat{-.35F, -.64F, -.15F};
 constexpr RelationKey knows() { return {id(1), id(4100), id(3)}; }
 constexpr RelationKey owns() { return {id(3), id(4101), id(2)}; }
+Quaternion multiply(Quaternion a,Quaternion b) {return {a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y,a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x,a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w,a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z};}
+Vector3 rotate(Quaternion q,Vector3 v) {auto p=multiply(multiply(q,{v.x,v.y,v.z,0}),{-q.x,-q.y,-q.z,q.w});return {p.x,p.y,p.z};}
 class Crashout final : public Game {
   bool forward_ = false, back_ = false, left_ = false, right_ = false,
        brake_ = false, orbit_ = false;
-  float yaw_ = 0, pitch_ = -.35F;
-  bool checked(Context &c, Result r, ComponentData &session) {
+  float yaw_ = 0, pitch_ = -.35F, camera_distance_ = 6;
+  bool checked(Context &c, Result r, ComponentData &session, std::source_location site=std::source_location::current()) {
     if (r == Result::success)
       return true;
     field(session, 4).integer = 1;
-    c.log(LogLevel::error,
-          "CRASHOUT World operation rejected; inspect SessionState.health.");
+    char message[160];std::snprintf(message,sizeof(message),"CRASHOUT World operation rejected: result=%u game.cpp:%u",static_cast<unsigned>(r),site.line());
+    c.log(LogLevel::error,message);
     return false;
   }
   bool fact(Context &c, unsigned kind, EntityId target, ComponentData &session,
@@ -145,6 +151,8 @@ public:
                                         1 - 2 * (q[0] * q[0] + q[1] * q[1]));
     yaw_ = std::remainder(camera_yaw - 3.141592654F, 6.283185308F);
     pitch_ = std::asin(std::clamp(2 * (q[3] * q[0] - q[1] * q[2]), -1.F, 1.F));
+    const auto &focus=carrier.attached ? initial_car:initial_player;
+    camera_distance_=static_cast<float>(std::clamp(std::hypot(initial_camera.position[0]-focus.position[0],initial_camera.position[2]-focus.position[2]),3.,9.));
     using K = ComponentKind;
     if (!schema(c, 4000, "SessionState",
                 {{"launch_count", K::integer},
@@ -235,6 +243,11 @@ public:
       return;
     const auto k = static_cast<Key>(e.code);
     bool down = (e.flags & 1U) != 0;
+    if(down && !(e.flags & 2U)) {
+      if(k==Key::q) yaw_-=.26179939F;
+      if(k==Key::r) yaw_+=.26179939F;
+      if(k==Key::c) camera_distance_=camera_distance_>4 ? 3.F:6.F;
+    }
     if (k == Key::w || k == Key::up)
       forward_ = down;
     if (k == Key::s || k == Key::down)
@@ -256,7 +269,7 @@ public:
       }
     }
   }
-  void on_update(Context &c, double) override {
+  void on_update(Context &c, double seconds) override {
     ComponentData session, condition;
     EntitySnapshot player, car;
     CharacterAttachmentSnapshot attachment;
@@ -278,7 +291,7 @@ public:
       SupportSnapshot contact;
       if (c.read_body_support(id(2), contact, direction, .6F) ==
               Result::success &&
-          contact.supported) {
+          contact.supported && !same_entity(contact.supporting_entity,id(620))) {
         touching = true;
         float speed = static_cast<float>(
             -(field(condition, 3).real - contact.velocity.x) *
@@ -302,13 +315,24 @@ public:
     field(condition, 5).boolean = touching ? 1 : 0;
     field(condition, 3).real = car.linear_velocity.x;
     field(condition, 4).real = car.linear_velocity.z;
-    bool moving = false;
+
+    CharacterSnapshot locomotion;
+    if(c.read_character(id(1),locomotion)!=Result::success) return;
+    const float dt=static_cast<float>(std::clamp(seconds,0.,.05));
+    const auto walk=[&](Vector3 desired) {
+      // Accelerate from authoritative measured velocity, including external contacts.
+      Vector3 v{locomotion.velocity.x-locomotion.ground_velocity.x,0,locomotion.velocity.z-locomotion.ground_velocity.z};
+      const float dx=desired.x-v.x,dz=desired.z-v.z,d=std::hypot(dx,dz);
+      const float acceleration=std::hypot(desired.x,desired.z)>.05F ? 3.5F:5.F;
+      const float f=d>0 ? std::min(1.F,acceleration*dt/d):0;
+      return c.control_character(id(1),{v.x+dx*f,0,v.z+dz*f});
+    };
     if (field(session, 3).boolean) {
       auto &phase = field(session, 2).integer;
       if (phase == 0) {
         if (player.position[0] < -2.1) {
-          checked(c, c.control_character(id(1), {2, 0, 0}), session);
-          moving = true;
+          checked(c, walk({1.6F, 0, 0}), session);
+
         } else if (checked(c, c.attach_character(id(1), id(2), driver_seat, 3),
                            session))
           phase = 1;
@@ -328,18 +352,17 @@ public:
                distance = std::hypot(dx, dz);
         if (distance > 1.6) {
           checked(c,
-                  c.control_character(id(1),
-                                      {static_cast<float>(2 * dx / distance), 0,
-                                       static_cast<float>(2 * dz / distance)}),
+                  walk({static_cast<float>(1.6 * dx / distance), 0,
+                          static_cast<float>(1.6 * dz / distance)}),
                   session);
-          moving = true;
+
         } else {
-          checked(c, c.control_character(id(1), {}), session);
+          checked(c, walk({}), session);
           if (talk(c, session, condition))
             phase = 4;
         }
       } else {
-        checked(c, c.control_character(id(1), {}), session);
+        checked(c, walk({}), session);
         checked(c, c.control_vehicle(id(2), 0, 0, 1), session);
       }
     } else if (attachment.attached)
@@ -351,27 +374,49 @@ public:
     else {
       float f = float(forward_) - float(back_),
             s = float(right_) - float(left_);
-      moving = f != 0 || s != 0;
-      const float walk_speed = 2 / std::max(1.F, std::hypot(f, s));
+
+      const float walk_speed = 1.6F / std::max(1.F, std::hypot(f, s));
       checked(
           c,
-          c.control_character(
-              id(1), {walk_speed * (f * std::sin(yaw_) - s * std::cos(yaw_)), 0,
-                      walk_speed * (f * std::cos(yaw_) + s * std::sin(yaw_))}),
+          walk({walk_speed * (f * std::sin(yaw_) - s * std::cos(yaw_)), 0,
+                walk_speed * (f * std::cos(yaw_) + s * std::sin(yaw_))}),
           session);
     }
-    checked(c,
-            c.control_animation(id(1),
-                                attachment.attached ? 2U
-                                : moving            ? 1U
-                                                    : 0U,
-                                1, true, true),
-            session);
+    const float actual_speed=std::hypot(locomotion.velocity.x,locomotion.velocity.z);
+    if(attachment.attached)
+      checked(c,c.control_animation(id(1),2,1,true,true),session);
+    else {
+      const float weight=std::clamp(actual_speed/.7F,0.F,1.F);
+      checked(c,c.control_animation_mix(id(1),0,1,weight,std::clamp(actual_speed/1.1F,.35F,1.8F)),session);
+      if(actual_speed>.08F) {
+        const auto &q=player.rotation;
+        const float current=std::atan2(2*(q[3]*q[1]+q[0]*q[2]),1-2*(q[1]*q[1]+q[2]*q[2]));
+        const float target=std::atan2(locomotion.velocity.x,locomotion.velocity.z);
+        const float angle=current+std::clamp(std::remainder(target-current,6.283185308F),-4.5F*dt,4.5F*dt);
+        checked(c,c.set_character_facing(id(1),{0,std::sin(angle/2),0,std::cos(angle/2)}),session);
+      }
+    }
+    // Servo only the invisible forefoot anchors. The heel/sole has its own contact and inertia.
+    for(unsigned i=0;i<2;++i) {
+      RigNodeSnapshot foot;EntitySnapshot anchor;
+      if(c.read_rig_node(id(1),foot_nodes[i],foot,false)!=Result::success || c.read_entity(id(600+i*3),anchor)!=Result::success) continue;
+      Quaternion q{foot.rotation[0],foot.rotation[1],foot.rotation[2],foot.rotation[3]};
+      const auto off=rotate(q,offsets[i]);const auto target=multiply(q,corrections[i]);
+      Quaternion current{anchor.rotation[0],anchor.rotation[1],anchor.rotation[2],anchor.rotation[3]};
+      auto error=multiply(target,{-current.x,-current.y,-current.z,current.w});
+      if(error.w<0) error={-error.x,-error.y,-error.z,-error.w};
+      const float length=std::hypot(std::hypot(error.x,error.y),error.z);
+      const float gain=length>.00001F ? std::min(12.F,2*std::atan2(length,error.w)*30.F)/length:0;
+      Vector3 velocity{static_cast<float>((foot.position[0]+off.x-anchor.position[0])*30.F),static_cast<float>((foot.position[1]+off.y-anchor.position[1])*30.F),static_cast<float>((foot.position[2]+off.z-anchor.position[2])*30.F)};
+      const float speed=std::hypot(std::hypot(velocity.x,velocity.y),velocity.z);
+      if(speed>8) {velocity.x*=8/speed;velocity.y*=8/speed;velocity.z*=8/speed;}
+      checked(c,c.set_body_velocity(id(600+i*3),velocity,{error.x*gain,error.y*gain,error.z*gain}),session);
+    }
     CameraPose camera;
     const auto &focus = attachment.attached ? car : player;
-    camera.position[0] = focus.position[0] - 6 * std::sin(yaw_);
-    camera.position[1] = focus.position[1] + 3;
-    camera.position[2] = focus.position[2] - 6 * std::cos(yaw_);
+    camera.position[0] = focus.position[0] - camera_distance_ * std::sin(yaw_);
+    camera.position[1] = focus.position[1] + .8F - camera_distance_*std::tan(pitch_);
+    camera.position[2] = focus.position[2] - camera_distance_ * std::cos(yaw_);
     float sy = std::sin((yaw_ + 3.141592654F) * .5F),
           cy = std::cos((yaw_ + 3.141592654F) * .5F),
           sp = std::sin(pitch_ * .5F), cp = std::cos(pitch_ * .5F);

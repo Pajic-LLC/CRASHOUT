@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "height_m": 1.8,
+  "reference": "User-supplied portrait and October 30 full-body reference; originals stay local. Early likeness study, not approved final art.",
+  "outfit": "Black cotton tee, teal shorts, gold chain, ear studs, white crew socks and black open-heel slides",
+  "slots": {
+    "skin": 1,
+    "eyes": 2,
+    "hair": [
+      3,
+      4
+    ],
+    "shirt": 15,
+    "shorts": 6,
+    "slides": [
+      7,
+      8,
+      9,
+      10
+    ],
+    "ear_studs": [
+      13,
+      14
+    ],
+    "necklace": 5,
+    "socks": [
+      11,
+      12
+    ]
+  },
+  "rig": "c9000000-0000-4000-8000-000000000834",
+  "clips": [
+    "idle",
+    "walk",
+    "ride"
+  ],
+  "limitations": [
+    "No appearance editor yet",
+    "No full-body active balance or soft rubber deformation",
+    "Hair and garment fit require further art work"
+  ],
+  "body_variant": "Outfit-occluded mesh; regenerate the body mask when changing clothing coverage.",
+  "source": "protagonist.blend"
+}

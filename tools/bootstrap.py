@@ -11,6 +11,8 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--directory',type=Path,required=True,help='Dedicated dependency directory outside this repository')
     parser.add_argument('--jobs',type=int,default=4)
+    parser.add_argument('--dxc',type=Path,help='DXC executable for textured material cooking')
+    parser.add_argument('--metal-shader-converter',type=Path,help='Apple Metal Shader Converter executable (macOS)')
     a=parser.parse_args()
     directory=a.directory.resolve()
     if directory == ROOT or ROOT in directory.parents:
@@ -30,7 +32,10 @@ if __name__=='__main__':
     run('git','-C',source,'checkout','--detach',lock['revision'])
     actual=subprocess.check_output(['git','-C',str(source),'rev-parse','HEAD'],text=True).strip()
     if actual!=lock['revision']:raise RuntimeError('Engine revision mismatch')
-    run('cmake','-S',source,'-B',build,'-DCMAKE_BUILD_TYPE=Release','-DVICE_BUILD_TESTS=OFF','-DVICE_BUILD_EDITOR=OFF','-DVICE_BUILD_LAB=OFF','-DVICE_BUILD_TOOLS=ON','-DVICE_BUILD_PLAYER=ON')
+    shader_flags=[]
+    if a.dxc:shader_flags.append('-DVICE_DXC_EXECUTABLE='+str(a.dxc.resolve()))
+    if a.metal_shader_converter:shader_flags.append('-DVICE_METAL_SHADER_CONVERTER_EXECUTABLE='+str(a.metal_shader_converter.resolve()))
+    run('cmake','-S',source,'-B',build,'-DCMAKE_BUILD_TYPE=Release','-DVICE_BUILD_TESTS=OFF','-DVICE_BUILD_EDITOR=OFF','-DVICE_BUILD_LAB=OFF','-DVICE_BUILD_TOOLS=ON','-DVICE_BUILD_PLAYER=ON',*shader_flags)
     run('cmake','--build',build,'--config','Release','--parallel',max(1,a.jobs))
     suffix='.exe' if os.name=='nt' else ''
     candidates=[build/'tools/vice_cli/Release'/('vice'+suffix),build/'tools/vice_cli'/('vice'+suffix)]

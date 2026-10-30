@@ -1,66 +1,48 @@
-# Phase 0 — a production-driving first playable
+# Briskell capability test
 
-The development cycle is now: CRASHOUT requirement → generic VICE capability →
-CRASHOUT integration → engine regression and consumer validation. Do not merge the
-repositories. Stop speculative engine expansion when the playable needs attention.
+CRASHOUT remains a separate consumer of VICE. The current block is a compact Brickell-inspired parody district with raised sidewalks, shaded arcades, glass/concrete towers, palms, crossings and an elevated transit structure. The same walk/enter/drive/contact/exit/talk route is retained. The block has 108 entities; architectural meshes are grouped by surface rather than split into a separate entity per window.
 
-First Block is deliberately smaller than the original full vertical-slice scope:
-195 entities (including architectural detail), a road rectangle, one home shell/interior, store/forecourt, sidewalks,
-prototype palms, one player, one contact and one compact car. No final protagonist
-casting, licensed vehicles or Palma Bay production geography is implied.
+## Current paths and limits
 
-## Boundary and persistence
+- The reference-inspired protagonist has a real weighted human mesh, separate appearance/outfit parts and three clips. Movement accelerates from measured World velocity, blends idle/walk and turns gradually. Source-level appearance slots and a packed editable Blender file are supplied. This is an approximate first model, not a final likeness or a player-facing appearance editor. The contact NPC is still the old placeholder.
+- Each slide sole is a dynamic rubber body attached at the forefoot with a bounded hinge. The gait supplies intent to an invisible kinematic target; ground contact, friction and heel lag are physical outcomes. Per-character exclusion relationships prevent the wearer's coarse capsule from feeding back against its own soles. There is no soft rubber, toe articulation, foot release, terrain-aware leg IK or active full-body balance yet.
+- The car's separate front assembly is held by a solver-breakable connection. Its actual linear impulse can release the physical part and cut a dependent light. Failure identity, measured impulse, solver step, causal event and derived light supply persist. The chassis is still rigid, wheels are cosmetic geometry, and there is no plastic deformation, suspension damage or physical occupant response. The legacy scalar damage remains a minimal input to the contact relationship consequence.
+- Asphalt and concrete have tiled color, normal and roughness maps; the actor has skin/eye maps and independently bound surfaces. A cooked HDR environment, direct lights and cascaded sun shadows feed the PBR shader. Glass currently uses opaque reflective surfaces. Production foliage, finished vehicles, nearby-building reflection quality and final lighting/art direction remain incomplete. This scene does not establish the target production fidelity.
 
-All meaningful gameplay state lives in the authoritative VICE World. Game-owned
-SessionState tracks launch count, scenario progress, health and last causal event.
-VehicleCondition stores damage, impact count, previous velocity and contact latch.
-KNOWS and OWNS are game-defined relation IDs; ContactState holds trust and the
-conversation count. FirstBlockFact payload kind values 1/2/3 mean lifecycle,
-observed collision and contact conversation. VICE only sees generic schemas/data.
+## World ownership and validation
 
-Damage is derived from a solid physics contact and prior relative closing speed.
-The barrier is an intentional acceptance target, not a hardcoded damage trigger.
-A contact conversation reduces trust according to accumulated damage. This is a
-minimal game consequence, not a complete social simulation. A persisted contact
-latch prevents loading a touching car from charging the impact again.
+SessionState stores launch count, route phase, health and the last game fact reference. VehicleCondition retains contact count, prior velocity and a contact latch to prevent duplicate charges after loading. KNOWS/OWNS and ContactState remain game-defined relationships. Engine collision exclusions are separate typed World relations. Checkpoints preserve World clocks, controllers, attachment, blend clocks, rigid bodies, articulation, connection failure, dependencies and causal history.
 
-Checkpoints include World time, physics state, attachment, animation phase,
-components, relationships and causal history. Restart reconstructs physics and
-presentation from the World and increments launch count. Schema versions are 1;
-there is no automatic game schema migration yet. Failed engine restore is
-transactional; multi-operation game actions are checked but not a new game-wide
-transaction API. Authoring source never becomes the active Runtime database.
+`tools/smoke.py` builds the real native module and resumes separate Runtime sessions while walking, driving, after the collision/conversation and after completion. It checks the original gameplay loop plus solver structural failure, dependent-light failure, persistent wreck state and physical sole checkpoint data. Native input, appearance, alignment and performance require separate native checks; headless success does not prove them.
 
-## Visual foundation pass (2026-10-29)
+The locked engine is a candidate stack, not a merged release. Local Mac validation and hosted Windows CI must be reported separately. The private game repository's hosted jobs may be blocked by the account's billing/spending configuration; do not change visibility or billing to work around that.
 
-The native scene now uses VICE's lit fallback for meshes without render materials:
-authored directional/point lights, hemispheric ambient fill and cascaded sun
-shadows. The authored sun now points down into the scene. Original procedural
-fronds/trunks, car wheels/glazing/trim, roof tiles, window frames, continuous
-sidewalk slabs, curbs and forecourt posts improve shape and scale. Hold right
-mouse and drag to orbit; focus changes and ordinary pointer motion no longer
-change the view. The mounted driver offset places the seated mannequin below the
-roof, while the driving camera tracks the car center independently of seat offset.
-On-foot strafing follows the actual camera right vector.
+## Priority capability gates
 
-This remains prototype art. These meshes still use vertex colors, without PBR
-surface textures, normal maps, reflection materials, production foliage or final
-characters. Wheels are part of the car mesh and do not yet spin or articulate.
-The renderer change makes basic shapes legible; it does not establish AAA fidelity.
+The user's minimum requirements take priority over expanding gameplay or polishing UI:
 
-## Next concrete production blockers
+1. Active support, balance, ground adaptation and impact response for a proper controllable character. Blended animation and articulated soles are foundations, not completion of this gate.
+2. Material, geometry, lighting, reflection and performance benchmarks that establish a credible path beyond blockout graphics. A textured prototype is insufficient proof of the final fidelity target.
+3. Structural crash deformation with material-driven failure, wheel/suspension consequences and occupant response. A detached bumper proves one reusable failure path, not a complete crash model.
 
-1. Legible in-game interaction prompts, vehicle state and save feedback.
-2. In-game save/load UI through a generic Runtime checkpoint request contract.
-   The current CLI/console development path is not shipping game UX.
-3. Character-facing animation, seat/exit alignment, camera feel and collision-safe
-   camera behaviour. Current weighted procedural avatar is a placeholder.
-4. Vehicle handling/feedback, wheel/suspension presentation, collision audio and
-   visible damage. Current scalar damage persists but does not deform the mesh.
-5. Replace blockout with a small coherent authored environment, better lighting
-   and art direction. Keep a fast reproducible acceptance scene.
-6. Only then add a useful schedule/message consequence, navigation and perception.
+After these foundations, add shipping interaction/save feedback and richer game consequences. Keep the reproducible route available throughout. No game-specific phone, police, traffic or social concepts belong in the engine.
 
-Game-module operations never expose solver/backend types. No phone, police, school,
-traffic or game-specific social concepts go into VICE. Every reusable addition
-needs engine regression coverage and this external project's loop must stay green.
+## Controller acceptance requirement
+
+Gamepad input is a Phase 0 showcase requirement, not a post-demo enhancement.
+VICE must expose a generic gamepad layer instead of CRASHOUT binding directly to a
+specific controller API. Physical devices map to normalized buttons, sticks and
+triggers; CRASHOUT maps those generic inputs to game actions.
+
+A paired or wired supported controller on macOS or Windows must work without a
+special launch path. Hot-plug, disconnect/reconnect and device handoff must be
+handled cleanly. Analog steering uses the full signed stick range; throttle and
+brake use independent 0..1 trigger values rather than digital on/off emulation.
+Dead zones, response curves and filtering must be configurable so small hardware
+noise does not move the player or vehicle while useful analog precision is kept.
+
+Keyboard and mouse remain fully supported, but controller is the primary feel
+target for the showcase. Character movement, camera response, vehicle steering,
+throttle and braking must all be tuned with a controller in hand. A showcase that
+looks correct but has coarse or digital-feeling vehicle control does not pass the
+First Believable Minute bar.

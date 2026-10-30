@@ -4,8 +4,7 @@ CRASHOUT is VICE's first production-driving game project. This private repositor
 owns the world, assets, handling setup, player controls, vehicle damage rules,
 contact relationships and its acceptance scenario. VICE remains a separate engine.
 
-The current milestone is a small Florida-inspired prototype block: walk from a
-home, enter an unbranded compact, drive, hit an avoidable barrier, exit, talk to a
+The current milestone is a small Florida-inspired prototype block: walk through a compact Brickell-inspired parody district, enter an unbranded compact, drive, hit an avoidable barrier, exit, talk to a
 nearby contact, save and restart. The automated driver uses the same SDK controls
 as human input. It never teleports to complete the scenario or fabricates damage.
 
@@ -22,19 +21,15 @@ python3 tools/play.py --vice /absolute/path/to/vice
 python3 tools/play.py --vice /absolute/path/to/vice --resume SLOT
 ```
 
-On Windows use `python`, and the reported `Release/vice.exe`. Bootstrap verifies the
-exact engine revision in `vice.lock.json`. It currently pins a **candidate revision
-of VICE PR #433**, which adds lit prototype surfaces on top of PR #432's
-headless project playback. The game does not
-require the separate physical-rig research PR #431. Update the lock only after
-validating both this project's CI and VICE's regressions. This revision has local
-Mac acceptance evidence; hosted Windows game acceptance remains unverified.
+On Windows use `python`, and the reported `Release/vice.exe`. Textured materials require DXC; macOS additionally requires Apple's Metal Shader Converter. Pass their executable paths to bootstrap with `--dxc PATH` and `--metal-shader-converter PATH`. Keep dependency builds in the OS cache or another local directory outside cloud-synced folders.
+
+Bootstrap verifies the engine candidate revision in `vice.lock.json`. This milestone integrates the physical joint/rig foundation, animation blending, lit material rendering and native playback. Hosted Windows game acceptance must be verified separately; a local Mac result does not establish it.
 
 Build prints `game_executable`: launch that native executable for human play.
 WASD/arrows move or drive, E enters/exits, Space brakes,
 F interacts within two metres of the nearby contact. Stop before exiting. Escape
 closes the native Runtime. Hold the right mouse button and drag to orbit; ordinary
-mouse movement leaves the camera steady. The default authored world has no automated driver.
+mouse movement leaves the camera steady. Q/R rotate the camera in steps; C toggles a closer view. Camera distance and angle reconstruct from its saved World pose. The default authored world has no automated driver.
 
 `tools/play.py` opens native play with a development console: type `save SLOT`
 there, then `quit`. Restart with `--resume SLOT`. Immutable World checkpoints and
@@ -61,3 +56,19 @@ These are prototype visuals and a technical first playable, not final character
 animation, driving quality, a polished conversation system or finished game UI.
 Headless tests do not establish rendering, actual input or audible playback quality.
 See `docs/PHASE0.md` for current gaps and production priorities.
+
+## Brickell protagonist capability test
+
+The test actor is a reference-inspired rig with independent skin, eye, hair, shirt, shorts, chain, ear-stud, white sock and footwear parts. See `sources/appearance.json` and `docs/ASSET_PROVENANCE.md`. This is an approximate first model; hair, garment fit and final likeness need further art work. Customization currently exists as authoring slots, not an in-game editor.
+
+Locomotion accelerates from measured World velocity, turns gradually and blends idle/walk by actual speed. Each slide sole is a dynamic rubber body connected to a sampled forefoot target by a bounded hinge. This tests contact, friction, heel lag and checkpoint reconstruction. It does not implement soft rubber, foot release, full-body balance or terrain-aware whole-leg IK.
+
+The front assembly has a solver-breakable structural connection. A failed connection releases the physical part and cuts its dependent light. Its measured impulse, failure state and dependency cause persist across saves. Scalar cosmetic damage remains for the original relationship scenario. This is not a deformable chassis, suspension-damage model or occupant injury simulation.
+
+The block uses tiled asphalt/concrete color, normal and roughness maps, an HDR environment, sun shadows and separate glass/metal surfaces. These establish material and rendering capability; they do not establish the target production fidelity.
+
+## Canonical product and quality requirements
+
+Read [SHOWCASE_GATE.md](docs/SHOWCASE_GATE.md), [GAME_SCOPE.md](docs/GAME_SCOPE.md), and [PRODUCT_SCOPE.md](docs/PRODUCT_SCOPE.md) together. The next gate is Tyler and his car on one compact block in daytime and night. Technical checks do not establish presentation quality. Controller support is a Phase 0 requirement; keyboard-only acceptance does not pass the showcase.
+
+The character remains an unapproved likeness study. Latest pose authoring uses an anatomical two-link solve to avoid the earlier mirrored limb twists. Slides have padded straps and dynamic soles; they do not supply body balance or soft rubber simulation.

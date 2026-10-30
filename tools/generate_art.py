@@ -76,7 +76,8 @@ for x in [-.88,.88]:
   car.cylinder((x,-.22,z),.33,.23,black,'x',24)
   car.cylinder((x+math.copysign(.122,x),-.22,z),.20,.012,trim,'x',20)
   car.cylinder((x+math.copysign(.13,x),-.22,z),.07,.015,black,'x',12)
-for z in [-1.82,1.82]:
+# The front bumper/lights are a separate physical assembly; retain only the rear here.
+for z in [-1.82]:
  car.box((0,-.11,z),(1.58,.14,.09),black)
  car.box((0,.05,z),( .7,.14,.025),(.025,.03,.032))
  for x in [-.58,.58]:car.box((x,.13,z),( .35,.16,.045),(.7,.76,.68) if z>0 else (.38,.015,.01))

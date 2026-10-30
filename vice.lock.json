@@ -1,8 +1,8 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "f282816140dff39aa45a47136fe30c3951a3d8c2",
+  "revision": "61d7216d0cc97b1f1535c8473f13d6d6c876238c",
   "baseline": "eea1edb6a580815af6646713780c1e35f27483ee",
-  "capability_pr": "https://github.com/Pajic-LLC/VICE/pull/433",
-  "status": "candidate: lit prototype surfaces PR stacked on headless playback PR #432"
+  "capability_pr": "https://github.com/Pajic-LLC/VICE/pull/435",
+  "status": "candidate: Brickell character, structural failure, and lit surface integration stacked on PR #433 and the PR #431 physical foundation"
 }

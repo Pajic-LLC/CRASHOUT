@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import tempfile
 import subprocess
+import shlex
+import re
 from build import ROOT, build, command
 
 def ident(n):
@@ -19,6 +21,12 @@ def payload(owner, n):
     return {f['id']: f['value'] for f in d['fields']}
 
 def smoke(vice):
+    nodes=[shlex.split(line)[1] for line in (ROOT/'assets/character/protagonist/character.vrig').read_text().splitlines() if line.startswith('node ')]
+    feet=json.loads((ROOT/'sources/foot-bindings.json').read_text())
+    for side,binding in zip(['l','r'],feet):
+        assert nodes[binding['node']]=='foot_'+side, (side,binding)
+    generated=(ROOT/'game/foot_bindings.hpp').read_text()
+    assert re.search(r'foot_nodes\[2\]=\{'+','.join(str(f['node']) for f in feet)+r'\}',generated)
     before = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
               for name in json.loads((ROOT / 'build-inputs.json').read_text())['files']}
     staged = build(vice, True)
@@ -41,6 +49,8 @@ def smoke(vice):
                               'player':entity(world,1),'car':entity(world,2),
                               'relations':world['relations'],'causal_history':world['causal_history'],
                               'clock':world['world_clock'],
+                              'front':entity(world,620),'connection':entity(world,621),
+                              'soles':[entity(world,601),entity(world,604)],
                               'sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest()}
             previous = checkpoint
         walk,drive,done,resume = (evidence[n] for n in ('walking','driving','complete','resumed'))
@@ -50,6 +60,7 @@ def smoke(vice):
         assert int(done['session'][2]) == 4 and int(done['session'][5]) == 1
         assert done['player']['character_attachment'] is None
         assert int(done['condition'][2]) == 1 and done['condition'][1] > 0
+        # Structural failure is separate from the game's legacy scalar consequence.
         assert int(resume['session'][1]) == 4 and int(resume['session'][2]) == 4
         assert resume['condition'][1] == done['condition'][1]
         assert resume['condition'][2] == done['condition'][2]
@@ -60,6 +71,16 @@ def smoke(vice):
         conversation = facts[-1]
         assert conversation['payload'][0]['fields'][0]['value'] == '3'
         assert conversation['parent_sequence'] > 0 and conversation['parent_state']=='included'
+        connection=done['connection']['swing_twist_joint']['record'].split()
+        assert connection[-1]=='1' and float(connection[-3])>float(connection[-4]), connection
+        assert done['front']['dependency']['available'] is False
+        assert resume['front']['dependency']['available'] is False
+        assert resume['connection']['swing_twist_joint']==done['connection']['swing_twist_joint']
+        for sole in done['soles']:
+            assert sole['rigid_box'] is not None and sole['spatial'] is not None
+        structural=[e for e in events if e['kind']=='constraint_broken' and e['subject']==ident(621)]
+        assert len(structural)==1, structural
+        assert done['front']['dependency']['break_impulse']>250
         continued = resume['causal_history']['events']
         resumed_fact = [e for e in continued if e['kind']=='world_event'][-1]
         assert resumed_fact['parent_id'] == conversation['id']
@@ -74,7 +95,9 @@ def smoke(vice):
     assert before == {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in before}
     return {'ok':True,'checks':['walk','mount_and_drive','physics_contact_damage','safe_exit',
             'contact_consequence','checkpoint_restore_each_phase','persistent_causal_chain',
-            'no_duplicate_damage_or_conversation','invalid_game_state_rejected','source_unchanged'],'observed':evidence}
+            'no_duplicate_damage_or_conversation','invalid_game_state_rejected','source_unchanged',
+            'solver_structural_failure','dependent_light_failure','wreck_persists',
+            'physical_soles_checkpointed','foot_bindings_match_imported_hierarchy'],'observed':evidence}
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
