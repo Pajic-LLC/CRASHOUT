@@ -19,7 +19,7 @@ bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=Fals
 assets=ROOT/'work/vendor/system-assets'
 human=HumanService.create_human()
 # Do not infer ancestry from the reference. Use the tool's neutral base and visible shape controls.
-for name,value in {'gender':1.,'age':.43,'muscle':.62,'weight':.36,'height':.5}.items():
+for name,value in {'gender':1.,'age':.43,'muscle':.48,'weight':.22,'height':.5}.items():
  HumanObjectProperties.set_value(name,value,entity_reference=human)
 TargetService.reapply_macro_details(human)
 # Mild shape changes toward the supplied portrait, retained as authoring controls.
@@ -94,7 +94,9 @@ for name,is_tee in [('Tee',True),('Shorts',False)]:
  for v in bm.verts:
   if is_tee and v.co.z<height*.58:
    tuck=max(0,min(1,(height*.58-v.co.z)/(.06*height)));v.co.x*=1-.16*tuck;v.co.y*=1-.18*tuck
-  v.co.x*=.99 if is_tee else 1.10
+  if is_tee and abs(v.co.x)<.24 and height*.56<v.co.z<height*.73:
+   waist=max(0,1-abs(v.co.z-height*.61)/(height*.10));v.co.x*=1-.08*waist
+  v.co.x*=.99 if is_tee else 1.06
   v.co.y*=1.02 if is_tee else 1.12
  bm.normal_update()
  for v in bm.verts:v.co+=v.normal*((.008 if is_tee else .006)/k)
@@ -184,6 +186,7 @@ for side,sign in [('l',1),('r',-1)]:
  bpy.context.view_layer.objects.active=sock;bpy.ops.object.select_all(action='DESELECT');sock.select_set(True)
  mod=sock.modifiers.new('Union toe envelope','REMESH');mod.mode='VOXEL';mod.voxel_size=.0035/k;mod.use_smooth_shade=True;bpy.ops.object.modifier_apply(modifier=mod.name)
  mod=sock.modifiers.new('Smooth textile envelope','SMOOTH');mod.factor=.8;mod.iterations=6;bpy.ops.object.modifier_apply(modifier=mod.name)
+ mod=sock.modifiers.new('Textile envelope detail','DECIMATE');mod.ratio=.28;bpy.ops.object.modifier_apply(modifier=mod.name)
  sock.vertex_groups.clear()
  for g in human.vertex_groups:sock.vertex_groups.new(name=g.name)
  for v in sock.data.vertices:
@@ -251,6 +254,9 @@ for sign in [-1,1]:
  ob=bpy.context.object;ob.name='Stud_'+str(sign);bpy.ops.object.transform_apply(location=True,rotation=True,scale=True);ob.parent=rig
  g=ob.vertex_groups.new(name='head');g.add(list(range(len(ob.data.vertices))),1,'REPLACE');m=ob.modifiers.new('Skin','ARMATURE');m.object=rig
  mat=bpy.data.materials.new(ob.name);mat.diffuse_color=(.75,.78,.8,1);ob.data.materials.append(mat)
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from integrate_facebuilder import integrate
+integrate(rig,human,k,Path(__file__).resolve().parents[2])
 rig.scale=(k,k,k);rig.location.z=.022
 for ob in bpy.data.objects:
  if ob.type=='MESH':

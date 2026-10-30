@@ -83,7 +83,7 @@ if binding.exists():
   import shlex
   nodes=[shlex.split(n)[1] for n in (rigdir/'character.vrig').read_text().splitlines() if n.startswith('node ')]
   node=int(line.split('rig_part ')[1].split()[1])
-  names={'Body':'skin','Eyes':'eyes','Hair':'hair-strands','HairBase':'hair','Necklace':'gold','Socks_l':'socks','Socks_r':'socks','Shorts':'shorts','SlideStrap_l':'rubber','SlideStrap_r':'rubber','Stud_-1':'stud','Stud_1':'stud','Tee':'tee'}
+  names={'Body':'skin','Eyes':'eyes','FaceBuilderHead':'face-skin','FaceBuilderEyes':'face-eyes','Hair':'hair-strands','HairBase':'hair','Necklace':'gold','Socks_l':'socks','Socks_r':'socks','Shorts':'shorts','SlideStrap_l':'rubber','SlideStrap_r':'rubber','Stud_-1':'stud','Stud_1':'stud','Tee':'tee'}
   if nodes[node] in names:extra.append(line+' resource render_material '+uid(materials[names[nodes[node]]]))
 # Every referenced resource is explicitly declared; no host-only asset lookup.
 refs=set()

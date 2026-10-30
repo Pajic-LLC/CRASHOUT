@@ -60,6 +60,9 @@ def smoke(vice):
         assert int(done['session'][2]) == 4 and int(done['session'][5]) == 1
         assert done['player']['character_attachment'] is None
         assert int(done['condition'][2]) == 1 and done['condition'][1] > 0
+        for before_impact in [walk,drive]:
+            assert before_impact['connection']['swing_twist_joint']['record'].split()[-1]=='0'
+            assert before_impact['front']['dependency']['available'] is True
         # Structural failure is separate from the game's legacy scalar consequence.
         assert int(resume['session'][1]) == 4 and int(resume['session'][2]) == 4
         assert resume['condition'][1] == done['condition'][1]
@@ -97,7 +100,7 @@ def smoke(vice):
             'contact_consequence','checkpoint_restore_each_phase','persistent_causal_chain',
             'no_duplicate_damage_or_conversation','invalid_game_state_rejected','source_unchanged',
             'solver_structural_failure','dependent_light_failure','wreck_persists',
-            'physical_soles_checkpointed','foot_bindings_match_imported_hierarchy'],'observed':evidence}
+            'physical_soles_checkpointed','foot_bindings_match_imported_hierarchy','structure_survives_preimpact_motion'],'observed':evidence}
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()

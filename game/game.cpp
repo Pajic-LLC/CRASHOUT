@@ -152,7 +152,7 @@ public:
     yaw_ = std::remainder(camera_yaw - 3.141592654F, 6.283185308F);
     pitch_ = std::asin(std::clamp(2 * (q[3] * q[0] - q[1] * q[2]), -1.F, 1.F));
     const auto &focus=carrier.attached ? initial_car:initial_player;
-    camera_distance_=static_cast<float>(std::clamp(std::hypot(initial_camera.position[0]-focus.position[0],initial_camera.position[2]-focus.position[2]),3.,9.));
+    camera_distance_=static_cast<float>(std::clamp(std::hypot(initial_camera.position[0]-focus.position[0],initial_camera.position[2]-focus.position[2]),.9,9.));
     using K = ComponentKind;
     if (!schema(c, 4000, "SessionState",
                 {{"launch_count", K::integer},
@@ -247,6 +247,14 @@ public:
       if(k==Key::q) yaw_-=.26179939F;
       if(k==Key::r) yaw_+=.26179939F;
       if(k==Key::c) camera_distance_=camera_distance_>4 ? 3.F:6.F;
+      if(k==Key::v) {
+        EntitySnapshot actor;
+        if(c.read_entity(id(1),actor)==Result::success) {
+          const auto &q=actor.rotation;
+          yaw_=std::atan2(2*(q[3]*q[1]+q[0]*q[2]),1-2*(q[1]*q[1]+q[2]*q[2]))+3.141592654F;
+          camera_distance_=camera_distance_<2 ? 3.F:1.05F;pitch_=-.10F;
+        }
+      }
     }
     if (k == Key::w || k == Key::up)
       forward_ = down;
@@ -387,7 +395,7 @@ public:
       checked(c,c.control_animation(id(1),2,1,true,true),session);
     else {
       const float weight=std::clamp(actual_speed/.7F,0.F,1.F);
-      checked(c,c.control_animation_mix(id(1),0,1,weight,std::clamp(actual_speed/1.1F,.35F,1.8F)),session);
+      checked(c,c.control_animation_mix(id(1),0,1,weight,std::clamp(actual_speed/walk_reference_speed_mps,.35F,1.8F)),session);
       if(actual_speed>.08F) {
         const auto &q=player.rotation;
         const float current=std::atan2(2*(q[3]*q[1]+q[0]*q[2]),1-2*(q[1]*q[1]+q[2]*q[2]));
@@ -415,7 +423,7 @@ public:
     CameraPose camera;
     const auto &focus = attachment.attached ? car : player;
     camera.position[0] = focus.position[0] - camera_distance_ * std::sin(yaw_);
-    camera.position[1] = focus.position[1] + .8F - camera_distance_*std::tan(pitch_);
+    camera.position[1] = focus.position[1] + (camera_distance_<2 ? 1.5F:.8F) - camera_distance_*std::tan(pitch_);
     camera.position[2] = focus.position[2] - camera_distance_ * std::cos(yaw_);
     float sy = std::sin((yaw_ + 3.141592654F) * .5F),
           cy = std::cos((yaw_ + 3.141592654F) * .5F),

@@ -31,7 +31,7 @@ Build prints `game_executable`: launch that native executable for human play.
 WASD/arrows move or drive, E enters/exits, Space brakes,
 F interacts within two metres of the nearby contact. Stop before exiting. Escape
 closes the native Runtime. Hold the right mouse button and drag to orbit; ordinary
-mouse movement leaves the camera steady. Q/R rotate the camera in steps; C toggles a closer view. Camera distance and angle reconstruct from its saved World pose. The default authored world has no automated driver.
+mouse movement leaves the camera steady. Q/R rotate the camera in steps; C toggles a closer view; V opens a close front character inspection view. Camera distance and angle reconstruct from its saved World pose. The default authored world has no automated driver.
 
 `tools/play.py` opens native play with a development console: type `save SLOT`
 there, then `quit`. Restart with `--resume SLOT`. Immutable World checkpoints and
@@ -61,7 +61,7 @@ See `docs/PHASE0.md` for current gaps and production priorities.
 
 ## Brickell protagonist capability test
 
-The test actor is a reference-inspired rig with independent skin, eye, hair, shirt, shorts, chain, ear-stud, white sock and footwear parts. See `sources/appearance.json` and `docs/ASSET_PROVENANCE.md`. This is an approximate first model; hair, garment fit and final likeness need further art work. Customization currently exists as authoring slots, not an in-game editor.
+The test actor now uses the supplied FaceBuilder head, photo-projected head surfaces, a leaner body, and independent skin, eye, hair, shirt, shorts, chain, ear-stud, white sock and footwear parts. See `sources/appearance.json` and `docs/ASSET_PROVENANCE.md`. This is an approximate first model; hair, garment fit and final likeness need further art work. Customization currently exists as authoring slots, not an in-game editor.
 
 Locomotion accelerates from measured World velocity, turns gradually and blends idle/walk by actual speed. Each slide sole is a dynamic rubber body connected to a sampled forefoot target by a bounded hinge. This tests contact, friction, heel lag and checkpoint reconstruction. It does not implement soft rubber, foot release, full-body balance or terrain-aware whole-leg IK.
 
@@ -74,3 +74,5 @@ The block uses tiled asphalt/concrete color, normal and roughness maps, an HDR e
 Read [SHOWCASE_GATE.md](docs/SHOWCASE_GATE.md), [GAME_SCOPE.md](docs/GAME_SCOPE.md), and [PRODUCT_SCOPE.md](docs/PRODUCT_SCOPE.md) together. The next gate is Tyler and his car on one compact block in daytime and night. Technical checks do not establish presentation quality. Controller support is a Phase 0 requirement; keyboard-only acceptance does not pass the showcase.
 
 The character remains an unapproved likeness study. Latest pose authoring uses an anatomical two-link solve to avoid the earlier mirrored limb twists. Slides have padded straps and dynamic soles; they do not supply body balance or soft rubber simulation.
+
+The FaceBuilder integration is a new likeness study. Photo seams/delighting, hair material quality, expression/gaze, full-body support and production motion still require review. The prior rejection remains valid until the native result meets the reference.

@@ -1,31 +1,32 @@
 {
   "version": 1,
   "height_m": 1.8,
-  "reference": "User-supplied portrait and October 30 full-body reference; originals stay local. Early likeness study, not approved final art.",
+  "reference": "User-authored FaceBuilder head and supplied frontal/profile/full-body references; original photographs stay external.",
   "outfit": "Black cotton tee, teal shorts, gold chain, ear studs, white crew socks and black open-heel slides",
   "slots": {
-    "skin": 1,
+    "body": 1,
+    "head": 3,
     "eyes": 2,
     "hair": [
-      3,
-      4
+      58,
+      59
     ],
-    "shirt": 15,
-    "shorts": 6,
+    "shirt": 12,
+    "shorts": 5,
+    "necklace": 4,
+    "socks": [
+      10,
+      11
+    ],
     "slides": [
+      6,
       7,
       8,
-      9,
-      10
+      9
     ],
     "ear_studs": [
-      13,
-      14
-    ],
-    "necklace": 5,
-    "socks": [
-      11,
-      12
+      60,
+      61
     ]
   },
   "rig": "c9000000-0000-4000-8000-000000000834",
@@ -35,10 +36,13 @@
     "ride"
   ],
   "limitations": [
-    "No appearance editor yet",
-    "No full-body active balance or soft rubber deformation",
-    "Hair and garment fit require further art work"
+    "Photo albedo needs further delighting and seam cleanup",
+    "Hair remains an opaque geometric groom",
+    "No full facial expression or gaze system",
+    "No full-body active balance, live terrain adaptation or soft rubber",
+    "Motion and resemblance require native review"
   ],
   "body_variant": "Outfit-occluded mesh; regenerate the body mask when changing clothing coverage.",
-  "source": "protagonist.blend"
+  "source": "protagonist.blend",
+  "head_source": "head/head.obj"
 }

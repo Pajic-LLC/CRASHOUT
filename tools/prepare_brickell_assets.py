@@ -5,7 +5,8 @@ import json,shutil,hashlib,random,math
 R=Path(__file__).resolve().parent.parent;A=R/'assets';W=Path(os.environ['CRASHOUT_AUTHORING_ROOT'])/'work'
 def uid(n):return f'c9000000-0000-4000-8000-{n:012x}'
 for d in ['materials','textures','images','environments','shaders']:(A/d).mkdir(exist_ok=True)
-shutil.copyfile(W/'VICE-brickell/assets/shaders/vice_surface_v3.hlsl',A/'shaders/vice_surface_v3.hlsl')
+if os.environ.get('CRASHOUT_ENGINE_SOURCE'):
+ shutil.copyfile(Path(os.environ['CRASHOUT_ENGINE_SOURCE'])/'assets/shaders/vice_surface_v3.hlsl',A/'shaders/vice_surface_v3.hlsl')
 textures={}
 def texture(name,image,srgb=False):
  n=45000+len(textures);textures[name]=n
@@ -28,6 +29,10 @@ for y in range(128):
  for x in range(128):
   c=243+rng.randrange(8)-(6 if (x+y)%2 else 0);px[x,y]=(c,c,c)
 texture('cotton',im,True)
+texture('face-albedo',Image.open(R/'sources/head/head-albedo.png'),True)
+texture('face-normal',Image.open(R/'sources/head/head-normal.png'))
+texture('face-orm',Image.open(R/'sources/head/head-orm.png'))
+texture('garment-normal',Image.open(W/'vendor/system-assets/clothes/male_casualsuit06/male_casualsuit06_normal.png').resize((2048,2048)))
 materials={}
 def material(name,color=(1,1,1),metallic=0,roughness=.8,tex='white',normal='normal',orm='orm'):
  n=40000+len(materials);materials[name]=n
@@ -58,13 +63,15 @@ material('rubber',(.014,.017,.018),0,.7)
 material('skin',roughness=.48,tex='skin')
 material('eyes',roughness=.18,tex='eyes')
 material('hair',(.055,.029,.014),0,.76)
-material('tee',(.018,.020,.022),0,.86,tex='cotton')
-material('shorts',(.018,.25,.29),0,.86,tex='cotton')
+material('tee',(.018,.020,.022),0,.86,tex='cotton',normal='garment-normal')
+material('shorts',(.018,.25,.29),0,.86,tex='cotton',normal='garment-normal')
 material('stud',(.7,.73,.76),1,.12)
 material('marking',(.70,.68,.58),0,.9)
 material('hair-strands',(1,1,1),0,.76)
 material('gold',(.56,.35,.10),1,.25)
 material('socks',(.85,.86,.83),0,.95,tex='cotton')
+material('face-skin',roughness=1,tex='face-albedo',normal='face-normal',orm='face-orm')
+material('face-eyes',roughness=.12,tex='face-albedo')
 shutil.copyfile(W/'vendor/textures/afternoon.hdr',A/'images/afternoon.hdr')
 (A/'environments/summer.venv').write_text(f'''vice-environment 1
 id {uid(49000)}

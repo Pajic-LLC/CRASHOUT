@@ -1,6 +1,6 @@
 # Asset provenance
 
-The protagonist is an early reference-inspired test actor, not a final likeness. The supplied portrait and full-body reference remain local and is not redistributed here. No ancestry was inferred from it. The neutral MakeHuman base was adjusted with visible shape controls.
+The protagonist is an early reference-inspired test actor, not a final likeness. The supplied portrait and full-body reference remain local and is not redistributed here. No ancestry was inferred from it. The body uses a neutral MakeHuman base. The current head is the user-authored FaceBuilder mesh supplied on 2026-10-30; its original geometry and UV layout are retained in `sources/head/head.obj`. The head is not a CC0 MakeHuman asset.
 
 ## CC0 source assets
 
@@ -18,3 +18,9 @@ Downloaded texture/HDR source hashes are recorded in `third-party-assets.json`. 
 The short summer outfit, slide and white crew sock geometry, gold chain, ear studs, hair clumps, three baked rig clips, compact and its separate bumper, fictional financial-district geometry, tiled UVs and scene layout were authored for this test. The actor's body, rig weights, garment base, eyes, fitted hair cap and skin derive from the CC0 core assets above. The compact is unbranded. No GTA assets are used.
 
 The exported GLB is in `sources/protagonist.glb`; the engine-native rig and independently material-bound parts are in `assets/character/protagonist`. Clothing and much of appearance can be changed at the source/slot level; there is no player-facing customization menu yet.
+
+## User-authored FaceBuilder head
+
+The supplied OBJ and preview MTL are preserved byte-for-byte in `sources/head`. Derived albedo is baked through the head UVs from the supplied frontal and two side photographs. The raw photographs remain external authoring inputs and are not redistributed. Projection coefficients and landmark coordinates are recorded in `sources/head/projection.json`; they are authoring metadata, not runtime state.
+
+The 4K albedo retains source-photo lighting and needs further delighting and seam work. A separate normal map adds subtle procedural skin microstructure; it is not a scan-derived displacement map. The roughness/ORM map is an authored material response. Hair geometry is fitted to the supplied cranium, with rigid bone parenting for the groom and studs. Eyes retain the supplied surface geometry and projected iris detail with a separate glossy material; a full expressive facial/gaze rig is not implemented.
