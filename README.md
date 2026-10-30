@@ -10,6 +10,8 @@ as human input. It never teleports to complete the scenario or fabricates damage
 
 The production target is the [first believable minute](docs/SHOWCASE_GATE.md): Tyler seated naturally in his car, convincing cabin presentation and audio, analog driving on this compact block, and authored daytime and night conditions. The current walk/crash/talk loop is a technical regression route. It does not replace or pass that showcase gate. Broad city and system expansion waits for the quality gate.
 
+The current character is an unapproved candidate. [Character acceptance](docs/CHARACTER_ACCEPTANCE.md) records the October 30 minimum references and the remaining likeness, groom, skin, clothing and motion gaps. `sources/base-character.blend` and `.glb` preserve the underlying character separately from its outfit, scalp groom, brows and jewelry. Technical regression passes do not establish visual acceptance.
+
 ## Build
 
 Requires Python 3, Git, CMake 3.28+ and the platform C++ compiler (Apple command-line
@@ -31,7 +33,7 @@ Build prints `game_executable`: launch that native executable for human play.
 WASD/arrows move or drive, E enters/exits, Space brakes,
 F interacts within two metres of the nearby contact. Stop before exiting. Escape
 closes the native Runtime. Hold the right mouse button and drag to orbit; ordinary
-mouse movement leaves the camera steady. Q/R rotate the camera in steps; C toggles a closer view; V opens a close front character inspection view. Camera distance and angle reconstruct from its saved World pose. The default authored world has no automated driver.
+mouse movement leaves the camera steady. Q/R rotate the camera in steps; C toggles a closer view; V opens a close front character inspection view; N inspects footwear. Camera distance and angle reconstruct from its saved World pose. The default authored world has no automated driver.
 
 `tools/play.py` opens native play with a development console: type `save SLOT`
 there, then `quit`. Restart with `--resume SLOT`. Immutable World checkpoints and

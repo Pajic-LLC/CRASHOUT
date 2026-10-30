@@ -51,53 +51,14 @@ def integrate(rig,body,scale,repo):
             if weight:h.add([v.index],weight,'REPLACE')
             if weight<1:neck.add([v.index],1-weight,'REPLACE')
         mod=ob.modifiers.new('Skin','ARMATURE');mod.object=rig
-    # Groom roots on the supplied cranium, not on the old generic hair cap.
-    triangles=[];weights=[];head.data.calc_loop_triangles()
-    for tri in head.data.loop_triangles:
-        indices=tri.vertices;points=[(head.data.vertices[i].co-offset)/factor for i in indices]
-        c=sum(points,Vector())/3
-        threshold=.83+.08*(abs(c.x)/.7)**1.5+.025*math.sin(c.x*15) if c.y<-.65 else .30 if c.y<.2 else -.4
-        if min(p.z for p in points)>threshold:
-            ns=[head.data.vertices[i].normal.copy() for i in indices]
-            triangles.append((points,ns));weights.append((points[1]-points[0]).cross(points[2]-points[0]).length)
-    # A fitted cap closes scalp gaps without changing the head shape.
-    verts=[];faces=[]
-    for points,normals in triangles:
-        start=len(verts);verts.extend(p*factor+offset+n*.001/scale for p,n in zip(points,normals));faces.append((start,start+1,start+2))
-    def mesh_object(name,vertices,polys,material):
-        me=bpy.data.meshes.new(name);me.from_pydata(vertices,[],polys);me.update();ob=bpy.data.objects.new(name,me);bpy.context.collection.objects.link(ob);ob.data.materials.append(material);return ob
-    capmat=bpy.data.materials.new('Brown fitted cap');capmat.diffuse_color=(.035,.022,.014,1)
-    cap=mesh_object('HairBase',verts,faces,capmat)
-    rng=random.Random(9301);verts=[];faces=[];colors=[]
-    for strand in range(3200):
-        (a,b,c),normals=rng.choices(triangles,weights=weights,k=1)[0];u=rng.random();v=rng.random()
-        if u+v>1:u=1-u;v=1-v
-        root=a+(b-a)*u+(c-a)*v;normal=(normals[0]*(1-u-v)+normals[1]*u+normals[2]*v).normalized()
-        top=max(0,min(1,(root.z-.4)/.65));length=rng.uniform(.006,.014)+(rng.uniform(.025,.055)*top)
-        direction=(normal*.40+Vector((rng.uniform(-.65,.65),rng.uniform(-.55,.45),.08))).normalized()
-        side=direction.cross(Vector((0,0,1)))
-        if side.length<.01:side=Vector((1,0,0))
-        side.normalize();other=direction.cross(side).normalized();width=rng.uniform(.0007,.0018)/scale
-        root=root*factor+offset;length/=scale;tone=rng.uniform(.022,.075);highlight=rng.random()<.25
-        for lateral in [side,other]:
-            base=len(verts)
-            for row in range(5):
-                t=row/4;point=root+direction*(length*t)+side*(math.sin(t*3+strand)*length*.25*t)
-                for sign in [-1,1]:
-                    verts.append(point+lateral*width*(1-t)**.7*sign)
-                    x=tone+t*(.07 if highlight else .018);colors.append((x,x*.68,x*.42,1))
-            for row in range(4):
-                x=base+row*2;faces.append((x,x+1,x+3,x+2))
-    mat=bpy.data.materials.new('Groom strands');mat.diffuse_color=(1,1,1,1);mat.use_nodes=True
-    vertex_color=mat.node_tree.nodes.new('ShaderNodeVertexColor');vertex_color.layer_name='Color';mat.node_tree.links.new(vertex_color.outputs['Color'],mat.node_tree.nodes['Principled BSDF'].inputs['Base Color']);mat.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.75
-    hair=mesh_object('Hair',verts,faces,mat);attribute=hair.data.color_attributes.new(name='Color',type='FLOAT_COLOR',domain='POINT')
-    for dst,color in zip(attribute.data,colors):dst.color=color
-    def rigid_head_parent(ob):
-        world=ob.matrix_world.copy();ob.parent=rig;ob.parent_type='BONE';ob.parent_bone='head';bpy.context.view_layer.update();ob.matrix_world=world;bpy.context.view_layer.update()
-    for ob in [cap,hair]:rigid_head_parent(ob)
-    for sign,point in zip([-1,1],metadata['front_points'][6:8]):
-        p=Vector(point)*factor+offset;p.y-=.001/scale
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=.0032/scale,location=p)
-        ob=bpy.context.object;ob.name='Stud_'+str(sign);bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
-        mat=bpy.data.materials.new(ob.name+' metal');mat.diffuse_color=(.7,.73,.76,1);ob.data.materials.append(mat);rigid_head_parent(ob)
-    print('FACEBUILDER_FIT',{'factor':factor,'offset':list(offset),'eye_distance_m':.064,'old_head_cut_m':cut*scale,'eye_faces':len(eye_faces),'groom_roots':len(triangles)},flush=True)
+    # Tuck only the low neck/chest transition under the shirt. The raw supplied
+    # head file remains unchanged; this removes isolated skin triangles on cloth.
+    for v in head.data.vertices:
+        z=v.co.z*scale
+        if z<1.525:
+            blend=max(0,min(1,(1.525-z)/.045))
+            v.co.y=(-.025/scale)+(v.co.y+.025/scale)*(1-.35*blend)
+    head.data.update()
+    from groom_character import groom
+    groom(rig,head,factor,offset,scale,metadata)
+    print('FACEBUILDER_FIT',{'factor':factor,'offset':list(offset),'eye_distance_m':.064,'old_head_cut_m':cut*scale,'eye_faces':len(eye_faces)},flush=True)

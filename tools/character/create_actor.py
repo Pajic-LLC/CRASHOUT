@@ -19,7 +19,7 @@ bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=Fals
 assets=ROOT/'work/vendor/system-assets'
 human=HumanService.create_human()
 # Do not infer ancestry from the reference. Use the tool's neutral base and visible shape controls.
-for name,value in {'gender':1.,'age':.43,'muscle':.48,'weight':.22,'height':.5}.items():
+for name,value in {'gender':1.,'age':.43,'muscle':.52,'weight':.12,'height':.5}.items():
  HumanObjectProperties.set_value(name,value,entity_reference=human)
 TargetService.reapply_macro_details(human)
 # Mild shape changes toward the supplied portrait, retained as authoring controls.
@@ -51,6 +51,19 @@ for group in human.vertex_groups:
 bpy.context.view_layer.update()
 mesh=bpy.data.meshes.new_from_object(human.evaluated_get(bpy.context.evaluated_depsgraph_get()))
 human.modifiers.clear();human.data=mesh
+# Preserve the full unclothed base as a separate authoring asset before outfit masks.
+base=human.copy();base.data=human.data.copy();bpy.context.collection.objects.link(base);base.name='AnatomicalBase';base.hide_render=True;base.hide_set(True);base['runtime_export']=False
+# Match the lean torso depth and waist rather than using the loose suit silhouette.
+def lean_shape(co):
+ z=co.z
+ torso=max(0,min(1,(z-.73)/.12))*max(0,min(1,(1.40-z)/.13))
+ center=-.025
+ if abs(co.x)<.22:
+  co.y=center+(co.y-center)*(1-.23*torso)
+  waist=max(0,1-abs(z-1.0)/.24);co.x*=1-.10*waist
+for ob in [human,base]:
+ for vertex in ob.data.vertices:lean_shape(vertex.co)
+
 # Cull covered body faces using the original fitted garment mask, preserving calves.
 bm=bmesh.new();bm.from_mesh(human.data);deform=bm.verts.layers.deform.active
 mask_indices=[(human.vertex_groups[name].index,invert) for name,invert in garment_masks if name in human.vertex_groups]
@@ -92,14 +105,19 @@ for name,is_tee in [('Tee',True),('Shorts',False)]:
  if not is_tee:
   bmesh.ops.bisect_plane(bm,geom=list(bm.verts)+list(bm.edges)+list(bm.faces),dist=1e-6,plane_co=(0,0,height*.30),plane_no=(0,0,1),clear_inner=True,clear_outer=False)
  for v in bm.verts:
+  lean_shape(v.co)
   if is_tee and v.co.z<height*.58:
    tuck=max(0,min(1,(height*.58-v.co.z)/(.06*height)));v.co.x*=1-.16*tuck;v.co.y*=1-.18*tuck
   if is_tee and abs(v.co.x)<.24 and height*.56<v.co.z<height*.73:
    waist=max(0,1-abs(v.co.z-height*.61)/(height*.10));v.co.x*=1-.08*waist
-  v.co.x*=.99 if is_tee else 1.06
-  v.co.y*=1.02 if is_tee else 1.12
+  v.co.x*=.99 if is_tee else .98
+  v.co.y*=1.0 if is_tee else 1.03
+ if is_tee:
+  bmesh.ops.bisect_plane(bm,geom=list(bm.verts)+list(bm.edges)+list(bm.faces),dist=1e-6,plane_co=(0,0,1.015/k),plane_no=(0,0,1),clear_inner=True,clear_outer=False)
+ else:
+  for v in bm.verts:v.co.z-=.035/k*max(0,min(1,(v.co.z*k-.87)/.15))
  bm.normal_update()
- for v in bm.verts:v.co+=v.normal*((.008 if is_tee else .006)/k)
+ for v in bm.verts:v.co+=v.normal*((.003 if is_tee else .004)/k)
  bm.to_mesh(ob.data);bm.free()
  ob.data.materials.clear()
  mat=bpy.data.materials.new(name+' fabric');mat.diffuse_color=(.018,.020,.022,1) if is_tee else (.018,.31,.34,1);mat.use_nodes=True
@@ -111,63 +129,6 @@ for name,is_tee in [('Tee',True),('Shorts',False)]:
  solid=ob.modifiers.new('Cloth thickness','SOLIDIFY');solid.thickness=.0015;solid.offset=0
  mod=ob.modifiers.new('Skin','ARMATURE');mod.object=rig
 bpy.data.objects.remove(clothes,do_unlink=True)
-# Visible grey-blue eye material, without projecting the portrait onto the mesh.
-eye_mat=bpy.data.materials.new('Eyes');eye_mat.use_nodes=True
-tex=eye_mat.node_tree.nodes.new('ShaderNodeTexImage');tex.image=bpy.data.images.load(str(assets/'eyes/materials/grey_eye.png'))
-eye_mat.node_tree.links.new(tex.outputs['Color'],eye_mat.node_tree.nodes['Principled BSDF'].inputs['Base Color']);eye_mat.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.18
-eyes.data.materials.clear();eyes.data.materials.append(eye_mat)
-# Hair clumps have actual volume and a deliberately broken spiky silhouette.
-head=rig.data.bones['head'];hc=head.head_local.lerp(head.tail_local,.65)
-# Use the fitted hair cap itself as the strand root surface.
-for m in hairbase.modifiers:
- if m.type=='ARMATURE':m.show_viewport=False
-bpy.context.view_layer.update()
-hm=bpy.data.meshes.new_from_object(hairbase.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-hairbase.modifiers.clear();hairbase.data=hm
-for v in hm.vertices:
- crown=max(0,v.co.z-(hc.z+.025/k));v.co.z-=crown*.22
- v.co.x*=1.06
-hm.update()
-mod=hairbase.modifiers.new('Skin','ARMATURE');mod.object=rig
-capmat=bpy.data.materials.new('Brown hair cap');capmat.diffuse_color=(.065,.039,.022,1);hairbase.data.materials.clear();hairbase.data.materials.append(capmat)
-# Stratified surface roots avoid repeated spikes from the same low-poly cap vertex.
-# Curved, tapered clumps with finer flyaways break the crown silhouette.
-rng=random.Random(728);verts=[];faces=[];colors=[]
-triangles=[];weights=[]
-hm.calc_loop_triangles()
-for tri in hm.loop_triangles:
- a,b,c=[hm.vertices[i] for i in tri.vertices]
- if (a.co.z+b.co.z+c.co.z)/3>hc.z-.025/k:
-  triangles.append((a,b,c));weights.append((b.co-a.co).cross(c.co-a.co).length)
-for j in range(2300):
- a,b,c=rng.choices(triangles,weights=weights,k=1)[0]
- u=rng.random();v=rng.random()
- if u+v>1:u=1-u;v=1-v
- center=a.co+(b.co-a.co)*u+(c.co-a.co)*v
- n=(a.normal*(1-u-v)+b.normal*u+c.normal*v).normalized()
- crown=max(0,min(1,(center.z-hc.z)*k/.10))
- length=rng.uniform(.025,.060)/k*(1.05+.15*crown)
- width=rng.uniform(.0008,.0022)/k
- sweep=Vector((rng.uniform(-.45,.45),rng.uniform(-.55,.2),.12))
- direction=(n*.65+sweep).normalized()
- side=direction.cross(Vector((0,0,1)))
- if side.length<.01:side=Vector((1,0,0))
- side.normalize();front=direction.cross(side).normalized()
- tone=rng.uniform(.022,.072);highlight=rng.random()<.23
- for plane in range(2):
-  lateral=side if plane==0 else front;base=len(verts)
-  for row in range(5):
-   t=row/4;p=center+direction*(length*t)+side*(math.sin(t*2.5+j)*.006*t/k)
-   for sign in [-1,1]:
-    verts.append(p+lateral*width*(1-t)**.7*sign)
-    c=tone+(t*.055 if highlight else t*.015);colors.append((c,c*.67,c*.40,1))
-  for row in range(4):
-   a=base+row*2;faces.append((a,a+1,a+3,a+2))
-mesh=bpy.data.meshes.new('Hair');mesh.from_pydata(verts,[],faces);mesh.update();hair=bpy.data.objects.new('Hair',mesh);bpy.context.collection.objects.link(hair)
-attr=mesh.color_attributes.new(name='Color',type='FLOAT_COLOR',domain='POINT')
-for i,c in enumerate(colors):attr.data[i].color=c
-hair.parent=rig;group=hair.vertex_groups.new(name='head');group.add(list(range(len(verts))),1,'REPLACE');mod=hair.modifiers.new('Skin','ARMATURE');mod.object=rig
-hairmat=bpy.data.materials.new('Hair');hairmat.diffuse_color=(.065,.039,.022,1);hair.data.materials.append(hairmat)
 # Closed white crew socks use the fitted human surface and retain anatomical skin weights.
 # Voxel union removes individual toe grooves before transferring the original weights.
 from mathutils.kdtree import KDTree
@@ -183,15 +144,36 @@ for side,sign in [('l',1),('r',-1)]:
  bm.normal_update()
  for v in bm.verts:v.co+=v.normal*.002/k
  bm.to_mesh(sock.data);bm.free()
+ # Union a continuous textile toe box around the separate anatomical toes.
+ foot=rig.data.bones['foot_'+side]
+ front=min(v.co.y for v in sock.data.vertices)
+ bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=24,location=(foot.head_local.x,front+.047/k,.025/k))
+ cap=bpy.context.object;cap.scale=(.054/k,.050/k,.030/k)
+ bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+ bpy.ops.object.select_all(action='DESELECT');sock.select_set(True);cap.select_set(True);bpy.context.view_layer.objects.active=sock;bpy.ops.object.join()
  bpy.context.view_layer.objects.active=sock;bpy.ops.object.select_all(action='DESELECT');sock.select_set(True)
  mod=sock.modifiers.new('Union toe envelope','REMESH');mod.mode='VOXEL';mod.voxel_size=.0035/k;mod.use_smooth_shade=True;bpy.ops.object.modifier_apply(modifier=mod.name)
  mod=sock.modifiers.new('Smooth textile envelope','SMOOTH');mod.factor=.8;mod.iterations=6;bpy.ops.object.modifier_apply(modifier=mod.name)
- mod=sock.modifiers.new('Textile envelope detail','DECIMATE');mod.ratio=.28;bpy.ops.object.modifier_apply(modifier=mod.name)
+ mod=sock.modifiers.new('Textile envelope detail','DECIMATE');mod.ratio=.65;bpy.ops.object.modifier_apply(modifier=mod.name)
+ sock.data.update()
+ for v in sock.data.vertices:
+  z=v.co.z*k;fade=max(0,min(1,(z-.105)/.025))*max(0,min(1,(.242-z)/.012))
+  theta=math.atan2(v.co.y-.005/k,v.co.x-foot.head_local.x)
+  v.co+=v.normal*(.00022/k*math.cos(theta*72)*fade)
  sock.vertex_groups.clear()
  for g in human.vertex_groups:sock.vertex_groups.new(name=g.name)
  for v in sock.data.vertices:
   _,idx,_=kd.find(v.co)
   for g in human.data.vertices[idx].groups:sock.vertex_groups[g.group].add([v.index],g.weight,'REPLACE')
+ # The upper vamp is carried by the same foot as the strap; ball weights otherwise
+ # push the sock through a rigid strap during authored toe-off.
+ foot_group=sock.vertex_groups['foot_'+side]
+ for v in sock.data.vertices:
+  if v.co.z*k<.105:
+   for group in sock.vertex_groups:
+    try:group.remove([v.index])
+    except RuntimeError:pass
+   foot_group.add([v.index],1,'REPLACE')
  mod=sock.modifiers.new('Skin','ARMATURE');mod.object=rig;sock.parent=rig
  mat=bpy.data.materials.get('White ribbed socks') or bpy.data.materials.new('White ribbed socks');mat.use_nodes=True;mat.diffuse_color=(.85,.86,.83,1)
  bsdf=mat.node_tree.nodes['Principled BSDF'];bsdf.inputs['Base Color'].default_value=mat.diffuse_color;bsdf.inputs['Roughness'].default_value=.9;sock.data.materials.clear();sock.data.materials.append(mat)
@@ -203,11 +185,13 @@ bm.to_mesh(human.data);bm.free()
 for suffix in ['l','r']:
  foot=rig.data.bones['foot_'+suffix];heel=foot.head_local;toe=foot.tail_local
  side=1 if suffix=='l' else -1
- cx=heel.x;cy=(heel.y+toe.y)/2-.025/k
+ cx=heel.x
+ sock=bpy.data.objects['Socks_'+suffix]
+ cy=(min(v.co.y for v in sock.data.vertices)+max(v.co.y for v in sock.data.vertices))*.5
  # Organic planform with a wider forefoot and rounded toe/heel.
  outline=[]
  for j in range(28):
-  a=math.tau*j/28;x=math.cos(a)*(.048/k)*(1+.08*math.sin(a));y=math.sin(a)*.13/k
+  a=math.tau*j/28;x=math.cos(a)*(.064/k)*(1+.08*math.sin(a));y=math.sin(a)*.145/k
   outline.append((cx+x,cy+y))
  vs=[];fs=[]
  for z in [-.020/k,.006/k]:vs.extend((x,y,z) for x,y in outline)
@@ -218,45 +202,29 @@ for suffix in ['l','r']:
  vs=[];fs=[]
  from mathutils.bvhtree import BVHTree
  sock=bpy.data.objects['Socks_'+suffix];bm=bmesh.new();bm.from_mesh(sock.data);surface=BVHTree.FromBMesh(bm)
- for j in range(17):
-  t=j/16;x=cx+(t-.5)*.104/k
-  for y in [cy-.050/k,cy+.035/k]:
+ for j in range(25):
+  t=j/24;x=cx+(t-.5)*.132/k
+  for row in range(9):
+   y=cy+(-.110+.085*row/8)/k
    hit,_,_,_=surface.ray_cast(Vector((x,y,.30/k)),Vector((0,0,-1)))
-   z=max(.012/k,hit.z+.005/k) if hit is not None else .012/k
+   z=max(.014/k,hit.z+.006/k) if hit is not None else .014/k
    vs.append((x,y,z))
  bm.free()
- for j in range(16):a=j*2;fs.append((a,a+2,a+3,a+1))
+ for j in range(24):
+  for row in range(8):
+   a=j*9+row;fs.append((a,a+9,a+10,a+1))
  me2=bpy.data.meshes.new('Slide strap');me2.from_pydata(vs,[],fs);me2.update();strap=bpy.data.objects.new('SlideStrap_'+suffix,me2);bpy.context.collection.objects.link(strap)
- thick=strap.modifiers.new('Padded strap thickness','SOLIDIFY');thick.thickness=.004/k;thick.offset=0
+ thick=strap.modifiers.new('Padded strap thickness','SOLIDIFY');thick.thickness=.004/k;thick.offset=1
  bevel=strap.modifiers.new('Rounded strap edges','BEVEL');bevel.width=.003/k;bevel.segments=3
  for ob in [shoe,strap]:
   ob.parent=rig;g=ob.vertex_groups.new(name='foot_'+suffix);g.add(list(range(len(ob.data.vertices))),1,'REPLACE')
   mod=ob.modifiers.new('Skin','ARMATURE');mod.object=rig
   mat=bpy.data.materials.get('Rubber') or bpy.data.materials.new('Rubber');mat.diffuse_color=(.015,.018,.019,1);mat.use_nodes=True;mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=mat.diffuse_color;mat.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.72;ob.data.materials.append(mat)
-# A modest gold curb chain follows the upper chest, with individual linked rings.
-chainparts=[]
-for j in range(72):
- t=math.tau*j/72
- x=.090*math.cos(t)/k;y=(-.080-.115*math.sin(t))/k
- z=(1.52-.075*max(0,math.sin(t)))/k
- bpy.ops.mesh.primitive_torus_add(major_segments=8,minor_segments=4,location=(x,y,z),major_radius=.0043/k,minor_radius=.0011/k,rotation=(math.pi/2,0,t+(j%2)*.8))
- ob=bpy.context.object;chainparts.append(ob)
-bpy.ops.object.select_all(action='DESELECT')
-for ob in chainparts:ob.select_set(True)
-bpy.context.view_layer.objects.active=chainparts[0];bpy.ops.object.join();ob=bpy.context.object;ob.name='Necklace'
-bpy.ops.object.transform_apply(location=True,rotation=True,scale=True);ob.parent=rig
-vg=ob.vertex_groups.new(name='spine_03');vg.add(list(range(len(ob.data.vertices))),1,'REPLACE');mod=ob.modifiers.new('Skin','ARMATURE');mod.object=rig
-mat=bpy.data.materials.new('Gold');mat.diffuse_color=(.56,.35,.10,1);mat.use_nodes=True
-bsdf=mat.node_tree.nodes['Principled BSDF'];bsdf.inputs['Base Color'].default_value=mat.diffuse_color;bsdf.inputs['Metallic'].default_value=1;bsdf.inputs['Roughness'].default_value=.25;ob.data.materials.append(mat)
-# Small ear studs are geometry and stay attached to the head.
-for sign in [-1,1]:
- bpy.ops.mesh.primitive_uv_sphere_add(segments=10,ring_count=6,radius=.0032/k,location=(sign*.091/k,hc.y+.005/k,hc.z-.105/k))
- ob=bpy.context.object;ob.name='Stud_'+str(sign);bpy.ops.object.transform_apply(location=True,rotation=True,scale=True);ob.parent=rig
- g=ob.vertex_groups.new(name='head');g.add(list(range(len(ob.data.vertices))),1,'REPLACE');m=ob.modifiers.new('Skin','ARMATURE');m.object=rig
- mat=bpy.data.materials.new(ob.name);mat.diffuse_color=(.75,.78,.8,1);ob.data.materials.append(mat)
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from integrate_facebuilder import integrate
 integrate(rig,human,k,Path(__file__).resolve().parents[2])
+from character_detail import finish_character
+finish_character(rig,human,base,k,ROOT)
 rig.scale=(k,k,k);rig.location.z=.022
 for ob in bpy.data.objects:
  if ob.type=='MESH':

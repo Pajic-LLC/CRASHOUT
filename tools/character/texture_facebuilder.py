@@ -79,7 +79,30 @@ central_region=mathnode('MULTIPLY',central_width,central_front)
 upper_safe=mathnode('MINIMUM',mathnode('MAXIMUM',mathnode('MULTIPLY',mathnode('ADD',sepp.outputs['Z'],.15),5),0),1)
 weight=mathnode('MULTIPLY',weight,mathnode('MAXIMUM',central_region,upper_safe))
 mix=n.new('ShaderNodeMixRGB');l.new(weight,mix.inputs[0]);mix.inputs[1].default_value=(.417,.214,.135,1);l.new(add2.outputs[0],mix.inputs[2])
-emission=n.new('ShaderNodeEmission');l.new(mix.outputs[0],emission.inputs['Color']);out=n.new('ShaderNodeOutputMaterial');l.new(emission.outputs[0],out.inputs['Surface']);head.data.materials.clear();head.data.materials.append(mat)
+# Skin is an independent asset: explicitly exclude photographed scalp hair,
+# eyebrows and jewelry in head object space, rather than relying on hue tests.
+def saturate(value):return mathnode('MINIMUM',mathnode('MAXIMUM',value,0),1)
+def ellipse(cx,cz,rx,rz):
+ dx=mathnode('DIVIDE',mathnode('SUBTRACT',absolute_x,cx),rx)
+ dz=mathnode('DIVIDE',mathnode('SUBTRACT',sepp.outputs['Z'],cz),rz)
+ return saturate(mathnode('MULTIPLY',mathnode('SUBTRACT',1,mathnode('ADD',mathnode('MULTIPLY',dx,dx),mathnode('MULTIPLY',dz,dz))),5))
+# Above the front hairline and behind the temples, photographs contain hair.
+hairline=mathnode('SUBTRACT',.68,mathnode('MULTIPLY',absolute_x,.45))
+scalp=saturate(mathnode('MULTIPLY',mathnode('SUBTRACT',sepp.outputs['Z'],hairline),18))
+brow=ellipse(.345,.555,.245,.145)
+brow=mathnode('MULTIPLY',brow,saturate(mathnode('MULTIPLY',mathnode('SUBTRACT',-.65,sepp.outputs['Y']),8)))
+stud=ellipse(.703,-.110,.050,.060)
+exclusion=mathnode('MAXIMUM',scalp,brow)
+# Neighboring forehead skin provides a clean replacement, with no drawn brows.
+clean_coeff=coef.copy();clean_coeff[0,:]*=.12;clean_coeff[1,:]=0;clean_coeff[2,:]*=.08
+clean_coeff[3,:]=np.array([0.51,1-625/1448])-clean_coeff[2,:]*.55
+clean=skin_color(affine_texture(REFERENCES/'568367FE-C8E0-42D0-8EC5-3127CD85A3B4.png',clean_coeff))
+cleanmix=n.new('ShaderNodeMixRGB');l.new(exclusion,cleanmix.inputs[0]);l.new(mix.outputs[0],cleanmix.inputs[1]);l.new(clean,cleanmix.inputs[2])
+# Jewelry needs a small local lobe repair, not a forehead-colored ear patch.
+ear_coeff=coef.copy();ear_coeff[3,:]+=coef[2,:]*.085
+ear_skin=skin_color(affine_texture(REFERENCES/'568367FE-C8E0-42D0-8EC5-3127CD85A3B4.png',ear_coeff))
+ear_mix=n.new('ShaderNodeMixRGB');l.new(stud,ear_mix.inputs[0]);l.new(cleanmix.outputs[0],ear_mix.inputs[1]);l.new(ear_skin,ear_mix.inputs[2])
+emission=n.new('ShaderNodeEmission');l.new(ear_mix.outputs[0],emission.inputs['Color']);out=n.new('ShaderNodeOutputMaterial');l.new(emission.outputs[0],out.inputs['Surface']);head.data.materials.clear();head.data.materials.append(mat)
 # Bake the native 3D material into the supplied UV layout; no photo is used as a billboard.
 image=bpy.data.images.new('FaceBuilder head albedo',width=4096,height=4096,alpha=False);image.colorspace_settings.name='sRGB';target=n.new('ShaderNodeTexImage');target.image=image;n.active=target
 bpy.ops.object.select_all(action='DESELECT');head.select_set(True);bpy.context.view_layer.objects.active=head

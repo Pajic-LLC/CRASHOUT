@@ -6,7 +6,7 @@ def uid(n):return f'c9000000-0000-4000-8000-{n:012x}'
 exec((R/'tools/generate_art.py').read_text().split('# Curved fronds')[0].replace('R=Path(__file__).resolve().parent.parent',''))
 sole=Mesh('slide-sole',51000);outline=[]
 for j in range(28):
- a=math.tau*j/28;outline.append((math.cos(a)*.048*(1+.08*math.sin(a)),math.sin(a)*.13))
+ a=math.tau*j/28;outline.append((math.cos(a)*.064*(1+.08*math.sin(a)),math.sin(a)*.145))
 for j in range(28):
  a=outline[j];b=outline[(j+1)%28]
  sole.quad([(a[0],-.013,a[1]),(a[0],.013,a[1]),(b[0],.013,b[1]),(b[0],-.013,b[1])],(1,1,1))
@@ -28,15 +28,17 @@ for i,m in enumerate(json.loads((W/'character-authoring/foot-metadata.json').rea
  cx,cy,cz=m['sole_center'];cy+=.022+.03;cx-=5
  anchor=600+i*3;body=anchor+1;joint=anchor+2
  s+=f'entity {uid(anchor)} spatial {x} {y} {z} 1 rigid_box kinematic .01 .01 .01 0 0 0 0 0 0 0 0 discrete trigger\n'
- s+=f'entity {uid(body)} spatial {cx} {cy} {cz} 1 rigid_box dynamic .048 .013 .13 0 0 0 0 0 0 .9 .03 continuous solid material {uid(3100)} resource render_mesh {uid(51000)} resource render_material {uid(40005)}\n'
+ s+=f'entity {uid(body)} spatial {cx} {cy} {cz} 1 rigid_box dynamic .064 .013 .145 0 0 0 0 0 0 .9 .03 continuous solid material {uid(3100)} resource render_mesh {uid(51000)} resource render_material {uid(40005)}\n'
  # X hinge at forefoot: heel may lag, sole remains attached at the strap.
- s+=f'entity {uid(joint)} none powered_hinge 1 {uid(anchor)} {uid(body)} 0 0 0 1 0 0 0 1 0 0 .018 .055 1 0 0 0 1 0 -.70 .20 2 0 0 2 .7 .08 1\n'
+ s+=f'entity {uid(joint)} none powered_hinge 1 {uid(anchor)} {uid(body)} 0 0 0 1 0 0 0 1 0 0 .018 .040 1 0 0 0 1 0 -.70 .20 2 0 0 2 .7 .08 1\n'
 s+='''# Structural connection failure is measured solver impulse; no crash trigger detaches this body.
 '''
 s+=f'entity {uid(620)} spatial 0 .8 1.88 1 rigid_box dynamic .82 .11 .06 0 0 0 0 0 0 .6 .05 continuous solid material {uid(3101)} resource render_mesh {uid(51001)} resource render_material {uid(40004)} light point 1 .95 .82 12 8 enabled dependency none {uid(621)} enabled\n'
 s+=f'entity {uid(621)} none swing_twist_joint 2 {uid(2)} {uid(620)} 0 0 1.8 1 0 0 0 1 0 0 0 -.08 1 0 0 0 1 0 0 0 0 0 0 0 0 0 1 0 0 0 4 1 100 100 1 250 0 0 0\n'
 
 for body in [601,604]:s+=f'relation {uid(1)} e8000000-0000-4000-8000-000000000001 {uid(body)}\n'
+from secondary_physics import append_secondary
+s=append_secondary(R,W,s,uid)
 world.write_text(s)
 # Generate the compiled binding from the imported hierarchy, not mesh-count assumptions.
 import shlex
@@ -52,5 +54,5 @@ for field,typ,member in [('offsets','Vector3','offset'),('corrections','Quaterni
 lines.append('constexpr float walk_reference_speed_mps='+format(.77*float(next(shlex.split(line)[10] for line in (A/'character/protagonist/character.vrig').read_text().splitlines() if line.startswith('node '))),'.9g')+'F/0.62F;')
 (R/'game/foot_bindings.hpp').write_text('\n'.join(lines)+'\n')
 # Refresh immutable source input manifest.
-files=['crashout.viceproj','game/game.cpp','game/foot_bindings.hpp']+[str(p.relative_to(R)) for p in A.rglob('*') if p.is_file() and p.name!='bindings.vworld']
+files=['crashout.viceproj','game/game.cpp','game/foot_bindings.hpp','game/secondary_bindings.hpp']+[str(p.relative_to(R)) for p in A.rglob('*') if p.is_file() and p.name!='bindings.vworld']
 (R/'build-inputs.json').write_text(json.dumps({'version':1,'files':sorted(files)},indent=2)+'\n')

@@ -46,7 +46,7 @@ def ankle_goal(side,t,clip):
 clips=[]
 def set_world(pb,matrix):pb.matrix=matrix
 for clip,duration in [('idle',2.),('walk',1.),('ride',2.)]:
- action=bpy.data.actions.new(clip);rig.animation_data.action=action
+ action=bpy.data.actions.new(clip);action.use_fake_user=True;rig.animation_data.action=action
  frames=round(duration*30)
  for frame in range(frames+1):
   bpy.context.scene.frame_set(frame)
@@ -149,7 +149,7 @@ bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'work/character-authoring/protagon
 # Export the real rig and outfit parts only, without preview lights/camera/ground.
 bpy.ops.object.select_all(action='DESELECT');rig.select_set(True)
 for ob in bpy.data.objects:
- if ob.type=='MESH':ob.select_set(True)
+ if ob.type=='MESH' and ob.get('runtime_export',True):ob.select_set(True)
 bpy.context.view_layer.objects.active=rig
 opts={'filepath':str(ROOT/'work/character-authoring/protagonist.glb'),'export_format':'GLB','use_selection':True,'export_materials':'NONE','export_animations':True,'export_animation_mode':'ACTIONS','export_skins':True,'export_texcoords':True,'export_normals':True,'export_force_sampling':True,'export_frame_range':False,'export_anim_single_armature':True,'export_morph':False,'export_cameras':False,'export_lights':False}
 props=bpy.ops.export_scene.gltf.get_rna_type().properties

@@ -10,8 +10,9 @@ rigfile=Path(__file__).resolve().parents[2]/'assets/character/protagonist/charac
 nodes=[shlex.split(line)[1] for line in rigfile.read_text().splitlines() if line.startswith('node ')]
 for suffix in ['l','r']:
  node=nodes.index('foot_'+suffix)
- bone=rig.data.bones['foot_'+suffix];heel=bone.head_local;toe=bone.tail_local;cy=(heel.y+toe.y)/2-.025/k
- sole=Vector((heel.x,cy,-.007/k));anchor=sole+Vector((0,-.055/k,.018/k))
+ bone=rig.data.bones['foot_'+suffix];heel=bone.head_local;toe=bone.tail_local
+ shoe=bpy.data.objects['Slide_'+suffix];cy=sum(v.co.y for v in shoe.data.vertices)/len(shoe.data.vertices)
+ sole=Vector((heel.x,cy,-.007/k));anchor=sole+Vector((0,-.040/k,.018/k))
  offset=bone.matrix_local.inverted()@anchor
  q=(C@bone.matrix_local).to_quaternion().inverted()
  # Runtime foot query is metres including armature scale, so the offset is scaled.

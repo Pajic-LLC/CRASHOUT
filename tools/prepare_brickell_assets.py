@@ -21,7 +21,7 @@ for name in ['asphalt','concrete']:
  texture(name,Image.open(W/f'vendor/textures/{name}-color.jpg').resize((512,512)),True)
  texture(name+'-normal',Image.open(W/f'vendor/textures/{name}-normal.jpg').resize((512,512)))
  rough=Image.open(W/f'vendor/textures/{name}-roughness.jpg').convert('L').resize((512,512));texture(name+'-orm',Image.merge('RGB',(Image.new('L',rough.size,255),rough,Image.new('L',rough.size,0))))
-texture('skin',Image.open(W/'vendor/system-assets/skins/young_caucasian_male/young_lightskinned_male_diffuse.png').resize((1024,1024)),True)
+texture('skin',Image.open(W/'vendor/system-assets/skins/young_caucasian_male/young_lightskinned_male_diffuse.png'),True)
 texture('eyes',Image.open(W/'vendor/system-assets/eyes/materials/grey_eye.png').resize((256,256)),True)
 # Woven fabric response has material detail without baking illumination into color.
 rng=random.Random(77);im=Image.new('RGB',(128,128));px=im.load()
@@ -33,6 +33,7 @@ texture('face-albedo',Image.open(R/'sources/head/head-albedo.png'),True)
 texture('face-normal',Image.open(R/'sources/head/head-normal.png'))
 texture('face-orm',Image.open(R/'sources/head/head-orm.png'))
 texture('garment-normal',Image.open(W/'vendor/system-assets/clothes/male_casualsuit06/male_casualsuit06_normal.png').resize((2048,2048)))
+texture('shorts-albedo',Image.open(R/'sources/outfit/shorts-albedo.png'),True)
 materials={}
 def material(name,color=(1,1,1),metallic=0,roughness=.8,tex='white',normal='normal',orm='orm'):
  n=40000+len(materials);materials[name]=n
@@ -63,15 +64,16 @@ material('rubber',(.014,.017,.018),0,.7)
 material('skin',roughness=.48,tex='skin')
 material('eyes',roughness=.18,tex='eyes')
 material('hair',(.055,.029,.014),0,.76)
-material('tee',(.018,.020,.022),0,.86,tex='cotton',normal='garment-normal')
-material('shorts',(.018,.25,.29),0,.86,tex='cotton',normal='garment-normal')
+material('tee',(.025,.027,.030),0,.86,tex='cotton',normal='garment-normal')
+material('shorts',(1,1,1),0,.86,tex='shorts-albedo',normal='garment-normal')
 material('stud',(.7,.73,.76),1,.12)
 material('marking',(.70,.68,.58),0,.9)
-material('hair-strands',(1,1,1),0,.76)
+material('hair-strands',(1,1,1),0,.82)
 material('gold',(.56,.35,.10),1,.25)
 material('socks',(.85,.86,.83),0,.95,tex='cotton')
 material('face-skin',roughness=1,tex='face-albedo',normal='face-normal',orm='face-orm')
 material('face-eyes',roughness=.12,tex='face-albedo')
+material('waistband',(1,1,1),roughness=.85,tex='cotton')
 shutil.copyfile(W/'vendor/textures/afternoon.hdr',A/'images/afternoon.hdr')
 (A/'environments/summer.venv').write_text(f'''vice-environment 1
 id {uid(49000)}

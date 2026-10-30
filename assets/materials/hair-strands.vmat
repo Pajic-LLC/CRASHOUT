@@ -5,7 +5,7 @@ vertex vice_surface_vs
 fragment vice_surface_fs
 base_color 1 1 1 1
 metallic 0
-roughness 0.76
+roughness 0.82
 base_color_texture c9000000-0000-4000-8000-00000000afc8
 normal_texture c9000000-0000-4000-8000-00000000afca
 orm_texture c9000000-0000-4000-8000-00000000afcb

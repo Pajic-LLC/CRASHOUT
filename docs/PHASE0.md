@@ -1,6 +1,6 @@
 # Briskell capability test
 
-CRASHOUT remains a separate consumer of VICE. The current block is a compact Brickell-inspired parody district with raised sidewalks, shaded arcades, glass/concrete towers, palms, crossings and an elevated transit structure. The same walk/enter/drive/contact/exit/talk route is retained. The block has 109 entities; architectural meshes are grouped by surface rather than split into a separate entity per window.
+CRASHOUT remains a separate consumer of VICE. The current block is a compact Brickell-inspired parody district with raised sidewalks, shaded arcades, glass/concrete towers, palms, crossings and an elevated transit structure. The same walk/enter/drive/contact/exit/talk route is retained. The block has 184 entities; architectural meshes are grouped by surface rather than split into a separate entity per window.
 
 The governing production requirement is [SHOWCASE_GATE.md](SHOWCASE_GATE.md), with Tyler already seated in the car, premium cabin/audio/camera/driving presentation, first-class gamepad support, and the same small area proven in both daytime and night. This branch remains a partial capability test. It has not passed the showcase and must not expand the city to compensate for presentation weaknesses.
 
@@ -48,3 +48,5 @@ target for the showcase. Character movement, camera response, vehicle steering,
 throttle and braking must all be tuned with a controller in hand. A showcase that
 looks correct but has coarse or digital-feeling vehicle control does not pass the
 First Believable Minute bar.
+
+Current character acceptance is tracked in [CHARACTER_ACCEPTANCE.md](CHARACTER_ACCEPTANCE.md). The complete anatomical base is exported separately from outfit/groom/accessories. Eyebrows are fibers, studs are independent geometry and necklace sections are articulated. Hair uses eight physical guide groups; fine strand contact and a production hair shader remain open. Modeling clearance, slow-frame secondary stability, gameplay regressions and visual acceptance are distinct checks.

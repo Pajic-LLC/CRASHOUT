@@ -10,6 +10,7 @@
 namespace {
 using namespace vice::runtime::module;
 #include "foot_bindings.hpp"
+#include "secondary_bindings.hpp"
 constexpr EntityId id(unsigned n) {
   EntityId v{};
   v.bytes[0] = 0xc9;
@@ -152,7 +153,7 @@ public:
     yaw_ = std::remainder(camera_yaw - 3.141592654F, 6.283185308F);
     pitch_ = std::asin(std::clamp(2 * (q[3] * q[0] - q[1] * q[2]), -1.F, 1.F));
     const auto &focus=carrier.attached ? initial_car:initial_player;
-    camera_distance_=static_cast<float>(std::clamp(std::hypot(initial_camera.position[0]-focus.position[0],initial_camera.position[2]-focus.position[2]),.9,9.));
+    camera_distance_=static_cast<float>(std::clamp(std::hypot(initial_camera.position[0]-focus.position[0],initial_camera.position[2]-focus.position[2]),.8,9.));
     using K = ComponentKind;
     if (!schema(c, 4000, "SessionState",
                 {{"launch_count", K::integer},
@@ -247,12 +248,12 @@ public:
       if(k==Key::q) yaw_-=.26179939F;
       if(k==Key::r) yaw_+=.26179939F;
       if(k==Key::c) camera_distance_=camera_distance_>4 ? 3.F:6.F;
-      if(k==Key::v) {
+      if(k==Key::v || k==Key::n) {
         EntitySnapshot actor;
         if(c.read_entity(id(1),actor)==Result::success) {
           const auto &q=actor.rotation;
           yaw_=std::atan2(2*(q[3]*q[1]+q[0]*q[2]),1-2*(q[1]*q[1]+q[2]*q[2]))+3.141592654F;
-          camera_distance_=camera_distance_<2 ? 3.F:1.05F;pitch_=-.10F;
+          camera_distance_=k==Key::n ? .85F : (camera_distance_<2 ? 3.F:1.05F);pitch_=-.10F;
         }
       }
     }
@@ -326,7 +327,7 @@ public:
 
     CharacterSnapshot locomotion;
     if(c.read_character(id(1),locomotion)!=Result::success) return;
-    const float dt=static_cast<float>(std::clamp(seconds,0.,.05));
+    const float dt=static_cast<float>(std::clamp(seconds,0.,.25));
     const auto walk=[&](Vector3 desired) {
       // Accelerate from authoritative measured velocity, including external contacts.
       Vector3 v{locomotion.velocity.x-locomotion.ground_velocity.x,0,locomotion.velocity.z-locomotion.ground_velocity.z};
@@ -404,6 +405,11 @@ public:
         checked(c,c.set_character_facing(id(1),{0,std::sin(angle/2),0,std::cos(angle/2)}),session);
       }
     }
+    // A first-order target gain must use the actual simulation interval.
+    // Fixed 30/40 gains overshoot when a native frame takes longer than 50 ms.
+    const float anchor_step=static_cast<float>(std::clamp(seconds,1.0/240.0,.25));
+    const float foot_gain=-std::expm1(-30.F*anchor_step)/anchor_step;
+    const float secondary_gain=-std::expm1(-40.F*anchor_step)/anchor_step;
     // Servo only the invisible forefoot anchors. The heel/sole has its own contact and inertia.
     for(unsigned i=0;i<2;++i) {
       RigNodeSnapshot foot;EntitySnapshot anchor;
@@ -414,16 +420,33 @@ public:
       auto error=multiply(target,{-current.x,-current.y,-current.z,current.w});
       if(error.w<0) error={-error.x,-error.y,-error.z,-error.w};
       const float length=std::hypot(std::hypot(error.x,error.y),error.z);
-      const float gain=length>.00001F ? std::min(12.F,2*std::atan2(length,error.w)*30.F)/length:0;
-      Vector3 velocity{static_cast<float>((foot.position[0]+off.x-anchor.position[0])*30.F),static_cast<float>((foot.position[1]+off.y-anchor.position[1])*30.F),static_cast<float>((foot.position[2]+off.z-anchor.position[2])*30.F)};
+      const float gain=length>.00001F ? std::min(12.F,2*std::atan2(length,error.w)*foot_gain)/length:0;
+      Vector3 velocity{static_cast<float>((foot.position[0]+off.x-anchor.position[0])*foot_gain),static_cast<float>((foot.position[1]+off.y-anchor.position[1])*foot_gain),static_cast<float>((foot.position[2]+off.z-anchor.position[2])*foot_gain)};
       const float speed=std::hypot(std::hypot(velocity.x,velocity.y),velocity.z);
       if(speed>8) {velocity.x*=8/speed;velocity.y*=8/speed;velocity.z*=8/speed;}
       checked(c,c.set_body_velocity(id(600+i*3),velocity,{error.x*gain,error.y*gain,error.z*gain}),session);
     }
+    // Only suspension anchors follow authored intent. The solver supplies the
+    // secondary pose/inertia; physical_rig feeds that pose back to presentation.
+    for(const auto &binding:secondary_anchors) {
+      RigNodeSnapshot reference;EntitySnapshot anchor;
+      if(c.read_rig_node(id(1),binding.node,reference,false)!=Result::success || c.read_entity(id(binding.entity),anchor)!=Result::success) continue;
+      Quaternion q{reference.rotation[0],reference.rotation[1],reference.rotation[2],reference.rotation[3]};
+      const auto off=rotate(q,binding.offset);const auto target=multiply(q,binding.correction);
+      Quaternion current{anchor.rotation[0],anchor.rotation[1],anchor.rotation[2],anchor.rotation[3]};
+      auto error=multiply(target,{-current.x,-current.y,-current.z,current.w});
+      if(error.w<0)error={-error.x,-error.y,-error.z,-error.w};
+      const float length=std::hypot(std::hypot(error.x,error.y),error.z);
+      const float gain=length>.00001F?std::min(16.F,2*std::atan2(length,error.w)*secondary_gain)/length:0;
+      Vector3 velocity{static_cast<float>((reference.position[0]+off.x-anchor.position[0])*secondary_gain),static_cast<float>((reference.position[1]+off.y-anchor.position[1])*secondary_gain),static_cast<float>((reference.position[2]+off.z-anchor.position[2])*secondary_gain)};
+      const float speed=std::hypot(std::hypot(velocity.x,velocity.y),velocity.z);
+      if(speed>12){velocity.x*=12/speed;velocity.y*=12/speed;velocity.z*=12/speed;}
+      checked(c,c.set_body_velocity(id(binding.entity),velocity,{error.x*gain,error.y*gain,error.z*gain}),session);
+    }
     CameraPose camera;
     const auto &focus = attachment.attached ? car : player;
     camera.position[0] = focus.position[0] - camera_distance_ * std::sin(yaw_);
-    camera.position[1] = focus.position[1] + (camera_distance_<2 ? 1.5F:.8F) - camera_distance_*std::tan(pitch_);
+    camera.position[1] = focus.position[1] + (camera_distance_<.95F ? .18F : camera_distance_<2 ? 1.5F:.8F) - camera_distance_*std::tan(pitch_);
     camera.position[2] = focus.position[2] - camera_distance_ * std::cos(yaw_);
     float sy = std::sin((yaw_ + 3.141592654F) * .5F),
           cy = std::cos((yaw_ + 3.141592654F) * .5F),

@@ -8,6 +8,7 @@ import tempfile
 import subprocess
 import shlex
 import re
+import math
 from build import ROOT, build, command
 
 def ident(n):
@@ -51,8 +52,17 @@ def smoke(vice):
                               'clock':world['world_clock'],
                               'front':entity(world,620),'connection':entity(world,621),
                               'soles':[entity(world,601),entity(world,604)],
+                              'secondary':[entity(world,701+i*3) for i in range(20)],
                               'sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest()}
             previous = checkpoint
+        for name,state in evidence.items():
+            origin=state['player']['spatial']['global_position']
+            for part in state['secondary']:
+                position=part['spatial']['global_position']
+                assert part['physical_rig'] is not None,(name,part['id'])
+                assert all(math.isfinite(v) for v in position),(name,part['id'],position)
+                assert math.hypot(position[0]-origin[0],position[2]-origin[2])<.65,(name,part['id'],position,origin)
+                assert .7<position[1]-origin[1]<2.2,(name,part['id'],position,origin)
         walk,drive,done,resume = (evidence[n] for n in ('walking','driving','complete','resumed'))
         assert int(walk['session'][2]) == 0 and walk['player']['spatial']['global_position'][0] > -4
         assert int(drive['session'][2]) == 1 and drive['player']['character_attachment']['carrier'] == ident(2)
@@ -100,7 +110,7 @@ def smoke(vice):
             'contact_consequence','checkpoint_restore_each_phase','persistent_causal_chain',
             'no_duplicate_damage_or_conversation','invalid_game_state_rejected','source_unchanged',
             'solver_structural_failure','dependent_light_failure','wreck_persists',
-            'physical_soles_checkpointed','foot_bindings_match_imported_hierarchy','structure_survives_preimpact_motion'],'observed':evidence}
+            'physical_soles_checkpointed','foot_bindings_match_imported_hierarchy','structure_survives_preimpact_motion','secondary_articulation_persists_and_stays_bounded'],'observed':evidence}
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()

@@ -6,8 +6,13 @@
   "raw_reference_images_redistributed": false,
   "albedo_source": "Native 3D photo projection bake from user-supplied references",
   "maps": {
-    "head-albedo.png": "d0cb02f6549244c061f237610cb9a25c95eb336a95a5eebc4efda07c7c10be17",
+    "head-albedo.png": "8ed39c4e102cf710c01e250c57a835b6a4d5f8df0ae970eb570b917b1ff27c20",
     "head-orm.png": "fd1472bd7a27b2d09cc27bbc2dcf701b813cc3939e9142870a68633501e556c9",
     "head-normal.png": "606122f4e1d333758f2f35c1de8b2a0fb213464759a2c52fc1dc682602a133e7"
-  }
+  },
+  "skin_exclusions": [
+    "scalp hair",
+    "eyebrows",
+    "ear jewelry"
+  ]
 }
