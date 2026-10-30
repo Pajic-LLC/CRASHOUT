@@ -2,6 +2,8 @@
 
 CRASHOUT remains a separate consumer of VICE. The current block is a compact Brickell-inspired parody district with raised sidewalks, shaded arcades, glass/concrete towers, palms, crossings and an elevated transit structure. The same walk/enter/drive/contact/exit/talk route is retained. The block has 108 entities; architectural meshes are grouped by surface rather than split into a separate entity per window.
 
+The governing production requirement is [SHOWCASE_GATE.md](SHOWCASE_GATE.md), with Tyler already seated in the car, premium cabin/audio/camera/driving presentation, first-class gamepad support, and the same small area proven in both daytime and night. This branch remains a partial capability test. It has not passed the showcase and must not expand the city to compensate for presentation weaknesses.
+
 ## Current paths and limits
 
 - The reference-inspired protagonist has a real weighted human mesh, separate appearance/outfit parts and three clips. Movement accelerates from measured World velocity, blends idle/walk and turns gradually. Source-level appearance slots and a packed editable Blender file are supplied. This is an approximate first model, not a final likeness or a player-facing appearance editor. The contact NPC is still the old placeholder.

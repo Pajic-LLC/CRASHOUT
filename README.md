@@ -8,6 +8,8 @@ The current milestone is a small Florida-inspired prototype block: walk through 
 nearby contact, save and restart. The automated driver uses the same SDK controls
 as human input. It never teleports to complete the scenario or fabricates damage.
 
+The production target is the [first believable minute](docs/SHOWCASE_GATE.md): Tyler seated naturally in his car, convincing cabin presentation and audio, analog driving on this compact block, and authored daytime and night conditions. The current walk/crash/talk loop is a technical regression route. It does not replace or pass that showcase gate. Broad city and system expansion waits for the quality gate.
+
 ## Build
 
 Requires Python 3, Git, CMake 3.28+ and the platform C++ compiler (Apple command-line
