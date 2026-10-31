@@ -10,7 +10,7 @@
 - TAA, bloom and ACES tone mapping were already enabled by the default runtime post plan. The audit did not find evidence for calling these missing.
 - Native telemetry reports cascaded directional shadows, RT capability and acceleration structures. Directional ray-query visibility is unavailable. AS presence does not prove visible reflections/GI.
 - The original car and towers are primitive prototype geometry. They remain major visible limitations after shader correction.
-- Native close view still fails the supplied character reference: radial groom silhouette, sparse brows, immature eye presentation, inadequate skin/garment detail and unapproved anatomy. More triangles alone will not resolve these issues.
+- The baseline native close view failed the supplied character reference: radial groom silhouette, sparse brows, immature eye presentation, inadequate skin/garment detail and unapproved anatomy. The October 31 asset revision replaces the radial construction, adds independent ocular surfaces and conforms the tee; visual acceptance remains open. More triangles alone will not resolve these issues.
 
 ## GPU PBR experiment
 

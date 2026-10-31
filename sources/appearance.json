@@ -74,6 +74,7 @@
   ],
   "limitations": [
     "Hair uses eight inertial guide groups, not per-strand simulation or a production hair shader",
+    "Independent opaque ocular surfaces; no corneal transmission/refraction, gaze or eyelid animation",
     "Photo skin exclusions require skin-only visual review; delighting and seams remain unfinished",
     "Body topology resolution is not a detailed likeness sculpt",
     "Articulated chain uses aggregate collision proxies, not fine cloth contact",

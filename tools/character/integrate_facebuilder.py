@@ -31,7 +31,8 @@ def integrate(rig,body,scale,repo):
     for p in head.data.polygons:
         c=p.center
         for eye in eye_points:
-            if ((c.x-eye.x)/.135)**2+((c.z-eye.z)/.047)**2<1 and c.y<eye.y+.05:
+            vertical=.033 if c.z>eye.z else .027
+            if ((c.x-eye.x)/.135)**2+((c.z-eye.z)/vertical)**2<1 and c.y<eye.y+.05:
                 eye_faces.add(p.index)
     eyes=head.copy();eyes.data=head.data.copy();bpy.context.collection.objects.link(eyes);eyes.name='FaceBuilderEyes'
     for ob,keep in [(eyes,True),(head,False)]:
@@ -51,6 +52,8 @@ def integrate(rig,body,scale,repo):
             if weight:h.add([v.index],weight,'REPLACE')
             if weight<1:neck.add([v.index],1-weight,'REPLACE')
         mod=ob.modifiers.new('Skin','ARMATURE');mod.object=rig
+    from ocular_character import build_eyes
+    build_eyes(eyes,rig,eye_points,factor,offset,scale,repo)
     # Tuck only the low neck/chest transition under the shirt. The raw supplied
     # head file remains unchanged; this removes isolated skin triangles on cloth.
     for v in head.data.vertices:

@@ -24,7 +24,13 @@ for i in range(8):binding('groom_'+str(i),'head','hair')
 for i in range(12):binding('chain_'+str(i),'spine_03','chain')
 (root/'secondary-metadata.json').write_text(json.dumps(result,indent=2)+'\n')
 colliders=[]
-for name,position,extent in [('upper_chest',[0,1.43,.015],[.14,.075,.09]),('neck',[0,1.55,.055],[.047,.065,.048])]:
+# The contact box must sit inside the current fitted shirt, not the old loose suit.
+tee=bpy.data.objects['Tee']
+chest=[v.co*scale for v in tee.data.vertices if abs(v.co.z*scale-1.43)<.025 and abs(v.co.x*scale)<.12]
+front=min(v.y for v in chest);back=max(v.y for v in chest)
+chest_position=[0,1.43,-(front+back)*.5]
+chest_extent=[.12,.055,max(.02,(back-front)*.5-.004)]
+for name,position,extent in [('upper_chest',chest_position,chest_extent),('neck',[0,1.55,.055],[.047,.065,.048])]:
     ref=rig.data.bones['spine_03'];point=C.inverted()@Vector(position)/scale
     q=(C@ref.matrix_local).to_quaternion().inverted()
     colliders.append({'name':name,'reference':nodes.index('spine_03'),'offset':list((ref.matrix_local.inverted()@point)*scale),'correction':[q.x,q.y,q.z,q.w],'position':position,'extent':extent})

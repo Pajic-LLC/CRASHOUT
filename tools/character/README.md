@@ -10,7 +10,7 @@ After import, run `foot_metadata.py` against the imported hierarchy, then `tools
 
 ## Supplied FaceBuilder head
 
-`sources/head/head.obj` is the unchanged user export. The body authoring step fits this head with a documented 64 mm test interpupillary distance, attaches its neck/head weights, retains its UVs, separates glossy eye surfaces, and builds the groom on its actual scalp. `integrate_facebuilder.py` consumes the checked-in head atlas, so normal rebuilds do not need the reference photographs.
+`sources/head/head.obj` is the unchanged user export. The body authoring step fits this head with a documented 64 mm test interpupillary distance, attaches its neck/head weights, retains its UVs, replaces the isolated eye patch with independent ocular surfaces, and builds the groom on its actual scalp. `integrate_facebuilder.py` consumes the checked-in head atlas, so normal rebuilds do not need the reference photographs.
 
 To rebake from the original references, set `CRASHOUT_REFERENCE_ROOT` to the folder containing the supplied frontal and side images, then run `inspect_facebuilder.py`, `texture_facebuilder.py`, and `bake_face_detail.py` with Blender. They write to `CRASHOUT_AUTHORING_ROOT/work/facebuilder-character`. Inspect all views and copy the approved maps/metadata into `sources/head` before rebuilding the actor. The photo projections retain lighting and are an initial texture study. Keep original photographs external to the repository.
 
@@ -23,3 +23,11 @@ The complete `AnatomicalBase` is retained before outfit masks; `export_base.py` 
 Run `bake_outfit.py` after `animate_export.py`, then normalize/import the final GLB. This bakes garment color in its actual UV layout and avoids quantizing thin trim to vertex rows. Regenerate foot/secondary metadata, prepare materials, author the block, add physical bindings and build. Run `review_fit.py` over the saved animated source. All three actions have fake users so reloading the editable source retains them.
 
 `V` inspects the face, `N` inspects footwear, and Q/R orbit. The supplied raw OBJ and reference images are never edited. Clean-skin masks exclude photographed hair, brow and ear jewelry; this does not establish final skin delighting/likeness quality.
+
+## October 31 visible-asset revision
+
+`texture_eyes.py` authors deterministic unlit ocular maps with Pillow. Run it before `create_actor.py`. `ocular_character.py` builds independent eyeballs with a corneal bulge in the fitted head coordinates; `FaceBuilderEyes` now uses its own UVs/albedo/ORM rather than the portrait atlas. The current opaque approximation has no corneal transmission/refraction, gaze or eyelid animation. The aperture is fitted to the supplied head; native front/profile review is required.
+
+The groom distributes 900 overlapping locks with 16 fibers each, varied swept directions, curved tips, broad root distribution and warmer strand variation. It retains eight World-owned inertial guide groups. It is still opaque strand geometry using the surface material path, without a production hair BSDF or fine strand contacts. The tee is conformed toward the anatomical base before compression folds are authored, keeping an authored clearance instead of retaining the loose source garment's bulk. `tee-fit.json` records this shape operation; it is not runtime cloth validation.
+
+`necklace_character.py` fits the entire rest loop to the nearest garment/head surface, allowing for link radius. The chest contact proxy is derived from the fitted tee. `garment_occlusion.py` closes a temporary garment volume for masking covered skin while explicitly protecting bare skin beyond sleeve openings. The complete `AnatomicalBase` remains unmasked. After baking, run `review_surfaces.py` to check weighted vertices, independent eye UVs and outward ocular normals. This integrity report is not visual acceptance.

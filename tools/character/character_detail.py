@@ -18,6 +18,25 @@ def finish_character(rig, body, base, scale, root):
         # Apply before skinning, retain editable authoring topology/UVs.
         bpy.ops.object.modifier_apply(modifier=sub.name)
         for m in armatures:m.show_viewport=True
+    # Fit the loose source shirt to the already shaped anatomical base. Preserve
+    # a few millimetres of garment clearance instead of inflating the torso.
+    tee=bpy.data.objects['Tee']
+    anatomy=BVHTree.FromPolygons([v.co for v in base.data.vertices],
+        [tuple(p.vertices) for p in base.data.polygons])
+    fit=[]
+    for vertex in tee.data.vertices:
+        hit,normal,_,distance=anatomy.find_nearest(vertex.co)
+        if hit is None or distance>.065/scale:continue
+        signed=(vertex.co-hit).dot(normal)
+        clearance=.004/scale
+        if signed>clearance:
+            before=signed*scale
+            vertex.co-=normal*(signed-clearance)*.88
+            fit.append((before,(vertex.co-hit).dot(normal)*scale))
+    (root/'work/character-authoring/tee-fit.json').write_text(json.dumps({
+        'vertices_fitted':len(fit),'max_before_m':max(v[0] for v in fit),
+        'max_after_m':max(v[1] for v in fit),'clearance_target_m':.004},indent=2))
+    tee.data.update()
     # Restrained cloth compression folds, with matching surface UVs retained.
     for name in ['Tee','Shorts']:
         ob=bpy.data.objects[name]
@@ -31,6 +50,9 @@ def finish_character(rig, body, base, scale, root):
             else:
                 displacement=.0015*math.sin(v.co.x*155+v.co.y*40)*max(0,1-abs(z-.88)/.18)
             v.co+=v.normal*displacement/scale
+    from garment_occlusion import mask_covered_body
+    removed=mask_covered_body(body,bpy.data.objects['Tee'],scale)
+    print('FITTED_GARMENT_OCCLUSION_FACES',removed,flush=True)
     shorts=bpy.data.objects['Shorts']
     clothmat=shorts.data.materials[0];clothmat.use_nodes=True
     color_node=clothmat.node_tree.nodes.new('ShaderNodeVertexColor');color_node.layer_name='Color'
@@ -63,41 +85,8 @@ def finish_character(rig, body, base, scale, root):
     band=mesh_object('Waistband',verts,faces,bandmat,colors);band.parent=rig
     group=band.vertex_groups.new(name='pelvis');group.add(list(range(len(verts))),1,'REPLACE')
     mod=band.modifiers.new('Skin','ARMATURE');mod.object=rig
-    # A closed necklace assembled from 12 short articulated sections. Each
-    # section has independent geometry/bone and the World owns its rigid pose.
-    tee=bpy.data.objects['Tee'];surfaces=[]
-    for ob in [tee,bpy.data.objects['FaceBuilderHead']]:
-        surfaces.append(BVHTree.FromPolygons([v.co for v in ob.data.vertices],[tuple(p.vertices) for p in ob.data.polygons]))
-    path=[]
-    for j in range(72):
-        t=math.tau*j/72
-        p=Vector((.084*math.cos(t),-.018-.115*math.sin(t),1.515-.080*max(0,math.sin(t))))/scale
-        for surface in surfaces:
-            hit,normal,_,distance=surface.find_nearest(p)
-            if hit is not None and distance<.010/scale:
-                signed=(p-hit).dot(normal)
-                if signed<.006/scale:p=hit+normal*.006/scale
-        path.append(p)
-    gold=bpy.data.materials.new('Gold curb links');gold.diffuse_color=(.56,.35,.10,1);gold.use_nodes=True
-    bsdf=gold.node_tree.nodes['Principled BSDF'];bsdf.inputs['Base Color'].default_value=gold.diffuse_color;bsdf.inputs['Metallic'].default_value=1;bsdf.inputs['Roughness'].default_value=.24
-    bpy.context.view_layer.objects.active=rig;bpy.ops.object.mode_set(mode='EDIT')
-    for i in range(12):
-        bone=rig.data.edit_bones.new('chain_'+str(i));bone.parent=rig.data.edit_bones['spine_03'];bone.head=path[i*6];bone.tail=bone.head+Vector((0,0,.02/scale))
-    bpy.ops.object.mode_set(mode='OBJECT')
-    for i in range(12):
-        parts=[]
-        for j in range(i*6,(i+1)*6):
-            p=path[j];tangent=(path[(j+1)%72]-path[(j-1)%72]).normalized()
-            bpy.ops.mesh.primitive_torus_add(major_segments=16,minor_segments=6,major_radius=.0043/scale,minor_radius=.00075/scale,location=p)
-            ob=bpy.context.object
-            # Ring's long axis follows the path; alternating links interlock.
-            normal=tangent.cross(Vector((0,0,1))).normalized()
-            if j%2:normal=normal.lerp(Vector((0,0,1)),.7).normalized()
-            ob.rotation_euler=normal.to_track_quat('Z','Y').to_euler();parts.append(ob)
-        bpy.ops.object.select_all(action='DESELECT')
-        for ob in parts:ob.select_set(True)
-        bpy.context.view_layer.objects.active=parts[0];bpy.ops.object.join();ob=bpy.context.object;ob.name='Necklace_'+str(i)
-        bpy.ops.object.transform_apply(location=True,rotation=True,scale=True);ob.data.materials.clear();ob.data.materials.append(gold);parent_bone(ob,rig,'chain_'+str(i))
+    from necklace_character import build_necklace
+    build_necklace(rig,scale,bpy.data.objects['Tee'])
     # Keep a complete anatomical base before outfit occlusion. Replace its old
     # head below the same neck transition, rather than exporting two faces.
     minimum=min(v.co.z for v in bpy.data.objects['FaceBuilderHead'].data.vertices)

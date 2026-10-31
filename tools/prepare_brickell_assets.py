@@ -34,6 +34,8 @@ texture('face-normal',Image.open(R/'sources/head/head-normal.png'))
 texture('face-orm',Image.open(R/'sources/head/head-orm.png'))
 texture('garment-normal',Image.open(W/'vendor/system-assets/clothes/male_casualsuit06/male_casualsuit06_normal.png').resize((2048,2048)))
 texture('shorts-albedo',Image.open(R/'sources/outfit/shorts-albedo.png'),True)
+texture('ocular-albedo',Image.open(R/'sources/eyes/ocular-albedo.png'),True)
+texture('ocular-orm',Image.open(R/'sources/eyes/ocular-orm.png'))
 materials={}
 def material(name,color=(1,1,1),metallic=0,roughness=.8,tex='white',normal='normal',orm='orm'):
  n=40000+len(materials);materials[name]=n
@@ -72,7 +74,7 @@ material('hair-strands',(1,1,1),0,.82)
 material('gold',(.56,.35,.10),1,.25)
 material('socks',(.85,.86,.83),0,.95,tex='cotton')
 material('face-skin',roughness=1,tex='face-albedo',normal='face-normal',orm='face-orm')
-material('face-eyes',roughness=.12,tex='face-albedo')
+material('face-eyes',roughness=1,tex='ocular-albedo',orm='ocular-orm')
 material('waistband',(1,1,1),roughness=.85,tex='cotton')
 shutil.copyfile(W/'vendor/textures/afternoon.hdr',A/'images/afternoon.hdr')
 (A/'environments/summer.venv').write_text(f'''vice-environment 1

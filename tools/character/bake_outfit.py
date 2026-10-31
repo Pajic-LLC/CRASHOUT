@@ -41,11 +41,11 @@ def bake_shorts(ob,scale,output):
 
 if __name__=='__main__':
     root=Path(os.environ['CRASHOUT_AUTHORING_ROOT'])/'work/character-authoring';repo=Path(__file__).resolve().parents[2]
-    bpy.ops.wm.open_mainfile(filepath=str(root/'protagonist-source.blend'));mat=bake_shorts(bpy.data.objects['Shorts'],bpy.data.objects['ProtagonistRig'].scale.x,repo/'sources/outfit/shorts-albedo.png');bpy.ops.wm.save_as_mainfile(filepath=str(root/'protagonist-source.blend'),compress=True)
+    bpy.ops.wm.open_mainfile(filepath=str(root/'protagonist-source.blend'));mat=bake_shorts(bpy.data.objects['Shorts'],bpy.data.objects['ProtagonistRig'].scale.x,repo/'sources/outfit/shorts-albedo.png');bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=str(root/'protagonist-source.blend'),compress=True)
     bpy.ops.wm.open_mainfile(filepath=str(root/'protagonist-animated.blend'));ob=bpy.data.objects['Shorts'];mat=bpy.data.materials.new('Baked teal shorts');mat.use_nodes=True;n=mat.node_tree.nodes;l=mat.node_tree.links;tex=n.new('ShaderNodeTexImage');tex.image=bpy.data.images.load(str(repo/'sources/outfit/shorts-albedo.png'));l.new(tex.outputs[0],n['Principled BSDF'].inputs['Base Color']);ob.data.materials.clear();ob.data.materials.append(mat)
     for attribute in ob.data.color_attributes:
         for value in attribute.data:value.color=(1,1,1,1)
-    bpy.ops.wm.save_as_mainfile(filepath=str(root/'protagonist-animated.blend'),compress=True)
+    bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=str(root/'protagonist-animated.blend'),compress=True)
     rig=bpy.data.objects['ProtagonistRig'];bpy.ops.object.select_all(action='DESELECT');rig.select_set(True)
     for part in bpy.data.objects:
         if part.type=='MESH' and part.get('runtime_export',True):part.select_set(True)
