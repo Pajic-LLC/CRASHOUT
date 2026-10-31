@@ -1,8 +1,8 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "45cfa43443c2226d3d350c817c939ae3e7e2307a",
+  "revision": "7fb2d8bc3216be95aa45f91ad58a54cac5f20579",
   "baseline": "eea1edb6a580815af6646713780c1e35f27483ee",
   "capability_pr": "https://github.com/Pajic-LLC/VICE/pull/435",
-  "status": "candidate: direct PBR energy/AO correction and bounded character/physics foundation; final-frame visual acceptance open"
+  "status": "candidate: corrected GPU PBR identities, bounded Metal arguments and independent forward depth; character and final-frame visual acceptance remain open"
 }
