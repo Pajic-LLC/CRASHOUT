@@ -1,6 +1,6 @@
 # Renderer integration checkpoint — 2026-10-31
 
-Engine candidate: `7fb2d8bc3216be95aa45f91ad58a54cac5f20579`, draft VICE #435.
+Engine candidate: `6a87c7dc1131b8a897625fb979ec12dc3bfcc555`, draft VICE #435.
 Game materials remain v3. The all-v4 experiment remains external and unaccepted.
 
 The engine fixes CPU/shader matrix layout, portable compacted instance subviews,
@@ -19,3 +19,8 @@ previously unable to start because of account billing/spending restrictions.
 This does not improve the actual character assets, groom BSDF, skin/eye fidelity,
 locomotion, contact realism or prototype car/street detail. Those acceptance items
 remain open. No failed visual iteration is offered as a new review build.
+
+The follow-up keeps skinned surfaces off static bind-pose meshlet bounds. Their
+whole-mesh bounds are refreshed from the current CPU-deformed vertices. Native
+walking was checked; the all-v4 median render time remained about 0.10 s, without
+a meaningful speedup. This does not establish animation quality acceptance.
