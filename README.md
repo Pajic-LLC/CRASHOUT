@@ -27,7 +27,7 @@ python3 tools/play.py --vice /absolute/path/to/vice --resume SLOT
 
 On Windows use `python`, and the reported `Release/vice.exe`. Textured materials require DXC; macOS additionally requires Apple's Metal Shader Converter. Pass their executable paths to bootstrap with `--dxc PATH` and `--metal-shader-converter PATH`. Keep dependency builds in the OS cache or another local directory outside cloud-synced folders.
 
-Bootstrap verifies the engine candidate revision in `vice.lock.json`. This milestone integrates the physical joint/rig foundation, animation blending, lit material rendering and native playback. Hosted Windows game acceptance must be verified separately; a local Mac result does not establish it.
+Bootstrap verifies the exact engine revision in `vice.lock.json`, now integrated on VICE main. This milestone integrates the physical joint/rig foundation, animation blending, lit material rendering and native playback. Hosted Windows game acceptance must be verified separately; a local Mac result does not establish it.
 
 Build prints `game_executable`: launch that native executable for human play.
 WASD/arrows move or drive, E enters/exits, Space brakes,
