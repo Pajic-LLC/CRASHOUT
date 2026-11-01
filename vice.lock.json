@@ -1,8 +1,8 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "d98e25610deabd7b398aa9c9fb205300c272fbfe",
+  "revision": "d238264712a999ecba573872b24ef45b62284865",
   "baseline": "eea1edb6a580815af6646713780c1e35f27483ee",
-  "capability_pr": "https://github.com/Pajic-LLC/VICE/pull/432",
-  "status": "candidate: headless playback PR pending merge"
+  "capability_pr": "https://github.com/Pajic-LLC/VICE/pull/435",
+  "status": "integrated on VICE main; showcase, character fidelity and contact realism remain below acceptance"
 }

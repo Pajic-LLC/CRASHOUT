@@ -1,0 +1,41 @@
+{
+  "date": "2026-10-30",
+  "originals_redistributed": false,
+  "files": [
+    {
+      "name": "h1.png",
+      "sha256": "02984fc4e7b831f4429634aada41db26a2841d82f675749f1dd46ea9acd2f4d0",
+      "role": "anatomy and separate groom reference"
+    },
+    {
+      "name": "h2a.png",
+      "sha256": "acc1552e3f5947c6376b8078cccfa792123b4ba43c70bdb245fa71a145dca915",
+      "role": "anatomy and separate groom reference"
+    },
+    {
+      "name": "h2b.png",
+      "sha256": "f00f41290cce558940e7138785a325c2aef38b696f4b2d7032cc9bc519a14c4c",
+      "role": "anatomy and separate groom reference"
+    },
+    {
+      "name": "2.png",
+      "sha256": "29baaffdb928385d86d8bf61a043674a6d19b2de395da701951ae3521c3c8448",
+      "role": "anatomy and separate groom reference"
+    },
+    {
+      "name": "2b.png",
+      "sha256": "ba0755df6d43a8d06b943909a4b8608d3f850cb463ad0df0d2a7a31a8982c2ff",
+      "role": "anatomy and separate groom reference"
+    },
+    {
+      "name": "3.png",
+      "sha256": "7ddf3a488114f4cda513e45abbe80a5f58bd536cb6bd3fb059a552d28969ceb2",
+      "role": "anatomy and separate groom reference"
+    },
+    {
+      "name": "model.png",
+      "sha256": "6af5372046b0e3865da1ef639f6b1b2c9dd5b3e5779a25601a02ae3e267bc53b",
+      "role": "outfit"
+    }
+  ]
+}

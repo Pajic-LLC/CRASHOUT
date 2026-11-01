@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "height_m": 1.8,
+  "reference": "User October 30 front/profile/back anatomical views plus model.png outfit; extras remain separate assets. No visual acceptance inferred.",
+  "outfit": "Black cotton tee, teal shorts, gold chain, ear studs, white crew socks and black open-heel slides",
+  "slots": {
+    "body": [
+      1
+    ],
+    "head": [
+      3
+    ],
+    "eyes": [
+      2
+    ],
+    "hair": [
+      76,
+      59,
+      61,
+      63,
+      65,
+      67,
+      69,
+      71,
+      73
+    ],
+    "eyebrows": [
+      74,
+      75
+    ],
+    "ear_studs": [
+      77,
+      78
+    ],
+    "necklace": [
+      80,
+      82,
+      84,
+      86,
+      88,
+      90,
+      92,
+      94,
+      96,
+      98,
+      100,
+      102
+    ],
+    "shirt": [
+      11
+    ],
+    "shorts": [
+      4
+    ],
+    "waistband": [
+      12
+    ],
+    "socks": [
+      9,
+      10
+    ],
+    "slides": [
+      7,
+      8,
+      5,
+      6
+    ]
+  },
+  "rig": "c9000000-0000-4000-8000-000000000834",
+  "clips": [
+    "idle",
+    "walk",
+    "ride"
+  ],
+  "limitations": [
+    "Hair uses eight inertial guide groups, not per-strand simulation or a production hair shader",
+    "Independent opaque ocular surfaces; no corneal transmission/refraction, gaze or eyelid animation",
+    "Photo skin exclusions require skin-only visual review; delighting and seams remain unfinished",
+    "Body topology resolution is not a detailed likeness sculpt",
+    "Articulated chain uses aggregate collision proxies, not fine cloth contact",
+    "No full facial expression/gaze, live terrain adaptation, active balance or soft rubber",
+    "Standard outfit remains an approximation and is not visually accepted"
+  ],
+  "body_variant": "Outfit-occluded mesh; regenerate the body mask when changing clothing coverage.",
+  "source": "protagonist.blend",
+  "head_source": "head/head.obj",
+  "base_source": "base-character.blend"
+}

@@ -1,0 +1,12 @@
+vice-environment 1
+id c9000000-0000-4000-8000-00000000bf68
+image "images/afternoon.hdr"
+color_space linear
+scope global
+intensity 0.55
+rotation_degrees 110
+irradiance_size 16 8
+specular_size 128 64
+specular_mips 7
+brdf_lut_size 32
+samples 64

@@ -1,0 +1,4 @@
+vice-texture-source 1
+id c9000000-0000-4000-8000-00000000afc8
+image "images/white.ppm"
+color_space srgb

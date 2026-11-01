@@ -1,0 +1,10 @@
+{
+  "textures/asphalt-color.jpg": "1aa5ce99f58a625c71d48cfc3e68b65ca85ccb00f39e045c0a928608a0ea25ed",
+  "textures/asphalt-normal.jpg": "42a1c381b53204e83a982db2864479a30bc127bbdeebb1006f8ee51bff099df3",
+  "textures/asphalt-roughness.jpg": "70ba3edc65525eb4dc366cf010ca7ae0bd34e0251ff0225c2dad627a873d0712",
+  "textures/concrete-color.jpg": "cca314fbb793e3928111912f1d6d4d79edf4420402e56019d70fec0bdc2efca5",
+  "textures/concrete-normal.jpg": "ee35d817b5fa26f824479ef9d3a5ab308f4f33846c7d62d6583457dc900c6049",
+  "textures/concrete-roughness.jpg": "1120d3546b604db2db5ef300f2e16d4aee211d09e3b6ca67ce2350f714d9d087",
+  "textures/afternoon.hdr": "39a18be788fda30e1b1929d4ebd78b5da14433a6e2271eff1928a35e481c5111",
+  "makehuman_asset_pack": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107"
+}
