@@ -119,6 +119,15 @@ preset. At 1280 × 720 on the M2 Pro, the two short stationary samples had
 median frame times of 40.86 ms and 41.12 ms, respectively, with ray-traced
 shadows active.
 
+Luna Floral's interior includes molded counter ribs, tiled flooring, mounted
+oak shelves, modeled flowers, smooth glazed ceramic, and emissive fixture
+shades. The shared corner mesh increased from 11,016 to 46,042 triangles.
+The interior atlas adds color, roughness, normal and emission data for the
+new materials. In a matched native daylight view at 1280 × 720 with ray-traced
+shadows on the M2 Pro, median frame time rose from 41.03 ms to 44.35 ms.
+The same camera measured 46.91 ms with the night-beam preset. A separate
+native walk crossed the threshold and stopped inside the dressed shop.
+
 The development launcher can start the same playable block in overcast light
 with `--lighting overcast`. The preset uses a sky-only HDR panorama for the
 background and image-based lighting, weakens the direct sun, and switches the

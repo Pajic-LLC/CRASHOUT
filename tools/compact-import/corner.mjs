@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { root, Surface } from './asset.mjs';
+import { dressFloralRoom } from './floral-room.mjs';
 
 const shops = JSON.parse(readFileSync(new URL('corner.json', import.meta.url)));
 const id = (value) => 'c9000000-0000-4000-8000-' + value.toString(16).padStart(12, '0');
@@ -7,8 +8,11 @@ const mesh = new Surface('brickell-corner', id(51017));
 const sidewalk = new Surface('brickell-arcade-pavers', id(51026));
 const finishNames = ['cream', 'sand', 'green', 'clay', 'maroon', 'navy', 'frame',
     'paver', 'curb', 'iron', 'wood', 'glass', 'celadon', 'fern', 'grout', 'bronze', 'canvas'];
-const finishes = Object.fromEntries(finishNames.map((name, i) => [name,
-    [(i % 12) * 128, 1024 + 128 * Math.floor(i / 12), 128, 128]]));
+const roomFinishes = ['limestone', 'oak', 'chalk', 'opal', 'vase', 'leaf', 'rose', 'pollen', 'ivory'];
+const finishes = Object.fromEntries([
+    ...finishNames.map((name, i) => [name, [(i % 12) * 128, 1024 + 128 * Math.floor(i / 12), 128, 128]]),
+    ...roomFinishes.map((name, i) => [name, [(i % 8) * 128, 640 + 128 * Math.floor(i / 8), 128, 128]]),
+]);
 const sign = (id) => [1024, id * 192, 512, 192];
 const white = { color: [1, 1, 1] };
 const glassMaterial = id(40031);
@@ -16,18 +20,20 @@ const glassPanels = [];
 const subtract = (a, b) => a.map((x, i) => x - b[i]);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-function panel(frame, points, finish, cut = [0, 0, 1, 1]) {
+function panel(frame, points, finish, cut = [0, 0, 1, 1], surface = {}) {
     const position = points.map(frame);
     const normal = cross(subtract(position[1], position[0]), subtract(position[2], position[0]));
-    const length = Math.hypot(...normal);
     const [x, y, w, h] = typeof finish === 'string' ? finishes[finish] : finish;
     const [left, top, right, bottom] = cut;
-    const uv = [[left, bottom], [right, bottom], [right, top], [left, top]];
-    mesh.addFace(position.map((p, index) => ({
-        position: p, normal: normal.map((n) => n / length),
-        uv: [(x + 5 + uv[index][0] * (w - 10)) / 1536,
-             (y + 5 + uv[index][1] * (h - 10)) / 1280],
-    })), white);
+    const uv = surface.uv ?? [[left, bottom], [right, bottom], [right, top], [left, top]];
+    const origin = surface.normals ? frame([0,0,0]) : null;
+    mesh.addFace(position.map((p, index) => {
+        const n = origin ? subtract(frame(surface.normals[index]), origin) : normal;
+        const length = Math.hypot(...n);
+        return { position: p, normal: n.map((component) => component / length),
+            uv: [(x + 5 + uv[index][0] * (w - 10)) / 1536,
+                 (y + 5 + uv[index][1] * (h - 10)) / 1280] };
+    }), white);
 }
 
 function box(frame, [x, y, z], [w, h, d], finish) {
@@ -102,12 +108,14 @@ function displayRoom(frame, half, door, shop) {
         box(frame, [side * room, 1.53, -2.52], [.13, 2.63, 4.55], shop.finish);
         box(frame, [side * (room - .04), .268, -2.52], [.12, .10, 4.55], 'frame');
     }
-    box(frame, [0, 2.75, -1.8], [4.4, .08, .16], 'iron');
-    box(frame, [0, 2.70, -1.8], [4.2, .025, .10], 'cream');
+    if (shop.shop !== 1) {
+        box(frame, [0, 2.75, -1.8], [4.4, .08, .16], 'iron');
+        box(frame, [0, 2.70, -1.8], [4.2, .025, .10], 'cream');
+    }
     const right = (room + door + .62) / 2;
     if (shop.shop === 1) {
-        box(frame, [0,.70,-3.82],[4.4,.93,.69],'green');
-        box(frame, [0,1.18,-3.82],[4.52,.075,.77],'wood');
+        dressFloralRoom((center,size,finish) => box(frame,center,size,finish),
+            (points,finish,surface) => panel(frame,points,finish,undefined,surface), room);
         for (const x of [-3.1, 1.8, 3.6])
             box(frame, [x,.32,-2.01],[.88,.12,.84],'wood');
     } else if (shop.shop === 2) {

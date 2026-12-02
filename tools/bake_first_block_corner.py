@@ -28,6 +28,17 @@ FINISHES = {
     "bronze": ((111, 83, 55), .48),
     "canvas": ((177, 164, 127), .89),
 }
+ROOM_FINISHES = {
+    "limestone": ((164, 154, 129), .86),
+    "oak": ((156, 118, 77), .63),
+    "chalk": ((170, 180, 156), .85),
+    "opal": ((216, 199, 164), .42),
+    "vase": ((176, 178, 153), .32),
+    "leaf": ((61, 94, 57), .67),
+    "rose": ((173, 85, 107), .76),
+    "pollen": ((201, 145, 72), .73),
+    "ivory": ((223, 202, 169), .72),
+}
 
 
 def normal_map(relief, strength):
@@ -96,6 +107,21 @@ def bake(font_path):
             normal.paste(normal_map(relief, .06), (x, y))
         metallic = 170 if finish == "bronze" else 100 if finish in {"iron", "glass"} else 0
         orm.paste((245, round(roughness * 255), metallic), (x, y, x + 128, y + 128))
+
+    room_rng = np.random.default_rng(7760)
+    for index, (finish, (base, roughness)) in enumerate(ROOM_FINISHES.items()):
+        x, y = (index % 8) * 128, 640 + (index // 8) * 128
+        shape = (14, 128) if finish == "oak" else (16, 16)
+        coarse = Image.fromarray(room_rng.integers(0, 255, shape, dtype=np.uint8))
+        mottle = np.asarray(coarse.resize((128, 128), Image.Resampling.BICUBIC)) / 255.0 - .5
+        grit = room_rng.normal(0, .32 if finish in {"vase", "opal", "rose", "ivory"} else .9, (128, 128))
+        relief = grit + mottle * (8 if finish in {"oak", "limestone", "chalk"} else 4)
+        tinted = np.clip(np.asarray(base)[None, None, :] + relief[:, :, None] * 2.7, 0, 255)
+        color.paste(Image.fromarray(tinted.astype(np.uint8)), (x, y))
+        normal.paste(normal_map(relief, .035), (x, y))
+        orm.paste((249, round(roughness * 255), 0), (x, y, x + 128, y + 128))
+        if finish == "opal":
+            emission.paste((229, 211, 179), (x, y, x + 128, y + 128))
 
     for key, image in {"color": color, "normal": normal, "orm": orm, "emission": emission}.items():
         image.save(ROOT / f"assets/images/corner-{key}.ppm")
