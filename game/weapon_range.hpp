@@ -12,6 +12,7 @@ class WeaponRange {
   static constexpr auto indicator_ = id(0x4d474);
   static constexpr auto shell_ = id(0x4d485);
   static constexpr auto fittings_ = id(0x4d486);
+  static constexpr auto arms_ = id(0x4d488);
   static constexpr double tick_seconds_ = 1.0 / 60.0;
   static constexpr vice::runtime::WeaponConfig config_{
       .capacity = 8, .recovery_ticks = 10, .reload_ticks = 90,
@@ -23,6 +24,7 @@ class WeaponRange {
   double remainder_ = 0;
   bool enabled_ = false;
   bool has_model_ = false;
+  bool has_arms_ = false;
   bool model_active_ = false;
   bool trigger_ = false;
   bool tap_ = false;
@@ -105,12 +107,16 @@ public:
         (target_available != Result::success ||
          context.read_component(target_, target_component_, target_fields_) != Result::success ||
          field(target_fields_, 1).integer < 0)) return false;
-    EntitySnapshot shell, fittings;
+    EntitySnapshot shell, fittings, arms;
     const auto shell_status = context.read_entity(shell_, shell);
     const auto fittings_status = context.read_entity(fittings_, fittings);
     has_model_ = shell_status == Result::success && fittings_status == Result::success;
     if (!has_model_ && (shell_status != Result::not_found || fittings_status != Result::not_found))
       return false;
+    const auto arms_status = context.read_entity(arms_, arms);
+    has_arms_ = arms_status == Result::success;
+    if ((has_arms_ && !has_model_) ||
+        (!has_arms_ && arms_status != Result::not_found)) return false;
     model_active_ = has_model_ && shell.position[1] > -2.0;
     enabled_ = vice::runtime::valid_weapon_state(config_, state_) && store(context);
     if (enabled_)
@@ -144,7 +150,8 @@ public:
     }
     const auto shell = context.set_render_mesh_pose(shell_, pose);
     const auto fittings = context.set_render_mesh_pose(fittings_, pose);
-    if (shell != Result::success || fittings != Result::success) {
+    const auto arms = has_arms_ ? context.set_render_mesh_pose(arms_, pose) : Result::success;
+    if (shell != Result::success || fittings != Result::success || arms != Result::success) {
       context.log(LogLevel::error, "Could not update the range carbine presentation.");
       has_model_ = false;
     }

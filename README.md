@@ -54,8 +54,11 @@ hits, and the development log reports misses, blocked shots, and ammunition.
 Saving during reload preserves the remaining simulation ticks, and resuming
 restores the range setting from the save slot. The first-person carbine uses
 separate polymer and metal materials and changes pose during recoil and reload.
-Hand rigging and reload choreography are pending. Regenerate the carbine meshes
-with Blender in background mode using `tools/author_range_carbine.py`.
+Tyler's first-person arms hold a fitted ready pose and follow the assembly's
+movement. Independent hand animation and reload choreography are pending.
+Regenerate the carbine meshes with `tools/author_range_carbine.py` in Blender.
+Open `sources/protagonist.blend` in background mode with
+`tools/author_range_arms.py` to regenerate the first-person arms.
 
 Build inputs are explicitly listed in `build-inputs.json`, copied into an immutable
 content-keyed OS cache outside cloud-synced source directories, and cooked/staged
