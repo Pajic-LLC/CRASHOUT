@@ -166,6 +166,14 @@ all 11 each frame. Median frame time fell from 59.34 ms to 55.83 ms, and the
 95th percentile fell from 62.03 ms to 60.04 ms. Each run used 110 frames
 after warm-up from the same camera with ray-traced shadows active.
 
+A subsequent matched run at the same resolution and camera measured the
+cost of reducing CPU work in skinning and ray-scene planning. VICE fingerprints
+the deformed position and normal data as it writes it and validates triangle
+indices once per distinct mesh in the ray plan. Across 110 sampled frames per
+run, median frame time fell from 56.08 ms to 41.70 ms, with a 95th percentile
+of 44.47 ms versus 57.90 ms before. The 11 refits and the ray-traced shadow path
+were active in both runs.
+
 The parked sedan and SUV have separate opaque cabin and trim geometry,
 clearcoated paint, and transmissive glazing. The sedan's clear lamp lenses show
 the original projector geometry. Matched native street-level captures show the
