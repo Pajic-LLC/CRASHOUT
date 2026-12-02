@@ -1,6 +1,8 @@
 {
   "version": 1,
   "files": [
+    "sources/weapon-range.vworld.inc",
+    "game/weapon_range.hpp",
     "assets/PROVENANCE.md",
     "assets/character/character.vrig",
     "assets/character/compact-glass.vrig",

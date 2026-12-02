@@ -7,6 +7,7 @@
 #include <limits>
 #include <utility>
 #include <vice/runtime/module_api.hpp>
+#include <vice/runtime/weapon_simulation.hpp>
 namespace {
 using namespace vice::runtime::module;
 #include "foot_bindings.hpp"
@@ -68,9 +69,11 @@ constexpr float half_turn = 3.141592654F;
 constexpr RelationKey knows() { return {id(1), id(4100), id(3)}; }
 constexpr RelationKey owns() { return {id(3), id(4101), id(2)}; }
 constexpr EntityId rain_volume = id(0x4d460);
+#include "weapon_range.hpp"
 Quaternion multiply(Quaternion a,Quaternion b) {return {a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y,a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x,a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w,a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z};}
 Vector3 rotate(Quaternion q,Vector3 v) {auto p=multiply(multiply(q,{v.x,v.y,v.z,0}),{-q.x,-q.y,-q.z,q.w});return {p.x,p.y,p.z};}
 class Crashout final : public Game {
+  WeaponRange weapon_range_;
   bool forward_ = false, back_ = false, left_ = false, right_ = false,
        brake_ = false, orbit_ = false;
   float yaw_ = 0, pitch_ = -.35F, camera_distance_ = 6;
@@ -282,9 +285,10 @@ public:
     c.log(LogLevel::info,
           "CRASHOUT First Block: WASD/arrows move or drive, E enter/exit, F "
           "talk, Space brake, B cockpit.");
-    return c.set_component(id(5), session) == Result::success;
+    return c.set_component(id(5), session) == Result::success && weapon_range_.start(c);
   }
   void on_event(Context &c, const Event &e) override {
+    weapon_range_.input(e);
     if (e.kind == EventKind::window_focus_changed && !(e.flags & 1U))
       forward_ = back_ = left_ = right_ = brake_ = orbit_ = false;
     if (e.kind == EventKind::mouse_button && e.code == 1U)
@@ -353,6 +357,7 @@ public:
     }
   }
   void on_update(Context &c, double seconds) override {
+    weapon_range_.update(c, seconds);
     if (has_rain_volume_) {
       // The presentation-only volume uses its yaw to carry a four-second
       // phase through the existing material transform and World checkpoint.

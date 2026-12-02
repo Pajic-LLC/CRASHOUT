@@ -79,7 +79,13 @@ def apply_lighting(inputs, lighting):
         apply_wet_street_materials(inputs)
 
 
-def build(vice, smoke=False, initial_phase=0, *, lighting='daylight'):
+def apply_weapon_range(inputs):
+    world = 'assets/worlds/first_block.vworld'
+    inputs[world] = (inputs[world].rstrip(b'\n') + b'\n' +
+                     inputs['sources/weapon-range.vworld.inc'])
+
+
+def build(vice, smoke=False, initial_phase=0, *, lighting='daylight', weapon_range=False):
     manifest = json.loads((ROOT / 'build-inputs.json').read_text())
     inputs = {}
     for name in manifest['files']:
@@ -88,11 +94,13 @@ def build(vice, smoke=False, initial_phase=0, *, lighting='daylight'):
             raise ValueError(f'Invalid build input: {name}')
         inputs[name] = path.read_bytes()
     apply_lighting(inputs, lighting)
+    if weapon_range:
+        apply_weapon_range(inputs)
     lock = (ROOT / 'vice.lock.json').read_bytes()
     # CMake module builds record absolute SDK source paths. Never share their
     # build tree across engine installations, even at the same locked revision.
     digest = hashlib.sha256(lock + str(vice.resolve()).encode() +
-                            json.dumps([smoke, initial_phase, lighting]).encode() + Path(__file__).read_bytes())
+                            json.dumps([smoke, initial_phase, lighting, weapon_range]).encode() + Path(__file__).read_bytes())
     for name, content in sorted(inputs.items()):
         digest.update(name.encode() + b'\0' + content)
     if sys.platform == 'darwin':
@@ -124,5 +132,7 @@ if __name__ == '__main__':
     p.add_argument('--vice', type=Path, required=True)
     p.add_argument('--smoke', action='store_true')
     p.add_argument('--lighting', choices=LIGHTING_PRESETS, default='daylight')
+    p.add_argument('--weapon-range', action='store_true')
     a = p.parse_args()
-    print(json.dumps(build(a.vice.resolve(), a.smoke, lighting=a.lighting), indent=2))
+    print(json.dumps(build(a.vice.resolve(), a.smoke, lighting=a.lighting,
+                           weapon_range=a.weapon_range), indent=2))
