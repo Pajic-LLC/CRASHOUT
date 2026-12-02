@@ -161,6 +161,14 @@ and café lighting, and a separate cool light inside Tideway Market. Native
 captures cover the street, south crossing and skyline, and the night package
 passes the gameplay smoke suite. Nighttime reflections use the shared environment.
 
+Four downward cones originate beneath the modeled street lamp lenses and aim
+toward the carriageway. In the matched south street view, mean display luma
+rose 10% in the sampled asphalt and fell 33% on the upper stone band. Median
+frame times before and after were 44.46 and 45.16 ms at street level and
+43.69 and 43.96 ms from the sidewalk. Both runs used native Metal at 1280 × 720
+on the M2 Pro with ray-traced directional shadows. The arcade still needs local
+storefront fixtures and indirect light to recover detail beneath the canopy.
+
 With a VICE build that supports spotlights, `--lighting night-beam` uses an
 aimed cone on the moving lamp assembly. The preset uses the same night sky,
 street lighting and layout as `--lighting night`, which works with the pinned
