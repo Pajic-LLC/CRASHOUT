@@ -160,6 +160,12 @@ captures cover the street, covered arcade and cockpit. The wet-only and rain
 street views took 48.5 ms and 53.1 ms respectively at 720p on the test Mac.
 All 19 gameplay smoke checks passed with rain active.
 
+In a matched 1280 × 720 native rain-range test on an Apple M2 Pro, VICE
+refitted 11 skinned ray-tracing meshes per frame. Before the change, it rebuilt
+all 11 each frame. Median frame time fell from 59.34 ms to 55.83 ms, and the
+95th percentile fell from 62.03 ms to 60.04 ms. Each run used 110 frames
+after warm-up from the same camera with ray-traced shadows active.
+
 The parked sedan and SUV have separate opaque cabin and trim geometry,
 clearcoated paint, and transmissive glazing. The sedan's clear lamp lenses show
 the original projector geometry. Matched native street-level captures show the
