@@ -22,6 +22,11 @@ FINISHES = {
     "iron": ((80, 76, 68), .69),
     "wood": ((107, 79, 51), .83),
     "glass": ((68, 82, 84), .25),
+    "celadon": ((106, 130, 111), .34),
+    "fern": ((65, 94, 80), .39),
+    "grout": ((114, 102, 84), .92),
+    "bronze": ((111, 83, 55), .48),
+    "canvas": ((177, 164, 127), .89),
 }
 
 
@@ -39,6 +44,7 @@ def bake(font_path):
     orm = Image.new("RGB", SIZE, (255, 214, 0))
     emission = Image.new("RGB", SIZE)
     rng = np.random.default_rng(41921)
+    floral_rng = np.random.default_rng(51017)
 
     primary = ImageFont.truetype(str(font_path), 53)
     secondary = ImageFont.truetype(str(font_path), 18)
@@ -78,16 +84,17 @@ def bake(font_path):
     color.paste(menu, (1024, 768))
 
     for index, (finish, (base, roughness)) in enumerate(FINISHES.items()):
-        x, y = (index % 12) * 128, 1024
-        coarse = Image.fromarray(rng.integers(0, 255, (12, 12), dtype=np.uint8))
-        grit = rng.normal(0, 1.5, (128, 128))
+        x, y = (index % 12) * 128, 1024 + (index // 12) * 128
+        finish_rng = rng if index < 12 else floral_rng
+        coarse = Image.fromarray(finish_rng.integers(0, 255, (12, 12), dtype=np.uint8))
+        grit = finish_rng.normal(0, 1.5, (128, 128))
         mottle = (np.asarray(coarse.resize((128, 128), Image.Resampling.BICUBIC)) / 255.0 - .5)
         relief = grit + mottle * (10 if finish in {"cream", "sand", "paver", "curb"} else 4)
         tinted = np.clip(np.asarray(base)[None, None, :] + relief[:, :, None] * 2.3, 0, 255)
         color.paste(Image.fromarray(tinted.astype(np.uint8)), (x, y))
         if finish != "glass":
             normal.paste(normal_map(relief, .06), (x, y))
-        metallic = 100 if finish in {"iron", "glass"} else 0
+        metallic = 170 if finish == "bronze" else 100 if finish in {"iron", "glass"} else 0
         orm.paste((245, round(roughness * 255), metallic), (x, y, x + 128, y + 128))
 
     for key, image in {"color": color, "normal": normal, "orm": orm, "emission": emission}.items():

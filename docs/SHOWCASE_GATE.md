@@ -107,6 +107,14 @@ daylight reflection probes give street-facing glass and the hatchback local
 reflection detail. The hatchback has a separate clearcoat lobe. These probes
 capture static surroundings at one time of day.
 
+Luna Floral has a recessed walk-in entrance with a bronze threshold, beveled
+glazed tiles, and a striped canvas canopy. The material atlas includes separate
+color, normal, and roughness responses for tile, bronze, grout, and canvas.
+Matched native daylight frames show the frontage before and after. In native
+play, Tyler crossed the threshold and stood on the shop floor. Walking toward
+the adjoining display window stopped him outside. The packaged level passed
+all 19 gameplay smoke checks.
+
 The development launcher can start the same playable block in overcast light
 with `--lighting overcast`. The preset uses a sky-only HDR panorama for the
 background and image-based lighting, weakens the direct sun, and switches the

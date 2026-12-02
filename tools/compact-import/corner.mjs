@@ -6,8 +6,9 @@ const id = (value) => 'c9000000-0000-4000-8000-' + value.toString(16).padStart(1
 const mesh = new Surface('brickell-corner', id(51017));
 const sidewalk = new Surface('brickell-arcade-pavers', id(51026));
 const finishNames = ['cream', 'sand', 'green', 'clay', 'maroon', 'navy', 'frame',
-    'paver', 'curb', 'iron', 'wood', 'glass'];
-const finishes = Object.fromEntries(finishNames.map((name, i) => [name, [i * 128, 1024, 128, 128]]));
+    'paver', 'curb', 'iron', 'wood', 'glass', 'celadon', 'fern', 'grout', 'bronze', 'canvas'];
+const finishes = Object.fromEntries(finishNames.map((name, i) => [name,
+    [(i % 12) * 128, 1024 + 128 * Math.floor(i / 12), 128, 128]]));
 const sign = (id) => [1024, id * 192, 512, 192];
 const white = { color: [1, 1, 1] };
 const glassMaterial = id(40031);
@@ -37,6 +38,59 @@ function box(frame, [x, y, z], [w, h, d], finish) {
         [[b,c,g],[b,c,f],[b,e,f],[b,e,g]], [[a,c,f],[a,c,g],[a,e,g],[a,e,f]],
         [[a,e,g],[b,e,g],[b,e,f],[a,e,f]], [[a,c,f],[b,c,f],[b,c,g],[a,c,g]],
     ]) panel(frame, face, finish);
+}
+
+// A glazed face with a shallow bevel. The dark bed shows through the joints.
+function tile(frame, x, y, width, height, finish) {
+    const bevel = .007;
+    const rim = [[x-width/2,y-height/2,.195],[x+width/2,y-height/2,.195],
+        [x+width/2,y+height/2,.195],[x-width/2,y+height/2,.195]];
+    const face = [[x-width/2+bevel,y-height/2+bevel,.211],[x+width/2-bevel,y-height/2+bevel,.211],
+        [x+width/2-bevel,y+height/2-bevel,.211],[x-width/2+bevel,y+height/2-bevel,.211]];
+    panel(frame, face, finish);
+    for (let i = 0; i < rim.length; i++) {
+        const next = (i + 1) % rim.length;
+        panel(frame, [rim[i],rim[next],face[next],face[i]], finish);
+    }
+}
+
+function floralFrontage(frame, half, door, doorHalf) {
+    for (const [left, right] of [[-half+.20, door-doorHalf], [door+doorHalf, half-.20]]) {
+        box(frame, [(left+right)/2,.379,.177],[right-left,.292,.043],'grout');
+        const count = Math.ceil((right - left) / .28);
+        const pitch = (right - left) / count;
+        for (let row=0; row<2; row++) {
+            for (let index=0; index<count; index++) {
+                const finish = (index*7 + row*3 + count) % 11 < 3 ? 'fern' : 'celadon';
+                tile(frame,left+(index+.5)*pitch,.312+row*.129,pitch-.009,.121,finish);
+            }
+        }
+        box(frame,[(left+right)/2,.536,.172],[right-left,.049,.149],'bronze');
+    }
+
+    const canopyHalf = 1.67;
+    const start = door - canopyHalf, step = 2 * canopyHalf / 12;
+    for (let strip=0; strip<12; strip++) {
+        const a = start + strip*step, b = a+step;
+        const finish = strip % 2 === 0 ? 'canvas' : 'green';
+        panel(frame, [[a,2.441,1.14],[b,2.441,1.14],[b,2.805,.25],[a,2.805,.25]], finish);
+        panel(frame, [[b,2.426,1.14],[a,2.426,1.14],[a,2.79,.25],[b,2.79,.25]], finish);
+        const middle = (a+b)/2;
+        panel(frame, [[a,2.333,1.145],[b,2.333,1.145],[b,2.435,1.145],[a,2.435,1.145]], finish);
+        panel(frame, [[a,2.333,1.145],[middle,2.295,1.145],[b,2.333,1.145]], finish);
+        box(frame, [a,2.442,1.142],[.017,.035,.026],'bronze');
+    }
+    for (const edge of [start,start+2*canopyHalf]) {
+        box(frame,[edge,2.41,.70],[.055,.072,.89],'bronze');
+        box(frame,[edge,2.55,.27],[.074,.31,.06],'bronze');
+    }
+    // Brass weather strip and folded door leaves sit outside the clear opening.
+    box(frame,[door,.191,.04],[2*doorHalf,.015,.28],'bronze');
+    for (const side of [-1,1]) {
+        const jamb = door + side * (doorHalf + .052);
+        box(frame,[jamb,1.22,-.30],[.106,2.04,.29],'bronze');
+        box(frame,[jamb,1.11,-.154],[.033,.27,.052],'iron');
+    }
 }
 
 function displayRoom(frame, half, door, shop) {
@@ -76,14 +130,17 @@ function frontage(side, z, width, finish, shop) {
     const frame = ([u, y, depth]) => [side * (11.98 - depth), y, z + side * u];
     const half = width / 2;
     const cafe = shop?.shop === 0;
-    const door = cafe ? 1.3 : shop?.shop % 2 ? -1.5 : 1.3;
+    const floral = shop?.shop === 1;
+    const openEntry = cafe || floral;
+    const door = floral ? -1 : shop?.shop % 2 ? -1.5 : 1.3;
+    const doorHalf = cafe ? .78 : floral ? .70 : .62;
     const front = (left, bottom, right, top, depth, surface, cut) =>
         panel(frame, [[left,bottom,depth],[right,bottom,depth],[right,top,depth],[left,top,depth]], surface, cut);
     // A shallow reveal with separate sill, lintel, returns and framed storefronts.
-    if (cafe) {
-        const gap = .78;
-        for (const [left, right] of [[-half, door - gap], [door + gap, half]]) {
-            box(frame, [(left + right) / 2, .31, 0], [right - left, .25, .30], finish);
+    if (openEntry) {
+        for (const [left, right] of [[-half, door - doorHalf], [door + doorHalf, half]]) {
+            box(frame, [(left + right) / 2, floral ? .375 : .31, 0],
+                [right - left, floral ? .30 : .25, .30], finish);
         }
     } else {
         box(frame, [0, .38, 0], [width, .40, .32], finish);
@@ -93,7 +150,7 @@ function frontage(side, z, width, finish, shop) {
         box(frame, [edge * (half - .17), 1.77, 0], [.34, 2.9, .40], finish);
         box(frame, [edge * (half - .34), 1.79, -.13], [.11, 2.43, .43], 'frame');
     }
-    if (!cafe) box(frame, [0, .58, .14], [width - .63, .07, .32], 'frame');
+    if (!openEntry) box(frame, [0, .58, .14], [width - .63, .07, .32], 'frame');
     if (!shop) {
         front(-half + .31, .58, half - .31, 3.05, -.25, 'iron');
         for (let i = 0; i < 14; i++)
@@ -115,18 +172,19 @@ function frontage(side, z, width, finish, shop) {
         })), white);
     };
 
-    const doorHalf = cafe ? .78 : .62;
     const edges = [-half + .34, door - doorHalf, door + doorHalf, half - .34];
     for (let i = 0; i < edges.length; i++) {
-        box(frame, [edges[i], 1.63, -.08], [.075, 2.16, .33], 'frame');
+        box(frame, [edges[i], 1.63, -.08], [.075, 2.16, .33], floral ? 'bronze' : 'frame');
         if (i === edges.length - 1) continue;
         const left = edges[i], right = edges[i + 1];
-        if (!cafe || i !== 1) {
-            glassPane(left, right, cafe ? .437 : .60, 2.70);
-        }
+        if (!openEntry || i !== 1) glassPane(left, right, cafe ? .437 : floral ? .53 : .60, 2.70);
         if (cafe) continue;
         if (i === 1) {
             box(frame, [door, 2.38, -.12], [1.20,.06,.13], 'frame');
+            if (floral) {
+                glassPane(left, right, 2.41, 2.70);
+                continue;
+            }
             box(frame, [door, 1.52, -.12], [1.20,.05,.13], 'frame');
         }
         const sections = i === 1 ? 1 : Math.ceil((right - left) / 1.52);
@@ -146,19 +204,23 @@ function frontage(side, z, width, finish, shop) {
                 box(frame, [x, 2.60, -.24], [.10, .07, .49], 'iron');
             }
         }
-    } else {
+    } else if (!floral) {
         box(frame, [door, .377, .12], [1.31, .33, .46], 'frame');
         box(frame, [door + .41, 1.17, .12], [.065, .29, .10], 'iron');
     }
     box(frame, [0, 3.13, .18], [width - .66, .58, .16], shop.sign);
     const plaque = Math.min(3.9, width - 1.1) / 2;
     front(-plaque, 2.89, plaque, 3.37, .266, sign(shop.shop));
-    // Canopy pitched into the arcade, with individual welded brackets.
-    const a = half - .62;
-    panel(frame, [[-a,2.46,1.11],[a,2.46,1.11],[a,2.78,.16],[-a,2.78,.16]], shop.canopy);
-    box(frame, [0, 2.41, 1.07], [2 * a, .15, .10], shop.canopy);
-    for (let u = -a + .15; u < a; u += 1.5)
-        box(frame, [u, 2.36, .76], [.045, .09, .57], 'frame');
+    if (floral) {
+        floralFrontage(frame, half, door, doorHalf);
+    } else {
+        // Canopy pitched into the arcade, with individual welded brackets.
+        const a = half - .62;
+        panel(frame, [[-a,2.46,1.11],[a,2.46,1.11],[a,2.78,.16],[-a,2.78,.16]], shop.canopy);
+        box(frame, [0, 2.41, 1.07], [2 * a, .15, .10], shop.canopy);
+        for (let u = -a + .15; u < a; u += 1.5)
+            box(frame, [u, 2.36, .76], [.045, .09, .57], 'frame');
+    }
 
     if (!cafe) displayRoom(frame, half, door, shop);
     if (shop.shop === 2) {
@@ -252,7 +314,16 @@ const material = id(40021), bark = id(40022), entity = id(30045), meshId = id(51
 const paving = id(40028), pavingEntity = id(30081);
 const resources = [material, bark, meshId, paving, sidewalk.id, glassMaterial,
     ...glassPanels.map(({surface}) => surface.id)];
-const generatedEntities = [entity,pavingEntity,id(20030),...glassPanels.map((panel) => panel.entity)];
+const floralRoom = [
+    [[-14.38,.105,13],[4.80,.25,11.32]],
+    [[-16.78,1.54,13],[.14,2.65,11.32]],
+    [[-14.50,1.53,7.34],[4.55,2.63,.13]],
+    [[-14.50,1.53,18.66],[4.55,2.63,.13]],
+    [[-15.80,.74,13],[.77,1.03,4.52]],
+];
+const floralEntities = floralRoom.map((_, index) => id(0x77f0 + index));
+const generatedEntities = [entity,pavingEntity,id(20030),...glassPanels.map((panel) => panel.entity),
+    ...floralEntities];
 const lines = readFileSync(path, 'utf8').trimEnd().split('\n')
     .filter((line) => !resources.some((resource) => line === 'resource ' + resource) &&
         !generatedEntities.some((key) => line.startsWith('entity ' + key + ' ')))
@@ -262,6 +333,19 @@ const arcade = lines.findIndex((line) => line.startsWith('entity ' + id(20031) +
 if (arcade < 0) throw new Error('Missing arcade wall next to Café Palma');
 lines[arcade] = lines[arcade].replace('12.9 1.8 2 1 transform 0 0 0 1 1.2 3.3 6.8',
     '12.9 1.8 3.7 1 transform 0 0 0 1 1.2 3.3 3.4');
+const rigid = 'rigid_box static 0.5 0.5 0.5 0 0 0 0 0 0 .85 0 discrete solid';
+function solid(entity, position, size) {
+    return `entity ${entity} spatial ${position.join(' ')} 1 transform 0 0 0 1 ${size.join(' ')} ${rigid}`;
+}
+for (const [number, center] of [[0x4e2d,9.95],[0x4e2e,18.05]]) {
+    const key = id(number);
+    const index = lines.findIndex((line) => line.startsWith('entity ' + key + ' '));
+    if (index < 0) throw new Error('Missing Luna Floral arcade wall');
+    lines[index] = solid(key, [-12.9,1.8,center], [1.2,3.3,6.7]);
+}
+for (let index=0; index<floralRoom.length; index++) {
+    lines.push(solid(floralEntities[index], ...floralRoom[index]));
+}
 lines.splice(1, 0, ...resources.map((key) => 'resource ' + key));
 lines.push(`entity ${entity} spatial 0 0 0 1 resource render_mesh ${meshId} resource render_material ${material}`);
 lines.push(`entity ${pavingEntity} spatial 0 0 0 1 resource render_mesh ${sidewalk.id} resource render_material ${paving}`);
