@@ -114,6 +114,10 @@ Matched native daylight frames show the frontage before and after. In native
 play, Tyler crossed the threshold and stood on the shop floor. Walking toward
 the adjoining display window stopped him outside. The packaged level passed
 all 19 gameplay smoke checks.
+The same frontage camera was also captured in rain and with the `night-beam`
+preset. At 1280 × 720 on the M2 Pro, the two short stationary samples had
+median frame times of 40.86 ms and 41.12 ms, respectively, with ray-traced
+shadows active.
 
 The development launcher can start the same playable block in overcast light
 with `--lighting overcast`. The preset uses a sky-only HDR panorama for the
