@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "4494608e02d6d1054dfe40cfacd53ef8ecdd2e51",
+  "revision": "f2a7aa7318d2c3791c791775229b88e2013f8a6c",
   "baseline": "eea1edb6a580815af6646713780c1e35f27483ee",
   "capability_pr": "https://github.com/Pajic-LLC/VICE/pull/435",
   "status": "VICE showcase/first-block-fidelity branch; the visual showcase gate is open"
