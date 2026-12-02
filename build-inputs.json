@@ -3,6 +3,11 @@
   "files": [
     "sources/weapon-range.vworld.inc",
     "game/weapon_range.hpp",
+    "assets/meshes/range-plate.vmesh",
+    "assets/meshes/range-indicator.vmesh",
+    "assets/meshes/range-post.vmesh",
+    "assets/materials/range-plate.vmat",
+    "assets/materials/range-indicator.vmat",
     "assets/PROVENANCE.md",
     "assets/character/character.vrig",
     "assets/character/compact-glass.vrig",

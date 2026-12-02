@@ -7,12 +7,16 @@ class WeaponRange {
 
   static constexpr auto owner_ = id(0x4d471);
   static constexpr auto component_ = id(0x4d470);
+  static constexpr auto target_ = id(0x4d472);
+  static constexpr auto target_component_ = id(0x4d473);
+  static constexpr auto indicator_ = id(0x4d474);
   static constexpr double tick_seconds_ = 1.0 / 60.0;
   static constexpr vice::runtime::WeaponConfig config_{
       .capacity = 8, .recovery_ticks = 10, .reload_ticks = 90,
       .mode = vice::runtime::WeaponTriggerMode::continuous};
 
   ComponentData fields_;
+  ComponentData target_fields_;
   State state_{};
   double remainder_ = 0;
   bool enabled_ = false;
@@ -37,6 +41,31 @@ class WeaponRange {
     field(fields_, 4).integer = state_.ticks_remaining;
     field(fields_, 5).boolean = state_.trigger_held;
     return context.set_component(owner_, fields_) == Result::success;
+  }
+
+  const char *impact(Context &context, const CameraPose &camera, Vector3 direction,
+                     std::uint64_t region) {
+    vice::runtime::module::SolidRaySnapshot hit;
+    const vice::runtime::module::SolidRayQuery ray{
+        .region = region,
+        .origin = {camera.position[0], camera.position[1], camera.position[2]},
+        .direction = direction, .max_distance = 24.F,
+    };
+    if (context.raycast_solid(ray, hit) != Result::success) return "Fired. Query unavailable";
+    if (!hit.hit) return "Fired. Miss";
+    if (!same_entity(hit.entity, target_)) return "Fired. Blocked by a solid body";
+    auto &hits = field(target_fields_, 1).integer;
+    if (hits < std::numeric_limits<std::int64_t>::max())
+      ++hits;
+    if (context.set_component(target_, target_fields_) != Result::success)
+      return "Fired. Could not record target hit";
+    const RenderMeshPose marker{
+        .position = {hit.point[0] + .016 * hit.normal.x, hit.point[1] + .016 * hit.normal.y,
+                     hit.point[2] + .016 * hit.normal.z},
+    };
+    if (context.set_render_mesh_pose(indicator_, marker) != Result::success)
+      context.log(LogLevel::error, "Could not place the impact indicator.");
+    return "Fired. Target hit";
   }
 
 public:
@@ -64,11 +93,21 @@ public:
         .phase = static_cast<Phase>(phase),
     };
     // Input belongs to the active window. A restored checkpoint never holds a key.
+    // A range snapshot from before targets were added can still resume its
+    // ammunition state, while newly authored ranges validate their target.
+    EntitySnapshot target;
+    const auto target_available = context.read_entity(target_, target);
+    if (target_available != Result::not_found &&
+        (target_available != Result::success ||
+         context.read_component(target_, target_component_, target_fields_) != Result::success ||
+         field(target_fields_, 1).integer < 0)) return false;
     enabled_ = vice::runtime::valid_weapon_state(config_, state_) && store(context);
     if (enabled_)
-      context.log(LogLevel::info, "Weapon range enabled. Hold J to fire, H to reload.");
+      context.log(LogLevel::info, "Weapon range enabled. Orbit to aim. Hold J to fire, H to reload.");
     return enabled_;
   }
+
+  [[nodiscard]] bool enabled() const { return enabled_; }
 
   void input(const Event &event) {
     if (!enabled_) return;
@@ -86,7 +125,8 @@ public:
       reload_ = true;
   }
 
-  void update(Context &context, double seconds) {
+  void update(Context &context, double seconds, const CameraPose &camera,
+              Vector3 direction, std::uint64_t region, bool can_fire) {
     if (!enabled_ || !std::isfinite(seconds)) return;
     remainder_ += std::clamp(seconds, 0.0, .25);
     if (remainder_ < tick_seconds_) return;
@@ -94,13 +134,13 @@ public:
     const char *message = nullptr;
     while (remainder_ >= tick_seconds_) {
       remainder_ -= tick_seconds_;
-      const bool trigger = std::exchange(tap_, false) || trigger_;
+      const bool trigger = (std::exchange(tap_, false) || trigger_) && can_fire;
       const auto event = vice::runtime::step_weapon(
           config_, state_, {.trigger = trigger, .reload_pressed = reload_});
       if (state_.phase != Phase::recovery)
         reload_ = false;
       switch (event) {
-      case EventType::fired: count(6); message = "Fired"; break;
+      case EventType::fired: count(6); message = impact(context, camera, direction, region); break;
       case EventType::reload_finished: count(7); message = "Reloaded"; break;
       case EventType::empty: count(8); message = "Empty"; break;
       case EventType::reload_started: message = "Reloading"; break;

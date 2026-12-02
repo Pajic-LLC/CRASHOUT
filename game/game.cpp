@@ -285,7 +285,11 @@ public:
     c.log(LogLevel::info,
           "CRASHOUT First Block: WASD/arrows move or drive, E enter/exit, F "
           "talk, Space brake, B cockpit.");
-    return c.set_component(id(5), session) == Result::success && weapon_range_.start(c);
+    if (c.set_component(id(5), session) != Result::success || !weapon_range_.start(c))
+      return false;
+    if (weapon_range_.enabled() && field(session, 1).integer == 1)
+      pitch_ = 0;
+    return true;
   }
   void on_event(Context &c, const Event &e) override {
     weapon_range_.input(e);
@@ -301,7 +305,8 @@ public:
                                     cockpit_pitch_down, cockpit_pitch_up);
       } else {
         yaw_ += static_cast<float>(e.delta_x) * .003F;
-        pitch_ = std::clamp(pitch_ + static_cast<float>(e.delta_y) * .002F, -1.1F, -.1F);
+        const float upper_pitch = weapon_range_.enabled() ? .40F : -.10F;
+        pitch_ = std::clamp(pitch_ + static_cast<float>(e.delta_y) * .002F, -1.1F, upper_pitch);
       }
     }
     if (e.kind != EventKind::key)
@@ -357,7 +362,6 @@ public:
     }
   }
   void on_update(Context &c, double seconds) override {
-    weapon_range_.update(c, seconds);
     if (has_rain_volume_) {
       // The presentation-only volume uses its yaw to carry a four-second
       // phase through the existing material transform and World checkpoint.
@@ -587,6 +591,11 @@ public:
       camera.position[1] = car.position[1] + eye.y;
       camera.position[2] = car.position[2] + eye.z;
       look = multiply(chassis, look);
+    } else if (weapon_range_.enabled() && !attachment.attached) {
+      const auto view = rotate(look, {0, 0, -1});
+      camera.position[0] = player.position[0] + view.x * .29;
+      camera.position[1] = player.position[1] + 1.58 + view.y * .29;
+      camera.position[2] = player.position[2] + view.z * .29;
     } else {
       const auto &focus = attachment.attached ? car : player;
       const float height = camera_distance_ < .95F ? .18F : camera_distance_ < 2 ? 1.5F : .8F;
@@ -599,6 +608,8 @@ public:
     camera.rotation[2] = look.z;
     camera.rotation[3] = look.w;
     checked(c, c.set_camera_pose(id(4), camera), session);
+    weapon_range_.update(c, seconds, camera, rotate(look, {0, 0, -1}),
+                         player.region, !attachment.attached);
     checked(c, c.set_component(id(2), condition), session);
     (void)c.set_component(id(5), session);
   }

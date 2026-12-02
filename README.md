@@ -48,10 +48,12 @@ the repository. Revision/checksum validation prevents accidental incompatible
 loads. This console is temporary development UX; an in-game save menu is pending.
 
 Launch with `--weapon-range` to exercise the VICE weapon simulation in First
-Block. Hold J to fire and press H to reload. The development log shows the
-ammunition counts and action events. Saving during reload preserves the
-remaining simulation ticks, and resuming restores the range setting from
-the save slot. The weapon model, aiming, and target feedback are pending.
+Block. Hold the right mouse button and drag to aim with the center of the
+view. Hold J to fire and press H to reload. The steel plate marks successful
+hits, and the development log reports misses, blocked shots, and ammunition.
+Saving during reload preserves the remaining simulation ticks, and resuming
+restores the range setting from the save slot. The weapon model and handling
+animations are pending.
 
 Build inputs are explicitly listed in `build-inputs.json`, copied into an immutable
 content-keyed OS cache outside cloud-synced source directories, and cooked/staged
