@@ -1,0 +1,6 @@
+[
+  {"side": 1, "z": -4, "width": 12, "name": "CAFÉ PALMA", "sub": "BAKERY  •  CAFECITO", "finish": "cream", "sign": "green", "shop": 0, "canopy": "clay"},
+  {"side": -1, "z": 13, "width": 12, "name": "LUNA FLORAL", "sub": "FLOWERS  •  TROPICALS", "finish": "sand", "sign": "clay", "shop": 1, "canopy": "green"},
+  {"side": -1, "z": 1, "width": 11.5, "name": "TIDEWAY MARKET", "sub": "GROCERIES  •  PRODUCE", "finish": "cream", "sign": "maroon", "shop": 2, "canopy": "maroon"},
+  {"side": 1, "z": 8, "width": 11.5, "name": "MORA REPAIR", "sub": "KEYS  •  WATCHES  •  ELECTRONICS", "finish": "sand", "sign": "navy", "shop": 3, "canopy": "navy"}
+]

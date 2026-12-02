@@ -1,0 +1,274 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { root, Surface } from './asset.mjs';
+
+const shops = JSON.parse(readFileSync(new URL('corner.json', import.meta.url)));
+const id = (value) => 'c9000000-0000-4000-8000-' + value.toString(16).padStart(12, '0');
+const mesh = new Surface('brickell-corner', id(51017));
+const sidewalk = new Surface('brickell-arcade-pavers', id(51026));
+const finishNames = ['cream', 'sand', 'green', 'clay', 'maroon', 'navy', 'frame',
+    'paver', 'curb', 'iron', 'wood', 'glass'];
+const finishes = Object.fromEntries(finishNames.map((name, i) => [name, [i * 128, 1024, 128, 128]]));
+const sign = (id) => [1024, id * 192, 512, 192];
+const white = { color: [1, 1, 1] };
+const glassMaterial = id(40031);
+const glassPanels = [];
+const subtract = (a, b) => a.map((x, i) => x - b[i]);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+function panel(frame, points, finish, cut = [0, 0, 1, 1]) {
+    const position = points.map(frame);
+    const normal = cross(subtract(position[1], position[0]), subtract(position[2], position[0]));
+    const length = Math.hypot(...normal);
+    const [x, y, w, h] = typeof finish === 'string' ? finishes[finish] : finish;
+    const [left, top, right, bottom] = cut;
+    const uv = [[left, bottom], [right, bottom], [right, top], [left, top]];
+    mesh.addFace(position.map((p, index) => ({
+        position: p, normal: normal.map((n) => n / length),
+        uv: [(x + 5 + uv[index][0] * (w - 10)) / 1536,
+             (y + 5 + uv[index][1] * (h - 10)) / 1280],
+    })), white);
+}
+
+function box(frame, [x, y, z], [w, h, d], finish) {
+    const a = x - w / 2, b = x + w / 2, c = y - h / 2, e = y + h / 2;
+    const f = z - d / 2, g = z + d / 2;
+    for (const face of [
+        [[a,c,g],[b,c,g],[b,e,g],[a,e,g]], [[b,c,f],[a,c,f],[a,e,f],[b,e,f]],
+        [[b,c,g],[b,c,f],[b,e,f],[b,e,g]], [[a,c,f],[a,c,g],[a,e,g],[a,e,f]],
+        [[a,e,g],[b,e,g],[b,e,f],[a,e,f]], [[a,c,f],[b,c,f],[b,c,g],[a,c,g]],
+    ]) panel(frame, face, finish);
+}
+
+function displayRoom(frame, half, door, shop) {
+    const room = half - .34;
+    box(frame, [0, .19, -2.4], [room * 2, .08, 4.75], 'paver');
+    box(frame, [0, 2.81, -2.4], [room * 2, .12, 4.75], 'cream');
+    box(frame, [0, 1.54, -4.8], [room * 2, 2.65, .14], shop.finish);
+    for (const side of [-1, 1]) {
+        box(frame, [side * room, 1.53, -2.52], [.13, 2.63, 4.55], shop.finish);
+        box(frame, [side * (room - .04), .268, -2.52], [.12, .10, 4.55], 'frame');
+    }
+    box(frame, [0, 2.75, -1.8], [4.4, .08, .16], 'iron');
+    box(frame, [0, 2.70, -1.8], [4.2, .025, .10], 'cream');
+    const right = (room + door + .62) / 2;
+    if (shop.shop === 1) {
+        box(frame, [0,.70,-3.82],[4.4,.93,.69],'green');
+        box(frame, [0,1.18,-3.82],[4.52,.075,.77],'wood');
+        for (const x of [-3.1, 1.8, 3.6])
+            box(frame, [x,.32,-2.01],[.88,.12,.84],'wood');
+    } else if (shop.shop === 2) {
+        box(frame, [door,.60,-2.52],[1.46,.76,.83],'green');
+        box(frame, [door,1.00,-2.52],[1.54,.055,.89],'wood');
+        box(frame, [door+.33,1.10,-2.39],[.30,.19,.24],'iron');
+        box(frame, [door+.33,1.219,-2.39],[.22,.041,.14],'frame');
+    } else {
+        box(frame, [right, .63, -1.32], [3.36,.81,.76], 'navy');
+        box(frame, [right, 1.06, -1.32], [3.44,.07,.84], 'wood');
+        for (let drawer = 0; drawer < 5; drawer++) {
+            const x = right + (drawer - 2)*.63;
+            box(frame, [x,.64,-.928], [.59,.46,.04], 'iron');
+            box(frame, [x,.75,-.89], [.20,.022,.053], 'frame');
+        }
+    }
+}
+
+function frontage(side, z, width, finish, shop) {
+    const frame = ([u, y, depth]) => [side * (11.98 - depth), y, z + side * u];
+    const half = width / 2;
+    const cafe = shop?.shop === 0;
+    const door = cafe ? 1.3 : shop?.shop % 2 ? -1.5 : 1.3;
+    const front = (left, bottom, right, top, depth, surface, cut) =>
+        panel(frame, [[left,bottom,depth],[right,bottom,depth],[right,top,depth],[left,top,depth]], surface, cut);
+    // A shallow reveal with separate sill, lintel, returns and framed storefronts.
+    if (cafe) {
+        const gap = .78;
+        for (const [left, right] of [[-half, door - gap], [door + gap, half]]) {
+            box(frame, [(left + right) / 2, .31, 0], [right - left, .25, .30], finish);
+        }
+    } else {
+        box(frame, [0, .38, 0], [width, .40, .32], finish);
+    }
+    box(frame, [0, 3.36, 0], [width, .71, .34], finish);
+    for (const edge of [-1, 1]) {
+        box(frame, [edge * (half - .17), 1.77, 0], [.34, 2.9, .40], finish);
+        box(frame, [edge * (half - .34), 1.79, -.13], [.11, 2.43, .43], 'frame');
+    }
+    if (!cafe) box(frame, [0, .58, .14], [width - .63, .07, .32], 'frame');
+    if (!shop) {
+        front(-half + .31, .58, half - .31, 3.05, -.25, 'iron');
+        for (let i = 0; i < 14; i++)
+            box(frame, [0, .67 + i * .166, -.19], [width - .66, .027, .06], i % 4 ? 'iron' : 'frame');
+        return;
+    }
+    const glazing = new Surface('storefront-glass-' + shop.shop, id(51104 + shop.shop));
+    const glassOrigin = frame([0,1.62,-.17]);
+    const glassNormal = [-side,0,0];
+    const glassPane = (left, right, bottom, top) => {
+        const geometry = [
+            [left,bottom,[0,1]], [right,bottom,[1,1]],
+            [right,top,[1,0]], [left,top,[0,0]],
+        ];
+        glazing.addFace(geometry.map(([u,y,uv]) => ({
+            position: subtract(frame([u,y,-.17]), glassOrigin),
+            normal: glassNormal,
+            uv,
+        })), white);
+    };
+
+    const doorHalf = cafe ? .78 : .62;
+    const edges = [-half + .34, door - doorHalf, door + doorHalf, half - .34];
+    for (let i = 0; i < edges.length; i++) {
+        box(frame, [edges[i], 1.63, -.08], [.075, 2.16, .33], 'frame');
+        if (i === edges.length - 1) continue;
+        const left = edges[i], right = edges[i + 1];
+        if (!cafe || i !== 1) {
+            glassPane(left, right, cafe ? .437 : .60, 2.70);
+        }
+        if (cafe) continue;
+        if (i === 1) {
+            box(frame, [door, 2.38, -.12], [1.20,.06,.13], 'frame');
+            box(frame, [door, 1.52, -.12], [1.20,.05,.13], 'frame');
+        }
+        const sections = i === 1 ? 1 : Math.ceil((right - left) / 1.52);
+        for (let j = 1; j < sections; j++)
+            box(frame, [left + (right - left) * j / sections, 1.65, -.10], [.045, 2.12, .19], shop.sign);
+        box(frame, [(left + right) / 2, 2.29, -.08], [right - left, .055, .26], 'frame');
+    }
+    glazing.write();
+    glassPanels.push({surface: glazing, origin: glassOrigin, entity: id(30124 + shop.shop)});
+    box(frame, [0, 2.71, -.025], [width - .63, .095, .32], 'frame');
+    if (cafe) {
+        box(frame, [door, .188, .12], [1.58, .014, .46], 'iron');
+        for (const u of [-half+.52, half-.56]) {
+            for (let fold = 0; fold < 3; fold++) {
+                const x = u + (fold - 1) * .10;
+                box(frame, [x, 1.42, -.24], [.045, 2.41, .47], 'frame');
+                box(frame, [x, 2.60, -.24], [.10, .07, .49], 'iron');
+            }
+        }
+    } else {
+        box(frame, [door, .377, .12], [1.31, .33, .46], 'frame');
+        box(frame, [door + .41, 1.17, .12], [.065, .29, .10], 'iron');
+    }
+    box(frame, [0, 3.13, .18], [width - .66, .58, .16], shop.sign);
+    const plaque = Math.min(3.9, width - 1.1) / 2;
+    front(-plaque, 2.89, plaque, 3.37, .266, sign(shop.shop));
+    // Canopy pitched into the arcade, with individual welded brackets.
+    const a = half - .62;
+    panel(frame, [[-a,2.46,1.11],[a,2.46,1.11],[a,2.78,.16],[-a,2.78,.16]], shop.canopy);
+    box(frame, [0, 2.41, 1.07], [2 * a, .15, .10], shop.canopy);
+    for (let u = -a + .15; u < a; u += 1.5)
+        box(frame, [u, 2.36, .76], [.045, .09, .57], 'frame');
+
+    if (!cafe) displayRoom(frame, half, door, shop);
+    if (shop.shop === 2) {
+        for (let n = 0; n < 6; n++) {
+            const x = 3.1 + (n % 3) * .57, y = .31 + Math.floor(n / 3) * .24;
+            box(frame, [x, y, 1.49], [.51, .22, .42], n % 2 ? 'wood' : 'green');
+            for (let slat = 0; slat < 2; slat++)
+                box(frame, [x, y - .065 + slat * .105, 1.713], [.49, .033, .025], 'frame');
+        }
+    }
+}
+
+for (const shop of shops) frontage(shop.side, shop.z, shop.width, shop.finish, shop);
+
+function shopBlock(side) {
+    const main = ([u, y, depth]) => [side * (11.98 - depth), y, .75 + side * u];
+    const corner = ([u, y, depth]) => [side * 17.5 - u, y, -10.82 - depth];
+    // Each shop has its own shell. Leave the shared building core behind its display room.
+    box(main, [0, 1.91, -8.95], [23.2, 3.46, 4.5], 'sand');
+    box(main, [0, 5.73, -5.45], [23.2, 4.2, 11.5], side > 0 ? 'sand' : 'cream');
+    box(main, [0, 7.92, -5.25], [23.55, .26, 11.8], 'cream');
+    box(main, [0, 4.15, .22], [23.55, .31, .43], 'cream');
+    box(main, [0, 6.03, .17], [23.3, .13, .35], 'cream');
+    for (let bay = -8.9; bay < 10; bay += 3.55) {
+        box(main, [bay, 5.6, .235], [2.83, 2.25, .33], 'frame');
+        box(main, [bay, 5.65, .428], [2.62, 1.97, .095], 'glass');
+        box(main, [bay, 5.56, .50], [.055, 1.96, .075], 'frame');
+        box(main, [bay, 5.09, .50], [2.7, .061, .07], 'frame');
+        box(main, [bay, 4.61, .54], [2.96, .10, .33], 'cream');
+        box(main, [bay + 1.72, 5.72, .28], [.16, 3.05, .40], 'cream');
+    }
+    for (const u of [-4.4, -1.7, 1, 3.7]) {
+        box(corner, [u, 1.05, .14], [2.27, 1.43, .29], 'cream');
+        box(corner, [u, 2.36, .17], [2.27, .98, .34], 'frame');
+        box(corner, [u, 2.37, .36], [2.12, .82, .047], 'glass');
+        box(corner, [u, 5.65, .18], [2.24, 2.2, .36], 'frame');
+        box(corner, [u, 5.65, .38], [2.05, 1.99, .065], 'glass');
+        box(corner, [u, 5.65, .44], [.07, 1.98, .085], 'frame');
+    }
+    box(corner, [0, 3.02, .26], [11.5, .19, .50], 'cream');
+    box(corner, [0, 6.79, .19], [11.5, .13, .34], 'cream');
+}
+
+for (const side of [-1, 1]) {
+    shopBlock(side);
+    // The curbside walk and its lowered crossing come from author_brickell.py.
+    // Reserve the storefront paving for the inner arcade.
+    for (const [near, far, start, end] of [[9.4,11.976,-12.985,56.985],
+        [11.976,12.588,-12.985,-10], [11.976,12.588,2,56.985]]) {
+        const a = side > 0 ? near : -far, b = side > 0 ? far : -near;
+        sidewalk.addFace([[a,start],[a,end],[b,end],[b,start]].map(([x,z]) => ({
+            position:[x,.184,z], normal:[0,1,0], uv:[x/1.8,-z/1.8],
+        })),white);
+    }
+    const bays = side === -1 ? [24.5, 35.5, 46.5] : [19.5, 30.5, 41.5, 52.5];
+    bays.forEach((z, index) => frontage(side, z, 10.75, index % 2 ? 'sand' : 'cream'));
+    const street = (p) => p;
+    for (const z of [-6, 1, 8, 15, 22, 29, 36, 43, 50, 57]) {
+        box(street, [side * 10.4, .37, z], [.56, .38, .56], 'sand');
+        box(street, [side * 10.4, 1.95, z], [.456, 3, .456], 'cream');
+        box(street, [side * 10.4, 3.48, z], [.52, .17, .52], 'sand');
+    }
+    const northWarningZ = 55.6;
+    box(street, [side * 6.65, .19, northWarningZ], [1.14, .018, 1.24], 'curb');
+    for (let i = -3; i <= 3; i++)
+        for (let j = -4; j <= 4; j++)
+            box(street, [side * 6.65 + .14 * i, .206, northWarningZ + .12 * j], [.044, .014, .044], 'curb');
+    // A paved apron closes the open foreground under the backdrop blocks.
+    for (let x = 4; x < 27; x += 2.1)
+        for (let z = -30; z <= -21; z += 2.1)
+            box(street, [side * x, .07, z], [2.075, .14, 2.075], 'paver');
+}
+
+// The buildings across the intersection give the corner a visible street wall.
+const crossStreet = ([u,y,d]) => [30 + u, y, -25 + d];
+box(crossStreet, [0, 3.2, -4.4], [36, 6.4, 8.8], 'clay');
+box(crossStreet, [0, 6.71, -4.51], [36.6, .43, 9.25], 'cream');
+box(crossStreet, [0, 3.04, .13], [36.3, .26, .41], 'cream');
+for (let u = -15.45; u < 16; u += 3.45) {
+    box(crossStreet, [u, 1.62, .03], [2.74, 2.25, .20], 'frame');
+    box(crossStreet, [u, 1.63, .155], [2.55, 2.02, .055], 'glass');
+    box(crossStreet, [u, 4.71, .056], [2.32, 1.78, .21], 'frame');
+    box(crossStreet, [u, 4.70, .218], [2.17, 1.58, .058], 'glass');
+    box(crossStreet, [u, 3.80, .312], [2.47, .13, .36], 'cream');
+}
+
+mesh.write();
+sidewalk.write();
+const path = new URL('assets/worlds/first_block.vworld', root);
+const material = id(40021), bark = id(40022), entity = id(30045), meshId = id(51017);
+const paving = id(40028), pavingEntity = id(30081);
+const resources = [material, bark, meshId, paving, sidewalk.id, glassMaterial,
+    ...glassPanels.map(({surface}) => surface.id)];
+const generatedEntities = [entity,pavingEntity,id(20030),...glassPanels.map((panel) => panel.entity)];
+const lines = readFileSync(path, 'utf8').trimEnd().split('\n')
+    .filter((line) => !resources.some((resource) => line === 'resource ' + resource) &&
+        !generatedEntities.some((key) => line.startsWith('entity ' + key + ' ')))
+    .map((line) => line.endsWith('resource render_mesh ' + id(1006))
+        ? line + ' resource render_material ' + bark : line);
+const arcade = lines.findIndex((line) => line.startsWith('entity ' + id(20031) + ' '));
+if (arcade < 0) throw new Error('Missing arcade wall next to Café Palma');
+lines[arcade] = lines[arcade].replace('12.9 1.8 2 1 transform 0 0 0 1 1.2 3.3 6.8',
+    '12.9 1.8 3.7 1 transform 0 0 0 1 1.2 3.3 3.4');
+lines.splice(1, 0, ...resources.map((key) => 'resource ' + key));
+lines.push(`entity ${entity} spatial 0 0 0 1 resource render_mesh ${meshId} resource render_material ${material}`);
+lines.push(`entity ${pavingEntity} spatial 0 0 0 1 resource render_mesh ${sidewalk.id} resource render_material ${paving}`);
+for (const {surface, origin, entity} of glassPanels) {
+    lines.push(`entity ${entity} spatial ${origin.join(' ')} 1 resource render_mesh ${surface.id} resource render_material ${glassMaterial}`);
+}
+writeFileSync(path, lines.join('\n') + '\n');
+const lighting = readFileSync(new URL('assets/shaders/vice_surface_v3.hlsl', root), 'utf8');
+const glazing = readFileSync(new URL('storefront-glass.hlsl', import.meta.url), 'utf8');
+writeFileSync(new URL('assets/shaders/storefront-glass.hlsl', root), lighting + '\n' + glazing);

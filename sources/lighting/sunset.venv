@@ -1,0 +1,14 @@
+vice-environment 1
+id c9000000-0000-4000-8000-00000000bf68
+image "images/qwantani-sunrise-puresky.hdr"
+color_space linear
+scope global
+intensity .28
+background_intensity .085
+rotation_degrees -55.876953125
+lighting_sun_disk .60034180 .48779297 1.1
+irradiance_size 32 16
+specular_size 1024 512
+specular_mips 7
+brdf_lut_size 32
+samples 192

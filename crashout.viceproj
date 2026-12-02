@@ -1,7 +1,7 @@
 vice-project 1
 id c9000000-0000-4000-8000-000000002328
 name "CRASHOUT Briskell Test Block"
-game_name "CRASHOUT - Briskell | WASD move/drive | E enter/exit | F talk | C close view"
+game_name "CRASHOUT - Briskell | WASD move/drive | E enter/exit | F talk | B cockpit"
 game_target "crashout"
 assets "assets"
 startup_world "worlds/first_block.vworld"

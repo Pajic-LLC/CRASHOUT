@@ -1,0 +1,4 @@
+vice-texture-source 1
+id c9000000-0000-4000-8000-00000000b001
+image "images/contact-normal.ppm"
+color_space linear

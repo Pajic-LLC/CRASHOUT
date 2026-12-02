@@ -1,0 +1,16 @@
+vice-render-material 3
+id c9000000-0000-4000-8000-000000009c59
+shader "shaders/vice_surface_v3.hlsl"
+vertex vice_surface_vs
+fragment vice_surface_fs
+base_color 0.76 0.85 0.89 1
+metallic 0
+roughness 1
+base_color_texture c9000000-0000-4000-8000-00000000aff3
+normal_texture c9000000-0000-4000-8000-00000000aff4
+orm_texture c9000000-0000-4000-8000-00000000aff5
+emissive_texture c9000000-0000-4000-8000-00000000afc9
+normal_scale 0.72
+emissive_color 0 0 0
+emissive_intensity 0
+sampler linear linear linear repeat repeat repeat 4

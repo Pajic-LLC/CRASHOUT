@@ -1,0 +1,16 @@
+vice-render-material 3
+id c9000000-0000-4000-8000-000000009c53
+shader "shaders/compact.hlsl"
+vertex vice_surface_vs
+fragment crashout_compact_fs
+base_color 1 1 1 1
+metallic 1
+roughness 1
+base_color_texture c9000000-0000-4000-8000-00000000afc8
+normal_texture c9000000-0000-4000-8000-00000000afe6
+orm_texture c9000000-0000-4000-8000-00000000afe0
+emissive_texture c9000000-0000-4000-8000-00000000afc9
+normal_scale 0
+emissive_color 0 0 0
+emissive_intensity 0
+sampler linear linear linear repeat repeat repeat 4

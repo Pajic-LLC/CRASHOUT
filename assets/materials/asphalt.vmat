@@ -1,8 +1,8 @@
 vice-render-material 3
 id c9000000-0000-4000-8000-000000009c40
-shader "shaders/vice_surface_v3.hlsl"
+shader "shaders/street-surfaces.hlsl"
 vertex vice_surface_vs
-fragment vice_surface_fs
+fragment crashout_asphalt_fs
 base_color 1 1 1 1
 metallic 0
 roughness 1
@@ -10,7 +10,7 @@ base_color_texture c9000000-0000-4000-8000-00000000afcc
 normal_texture c9000000-0000-4000-8000-00000000afcd
 orm_texture c9000000-0000-4000-8000-00000000afce
 emissive_texture c9000000-0000-4000-8000-00000000afc9
-normal_scale 0.65
+normal_scale 0.29
 emissive_color 0 0 0
 emissive_intensity 0
 sampler linear linear linear repeat repeat repeat 4

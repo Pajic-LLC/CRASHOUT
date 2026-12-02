@@ -1,0 +1,12 @@
+vice-environment 1
+id c9000000-0000-4000-8000-00000000bf69
+image "images/palma-local.hdr"
+color_space linear
+scope local
+intensity 1.0
+rotation_degrees 0
+irradiance_size 16 8
+specular_size 192 96
+specular_mips 6
+brdf_lut_size 32
+samples 96

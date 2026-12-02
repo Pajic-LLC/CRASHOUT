@@ -1,6 +1,6 @@
 # CRASHOUT showcase quality gate
 
-Date: 2026-10-29
+Updated November 30, 2026
 
 Before CRASHOUT expands toward its full city, systems and narrative scope, it must
 first prove that the game can look and feel exceptional in one tiny playable area.
@@ -11,6 +11,11 @@ vision in `PRODUCT_SCOPE.md`.
 ## The gate
 
 Build one small showcase around Tyler and his car before scaling outward.
+
+Judge the original CRASHOUT scene in native gameplay against the level of
+visual fidelity visible in Rockstar’s official gallery. Evaluate character
+motion and close-up materials independently in the running build.
+[Rockstar’s GTA VI screenshot gallery](https://www.rockstargames.com/VI/media/screenshots)
 
 The target experience is:
 
@@ -24,7 +29,9 @@ The target experience is:
 - Wheel and suspension presentation agree with the physics.
 - One compact South Florida-inspired block feels authored rather than procedural or
   placeholder.
-- The same block is visually impressive in bright daytime and at night.
+- One intersection, accessible interiors, vehicles, pedestrians and regionally
+  grounded landscaping all belong to the same street.
+- The same block holds up in direct sun, overcast, rain, sunset and nighttime.
 - The native playable build should be something worth showing without apologizing
   that it is an engine prototype.
 
@@ -61,42 +68,148 @@ The gate passes when the same native game build can convincingly demonstrate:
 10. Repeatable native Runtime playback through the normal CRASHOUT + VICE project
     path.
 
-A functional but visually mediocre build does not pass.
+The current First Block is the starting point. Passing functional tests
+establishes playability. The visual gate remains open.
 
-## Scope discipline until the gate passes
+## Visual acceptance
 
-Do not let the following delay the showcase:
+Capture the same street-level and elevated views in direct sunlight, overcast,
+rain, sunset and nighttime. Include the sidewalk-to-storefront route, a
+walkaround of the hero car, the driver’s seat and a character close-up. Use
+the running game and keep the camera, resolution and graphics settings
+recorded for comparisons. Rain needs plausible wet materials, reflections and
+runoff at this scale. Covered spaces and overcast scenes still need convincing
+contact shadows.
 
-- full traffic simulation;
-- police systems;
-- economy;
-- phone/social systems;
-- complete NPC cognition;
-- large-map expansion;
-- multiplayer;
-- final story opening;
-- broad mission content.
+- The street reads as contemporary South Florida through architecture,
+  infrastructure, planting, signs and activity. Businesses need different
+  entrances, façades, interiors and ways of occupying the sidewalk.
+- Cars, characters, vegetation and buildings share the same illumination.
+  Contact shadows ground objects. Glass, paint, rubber, fabric, skin and
+  concrete each respond distinctly to moving light and camera angles.
+- Lighting, atmosphere, reflections and exposure hold up as the player moves
+  in and out of the car and between street and interior. Use optional
+  post-processing for effects such as vignette, grain or motion blur.
+- Review driving, walking, camera turns and transitions in motion. Record LOD
+  stability, streaming, foliage and character motion, reflections, temporal
+  artifacts and frame pacing on the target hardware. A still frame can
+  establish the look of one view under one set of conditions.
 
-Those remain part of the product vision. They come after VICE proves the quality
-bar that the rest of the game will inherit.
+## Current evidence
 
-## After the gate
+The daylight build has a matched street-level before and after and an elevated
+view. It shows separation between direct sunlight and skylight, with visible
+cast shadows from the palms, parked cars and street fixtures. Median native
+render time was 39.6 ms at 1280 × 720 on the Apple M2 Pro used for this capture.
 
-Once the showcase is genuinely impressive, expand from the proven slice rather than
-starting over:
+Four storefronts have modeled interiors and transmissive glazing. Two captured
+daylight reflection probes give street-facing glass and the hatchback local
+reflection detail. The hatchback has a separate clearcoat lobe. These probes
+capture static surroundings at one time of day.
 
-- extend the authored environment;
-- add traffic and population;
-- add phone/social systems;
-- add schedules, memory and relationships;
-- add weather and more day/night states;
-- add school/work/economy/property systems;
-- add authored story and emergent social events;
-- scale toward the district/city targets in `PRODUCT_SCOPE.md`.
+The development launcher can start the same playable block in overcast light
+with `--lighting overcast`. The preset uses a sky-only HDR panorama for the
+background and image-based lighting, weakens the direct sun, and switches the
+exterior reflections to the overcast global environment. Street-level and
+elevated native captures are available. VICE's camera depth pass now dispatches
+ray-traced ambient occlusion independently of the sun. Matched captures show
+contact shading under vehicles with the sun removed. Distant contact detail and
+real-time frame budget still need work.
 
-The goal is that every expansion inherits a known-good rendering, animation, audio,
-camera and driving foundation instead of hoping those problems can be solved at the
-end.
+The south crossing has matching ramp geometry and sloped collisions, raised
+tactile tiles, curb joints, drainage channels and utility repairs. Native walks
+from the carriageway reached the west sidewalk and the east café interior.
+
+The `--lighting sunset` preset aligns the HDR panorama to a directional sun
+2.2° above the horizon. The visible sky retains the solar disc, while the
+cooker removes the disc from the irradiance and global reflection maps.
+The two baked daylight street probes are disabled. Native captures cover the
+street, the elevated view, and the cockpit. Median 720p render times on the
+test Mac were 49.4 ms at street level and 51.6 ms from the elevated camera.
+The sunset package passed all 19 gameplay smoke checks.
+
+The `--lighting night` launch preset uses a starry HDR sky, warm street lamps
+and café lighting, and a separate cool light inside Tideway Market. Native
+captures cover the street, south crossing and skyline, and the night package
+passes the gameplay smoke suite. Nighttime reflections use the shared environment.
+
+With a VICE build that supports spotlights, `--lighting night-beam` uses an
+aimed cone on the moving lamp assembly. The preset uses the same night sky,
+street lighting and layout as `--lighting night`, which works with the pinned
+SDK. The beam represents the combined output of the two headlamp housings.
+Matched native captures show the beam lighting the lane and barricade. The
+night-beam package passed all 19 gameplay smoke checks, including driving,
+checkpoint restoration, and lamp failure when the assembly breaks away.
+
+The `--lighting after-rain` preset uses the overcast sky and coats the asphalt,
+concrete and markings with material-specific wetness. Water pools in the
+gutters, patched road sections and parts of the crossing. The puddles use a
+reflection probe baked from the native overcast scene. Matched native captures
+compare the wet and dry materials, and the after-rain build passed all 19
+gameplay smoke checks and a save and resume through the launcher.
+In sequential 1280 × 720 captures from the same street camera, the median
+render stage over the last 60 sampled frames was 50.0 ms with dry materials and
+52.2 ms with wet materials. The wet view also had a 56.7 ms median frame time.
+
+The `--lighting rain` preset adds 5,600 animated world-space rain ribbons to
+the wet street. The ribbons fall at two speeds, drift with the wind, and
+depth-test against the scene. Sheltered low regions under the storefront
+arcades are masked, and a near-camera fade clears the immediate cabin view.
+The presentation phase is stored in the rain entity's World pose. Native
+captures cover the street, covered arcade and cockpit. The wet-only and rain
+street views took 48.5 ms and 53.1 ms respectively at 720p on the test Mac.
+All 19 gameplay smoke checks passed with rain active.
+
+The parked sedan and SUV have separate opaque cabin and trim geometry,
+clearcoated paint, and transmissive glazing. The sedan's clear lamp lenses show
+the original projector geometry. Matched native street-level captures show the
+seats and steering wheels through the windshields. The parked colliders stayed
+in place, and the packaged build passed all 19 gameplay smoke checks.
+
+The eight sidewalk palms alternate four royal palms with gray trunks and green
+crownshafts and four cabbage palms with folded fan leaves. The crowns differ in
+height, spread and rotation. Native daylight and overcast captures cover their
+silhouettes and leaf shading. Existing trunk colliders were retained and all 19
+gameplay smoke checks passed. Wind motion and foliage LOD validation are open.
+
+Tyler's fitted driving pose keeps the thumb pads closer to the steering rim
+and reduces the maximum angle between the forearm and the hand from 26.5°
+to 20.0° across the interpolated steering range. A body-skin shader uses a
+lower dielectric reflectance and a wavelength-dependent diffuse approximation.
+The original body mesh, skin weights, idle and walk clips are unchanged.
+Native cockpit captures verify both steering directions. A matched capture
+with the sun disabled isolates the remaining hard cabin shadow cuts.
+
+Matched native daylight captures show slightly softer distant shadow edges
+on the street with the solar disc sampled across frames. The 1280 × 720
+street capture measured 49.8 ms median render time over its final 60 frames
+versus 48.5 ms with a point sun on the same Mac. The hard forearm transition
+remains visible in the cockpit. A separate capture bypassing ray occlusion
+with direct sun still on softens the transition, confirming a contribution
+from ray visibility. A body-only occlusion control identified Tyler's
+mesh as the caster. VICE retries very short back-facing hits so the arm
+can transition into shade without the abrupt self-shadow line. Native
+captures at both steering locks show the change while preserving the
+steering-wheel shadows. The street capture also retains tire contact
+shadows. Moving-shadow stability remains open.
+
+The block still needs stronger material and character fidelity, more
+regionally grounded architecture, and street activity. Impact splashes,
+windshield runoff, live weather transitions, dynamic indirect lighting
+and temporal stability across the full route are open.
+
+## Production order
+
+1. Develop the rendering foundation for direct light, indirect light, shadows,
+   exposure, reflections and atmosphere.
+2. Establish consistent geometry, material and texture authoring.
+3. Reconstruct the block from South Florida architectural and infrastructure references.
+4. Establish close-range character and vehicle quality and animation.
+5. Populate the block with believable local traffic, pedestrians and businesses.
+6. Profile and tune graphics settings, streaming, culling and detail levels.
+
+Keep the work within the showcase block until it passes. Full-city traffic,
+multiplayer, story missions and district expansion follow the showcase.
 
 ## Engine boundary
 

@@ -4,9 +4,11 @@ image "images/afternoon.hdr"
 color_space linear
 scope global
 intensity 0.55
-rotation_degrees 110
-irradiance_size 16 8
-specular_size 128 64
+background_intensity 0.65
+rotation_degrees -63.96484375
+lighting_sun_disk 0.60010 0.26074 2.6
+irradiance_size 32 16
+specular_size 1024 512
 specular_mips 7
 brdf_lut_size 32
-samples 64
+samples 192

@@ -8,13 +8,22 @@ Set `CRASHOUT_AUTHORING_ROOT` to a dedicated scratch directory. Place MPFB in `w
 
 After import, run `foot_metadata.py` against the imported hierarchy, then `tools/author_brickell.py` and `tools/add_game_physics.py`. The latter validates the foot node names and emits `game/foot_bindings.hpp`; mesh additions must never be handled by manually incrementing bone indices. The smoke test checks this source-to-import contract.
 
+After importing Tyler, run `blender --background --python-exit-code 1 --python tools/character/fit_driver_grip.py -- assets/character/protagonist/character.vrig` to fit the ride clip's wrists and fingers to the compact's steering wheel. The fit uses the rim geometry after the compact import and the carrier anchor from `game/game.cpp`. Recheck those dimensions if the compact or driver seat moves. Run `python tools/bake_cockpit_surfaces.py` with NumPy and Pillow after refreshing the skin atlas to regenerate its detail normal and the compact's cabin grain.
+
+The grip fitter uses the wheel's elliptical centerline and tube radius to
+position the finger joints. The thumb pad is pinned closer to the index finger,
+and the elbow moves toward the hand's forward axis to reduce wrist bend. The
+fitter keeps the straight and full-turn clip indices stable and appends a
+halfway sample for each steering direction. The game blends neighboring
+samples as the wheel turns.
+
 ## Supplied FaceBuilder head
 
 `sources/head/head.obj` is the unchanged user export. The body authoring step fits this head with a documented 64 mm test interpupillary distance, attaches its neck/head weights, retains its UVs, replaces the isolated eye patch with independent ocular surfaces, and builds the groom on its actual scalp. `integrate_facebuilder.py` consumes the checked-in head atlas, so normal rebuilds do not need the reference photographs.
 
 To rebake from the original references, set `CRASHOUT_REFERENCE_ROOT` to the folder containing the supplied frontal and side images, then run `inspect_facebuilder.py`, `texture_facebuilder.py`, and `bake_face_detail.py` with Blender. They write to `CRASHOUT_AUTHORING_ROOT/work/facebuilder-character`. Inspect all views and copy the approved maps/metadata into `sources/head` before rebuilding the actor. The photo projections retain lighting and are an initial texture study. Keep original photographs external to the repository.
 
-`prepare_brickell_assets.py` requires Pillow and the downloaded source assets; set `CRASHOUT_ENGINE_SOURCE` when refreshing the project shader. Reimport the GLB, derive bindings from names, regenerate the World/foot header, then run normal consumer acceptance and native character review. `V` opens a close front inspection view; Q/R can rotate it to inspect the profile.
+`prepare_brickell_assets.py` requires Pillow and the downloaded source assets. It preserves the authored CRASHOUT shader. Reimport the GLB, derive bindings from names, regenerate the World/foot header, then run normal consumer acceptance and native character review. `V` opens a close front inspection view, and Q/R can rotate it to inspect the profile.
 
 ## October 30 modular revision
 

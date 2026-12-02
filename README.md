@@ -27,13 +27,19 @@ python3 tools/play.py --vice /absolute/path/to/vice --resume SLOT
 
 On Windows use `python`, and the reported `Release/vice.exe`. Textured materials require DXC; macOS additionally requires Apple's Metal Shader Converter. Pass their executable paths to bootstrap with `--dxc PATH` and `--metal-shader-converter PATH`. Keep dependency builds in the OS cache or another local directory outside cloud-synced folders.
 
-Bootstrap verifies the exact engine revision in `vice.lock.json`, now integrated on VICE main. This milestone integrates the physical joint/rig foundation, animation blending, lit material rendering and native playback. Hosted Windows game acceptance must be verified separately; a local Mac result does not establish it.
+Bootstrap verifies the exact engine revision in `vice.lock.json`. This showcase
+branch pins the corresponding VICE rendering and runtime changes. Hosted Windows
+game acceptance still needs separate verification.
 
 Build prints `game_executable`: launch that native executable for human play.
 WASD/arrows move or drive, E enters/exits, Space brakes,
 F interacts within two metres of the nearby contact. Stop before exiting. Escape
 closes the native Runtime. Hold the right mouse button and drag to orbit; ordinary
 mouse movement leaves the camera steady. Q/R rotate the camera in steps; C toggles a closer view; V opens a close front character inspection view; N inspects footwear. Camera distance and angle reconstruct from its saved World pose. The default authored world has no automated driver.
+
+While seated in the compact, press B to switch between the cockpit and exterior
+camera. Hold the right mouse button and drag to look around from the driver's
+seat. Leaving the car restores the exterior lens.
 
 `tools/play.py` opens native play with a development console: type `save SLOT`
 there, then `quit`. Restart with `--resume SLOT`. Immutable World checkpoints and

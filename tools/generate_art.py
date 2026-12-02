@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate original prototype meshes; world layout remains hand authored."""
 from pathlib import Path
-import math, random
+import math, random, sys
 R=Path(__file__).resolve().parent.parent
 class Mesh:
  def __init__(self,name,id): self.name=name;self.id=id;self.v=[];self.t=[]
@@ -32,56 +32,43 @@ class Mesh:
   lines += ['vertex '+' '.join(f'{x:.6g}' for x in v) for v in self.v]
   lines += ['triangle '+' '.join(map(str,t)) for t in self.t]
   (R/'assets/meshes'/f'{self.name}.vmesh').write_text('\n'.join(lines)+'\n')
-# Curved fronds with separate narrow leaflets, in metres around each crown.
-palm=Mesh('palm',1007);rng=random.Random(18)
-for j in range(11):
- a=j*math.tau/11;length=rng.uniform(2.3,3.5)
- def point(t,side=0):
-  r=length*t;return (math.cos(a)*r-math.sin(a)*side,.6*math.sin(t*math.pi)-1.1*t*t,math.sin(a)*r+math.cos(a)*side)
- for k in range(9):
-  t=k/9;u=(k+1)/9;w=.035*(1-t)+.008
-  palm.quad([point(t,-w),point(u,-w*.8),point(u,w*.8),point(t,w)],(.20,.29,.065))
- for k in range(1,17):
-  t=k/18;leaf=.58*math.sin(math.pi*t)**.5
-  for sign in [-1,1]:
-   base=point(t);tip=point(min(t+.14,1),sign*leaf);ridge=point(t+.025,sign*leaf*.45)
-   ridge=(ridge[0],ridge[1]+.08,ridge[2]);c=(.075+rng.random()*.025,.18+rng.random()*.07,.035)
-   palm.tri([base,ridge,tip],c);palm.tri([base,tip,point(t+.045)],tuple(v*.85 for v in c))
-palm.save()
-trunk=Mesh('trunk',1006)
-for k in range(24):
- y=-.5+k/24;r=.52-.17*(k/24)
- for j in range(12):
-  a=j*math.tau/12;b=(j+1)*math.tau/12
-  def p(ang,yy,rr):return (.1*math.sin((yy+.5)*2)+rr*math.cos(ang),yy,rr*math.sin(ang))
-  c=tuple(v*(.86+.18*((j+k)%3)/2) for v in (.29,.22,.14))
-  trunk.quad([p(a,y,r),p(a,y+1/24,r-.01),p(b,y+1/24,r-.01),p(b,y,r)],c)
-trunk.save()
-car=Mesh('compact',1100);paint=(.035,.18,.22);black=(.018,.023,.026);glass=(.055,.10,.13);trim=(.2,.23,.24)
-car.box((0,0,0),(1.7,.48,3.6),paint)
-# Tapered cabin, leaving a believable hood and hatch silhouette.
-lo=[(-.79,.23,-1.15),(.79,.23,-1.15),(.79,.23,.95),(-.79,.23,.95)]
-hi=[(-.64,.93,-.72),(.64,.93,-.72),(.64,.93,.38),(-.64,.93,.38)]
-car.quad(hi[::-1],paint)
-for j in range(4):
- k=(j+1)%4;car.quad([lo[j],hi[j],hi[k],lo[k]],glass)
-# Pillars and door edges remain visible against the dark glazing.
-for x in [-.65,.65]: car.box((x,.6,-.13),(.065,.63,.065),paint)
-for x in [-.805,.805]:
- car.box((x,.25,-.05),(.04,.08,2.15),paint)
- for z in [-.65,.55]:car.box((x,.12,z),(.035,.035,.19),trim)
- car.box((x*1.12,.5,.54),(.18,.13,.25),paint)
-for x in [-.88,.88]:
- for z in [-1.17,1.19]:
-  car.cylinder((x,-.22,z),.33,.23,black,'x',24)
-  car.cylinder((x+math.copysign(.122,x),-.22,z),.20,.012,trim,'x',20)
-  car.cylinder((x+math.copysign(.13,x),-.22,z),.07,.015,black,'x',12)
-# The front bumper/lights are a separate physical assembly; retain only the rear here.
-for z in [-1.82]:
- car.box((0,-.11,z),(1.58,.14,.09),black)
- car.box((0,.05,z),( .7,.14,.025),(.025,.03,.032))
- for x in [-.58,.58]:car.box((x,.13,z),( .35,.16,.045),(.7,.76,.68) if z>0 else (.38,.015,.01))
-car.save()
+# Curved fronds and trunk assets for the authored palm landscape.
+from palm_landscape import author_palms, update_world as update_palm_world
+
+author_palms(Mesh)
+if '--palms' in sys.argv:
+ update_palm_world(R/'assets/worlds/first_block.vworld')
+ sys.exit(0)
+# The compact is generated from its source GLB by tools/compact-import/import.mjs.
+# Precast lane barrier, sized to the existing World collider. The sloped base
+# and inset markers give the obstacle a readable profile from the driver's eye.
+barrier = Mesh('barrier', 1008)
+concrete = (.76, .75, .71)
+profile = [(-.5, .48), (-.35, .48), (-.26, .30), (.31, .168), (.47, .168)]
+for side in (-1, 1):
+ for (y0, z0), (y1, z1) in zip(profile, profile[1:]):
+  points = [(-.49, y0, side*z0), (.49, y0, side*z0),
+            (.49, y1, side*z1), (-.49, y1, side*z1)]
+  barrier.quad(points if side == 1 else points[::-1], concrete)
+barrier.quad([(-.49,.47,-.168),(-.49,.47,.168),(.49,.47,.168),(.49,.47,-.168)], concrete)
+outline = [(y,-z) for y,z in profile]+[(y,z) for y,z in reversed(profile)]
+for side in (-1, 1):
+ for i,(y,z) in enumerate(outline):
+  yy,zz = outline[(i+1) % len(outline)]
+  face = [(side*.49,-.04,0),(side*.49,y,z),(side*.49,yy,zz)]
+  barrier.tri(face if side == 1 else face[::-1], concrete)
+for side in (-1, 1):
+ for x in (-.35,.35):
+  marker = [(x-.052,.224,side*.193),(x+.052,.224,side*.193),
+            (x+.052,.301,side*.173),(x-.052,.301,side*.173)]
+  barrier.quad(marker if side == 1 else marker[::-1], (.80,.36,.043))
+# Use world-sized concrete UVs even though the barrier mesh uses unit bounds.
+for i,v in enumerate(barrier.v):
+ axis = max(range(3), key=lambda a: abs(v[6+a]))
+ u,w = [a for a in range(3) if a != axis]
+ scale = (3.2,1.4,1)
+ barrier.v[i] = (*v[:9],v[u]*scale[u]*.5,v[w]*scale[w]*.5)
+barrier.save()
 # A hip roof with individual tile strips: geometry, not a painted flat lid.
 roof=Mesh('roof',1004)
 for side in [-1,1]:

@@ -1,0 +1,16 @@
+vice-render-material 3
+id c9000000-0000-4000-8000-000000009c57
+shader "shaders/vice_surface_v3.hlsl"
+vertex vice_surface_vs
+fragment vice_surface_fs
+base_color 1 1 1 1
+metallic 1
+roughness 1
+base_color_texture c9000000-0000-4000-8000-00000000afec
+normal_texture c9000000-0000-4000-8000-00000000afed
+orm_texture c9000000-0000-4000-8000-00000000afee
+emissive_texture c9000000-0000-4000-8000-00000000afef
+normal_scale 0.76
+emissive_color 1 1 1
+emissive_intensity 2.1
+sampler linear linear linear clamp clamp clamp 4

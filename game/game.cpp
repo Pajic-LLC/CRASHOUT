@@ -11,6 +11,7 @@ namespace {
 using namespace vice::runtime::module;
 #include "foot_bindings.hpp"
 #include "secondary_bindings.hpp"
+#include "steering_geometry.hpp"
 constexpr EntityId id(unsigned n) {
   EntityId v{};
   v.bytes[0] = 0xc9;
@@ -53,15 +54,34 @@ bool schema(
   }
   return c.register_component_schema(s) == Result::success;
 }
-constexpr Vector3 driver_seat{-.35F, -.64F, -.15F};
+constexpr Vector3 driver_seat{.35F, -.64F, -.15F};
+constexpr Vector3 driver_eye{.35F, .70F, -.125F};
+// The cockpit eye sits inside the driver model. Place the view's near plane
+// in front of the driver's face while retaining the wheel and cabin.
+constexpr float cockpit_near_plane = .20F;
+constexpr float previous_cockpit_near_plane = .024F;
+constexpr float cockpit_fov = 1.11701072F;
+constexpr float cockpit_yaw_limit = 1.12F;
+constexpr float cockpit_pitch_down = -.78F;
+constexpr float cockpit_pitch_up = .32F;
+constexpr float half_turn = 3.141592654F;
 constexpr RelationKey knows() { return {id(1), id(4100), id(3)}; }
 constexpr RelationKey owns() { return {id(3), id(4101), id(2)}; }
+constexpr EntityId rain_volume = id(0x4d460);
 Quaternion multiply(Quaternion a,Quaternion b) {return {a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y,a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x,a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w,a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z};}
 Vector3 rotate(Quaternion q,Vector3 v) {auto p=multiply(multiply(q,{v.x,v.y,v.z,0}),{-q.x,-q.y,-q.z,q.w});return {p.x,p.y,p.z};}
 class Crashout final : public Game {
   bool forward_ = false, back_ = false, left_ = false, right_ = false,
        brake_ = false, orbit_ = false;
   float yaw_ = 0, pitch_ = -.35F, camera_distance_ = 6;
+  bool cockpit_ = false, cockpit_lens_active_ = false;
+  bool has_steering_wheel_ = false;
+  bool has_rain_volume_ = false;
+  double rain_phase_ = 0.0;
+  RenderMeshPose rain_pose_;
+  float displayed_steering_ = 0;
+  float cockpit_yaw_ = 0, cockpit_pitch_ = -.28F;
+  CameraLens chase_lens_{.far_plane = 220.F};
   bool checked(Context &c, Result r, ComponentData &session, std::source_location site=std::source_location::current()) {
     if (r == Result::success)
       return true;
@@ -145,15 +165,49 @@ public:
         c.read_vehicle(id(2), vehicle_controller) != Result::success ||
         c.read_character_attachment(id(1), carrier) != Result::success)
       return false;
+    EntitySnapshot wheel;
+    has_steering_wheel_ = c.read_entity(id(30100), wheel) == Result::success;
+    EntitySnapshot rain;
+    has_rain_volume_ = c.read_entity(rain_volume, rain) == Result::success;
+    if (has_rain_volume_) {
+      std::copy_n(rain.position, 3, rain_pose_.position);
+      const double phase = std::atan2(rain.rotation[1], rain.rotation[3]) / half_turn;
+      rain_phase_ = phase - std::floor(phase);
+    }
+    displayed_steering_ = carrier.attached ? vehicle_controller.steering : 0.F;
     // Camera pose is World truth; reconstruct transient input angles on
     // restart.
-    const auto &q = initial_camera.rotation;
-    const float camera_yaw = std::atan2(2 * (q[3] * q[1] + q[0] * q[2]),
-                                        1 - 2 * (q[0] * q[0] + q[1] * q[1]));
-    yaw_ = std::remainder(camera_yaw - 3.141592654F, 6.283185308F);
-    pitch_ = std::asin(std::clamp(2 * (q[3] * q[0] - q[1] * q[2]), -1.F, 1.F));
-    const auto &focus=carrier.attached ? initial_car:initial_player;
-    camera_distance_=static_cast<float>(std::clamp(std::hypot(initial_camera.position[0]-focus.position[0],initial_camera.position[2]-focus.position[2]),.8,9.));
+    CameraLens lens;
+    if (c.read_camera_lens(id(4), lens) != Result::success)
+      return false;
+    cockpit_lens_active_ = lens.near_plane == cockpit_near_plane &&
+                           lens.vertical_fov_radians == cockpit_fov;
+    const bool previous_cockpit_lens = lens.near_plane == previous_cockpit_near_plane &&
+                                       lens.vertical_fov_radians == cockpit_fov;
+    cockpit_ = (cockpit_lens_active_ || previous_cockpit_lens) &&
+               carrier.attached && same_entity(carrier.carrier, id(2));
+    const auto &rotation = initial_camera.rotation;
+    Quaternion look{rotation[0], rotation[1], rotation[2], rotation[3]};
+    if (cockpit_) {
+      const auto &q = initial_car.rotation;
+      look = multiply({-q[0], -q[1], -q[2], q[3]}, look);
+    }
+    const float camera_yaw = std::atan2(2 * (look.w * look.y + look.x * look.z),
+                                        1 - 2 * (look.x * look.x + look.y * look.y));
+    const float look_yaw = std::remainder(camera_yaw - half_turn, 2 * half_turn);
+    const float look_pitch = std::asin(std::clamp(2 * (look.w * look.x - look.y * look.z), -1.F, 1.F));
+    if (cockpit_) {
+      cockpit_yaw_ = std::clamp(look_yaw, -cockpit_yaw_limit, cockpit_yaw_limit);
+      cockpit_pitch_ = std::clamp(look_pitch, cockpit_pitch_down, cockpit_pitch_up);
+    } else if (!cockpit_lens_active_) {
+      chase_lens_ = lens;
+      yaw_ = look_yaw;
+      pitch_ = look_pitch;
+      const auto &focus = carrier.attached ? initial_car : initial_player;
+      camera_distance_ = static_cast<float>(std::clamp(
+          std::hypot(initial_camera.position[0] - focus.position[0],
+                     initial_camera.position[2] - focus.position[2]), .8, 9.));
+    }
     using K = ComponentKind;
     if (!schema(c, 4000, "SessionState",
                 {{"launch_count", K::integer},
@@ -227,7 +281,7 @@ public:
       return false;
     c.log(LogLevel::info,
           "CRASHOUT First Block: WASD/arrows move or drive, E enter/exit, F "
-          "talk, Space brake. Prototype content.");
+          "talk, Space brake, B cockpit.");
     return c.set_component(id(5), session) == Result::success;
   }
   void on_event(Context &c, const Event &e) override {
@@ -236,19 +290,39 @@ public:
     if (e.kind == EventKind::mouse_button && e.code == 1U)
       orbit_ = (e.flags & 1U) != 0;
     if (e.kind == EventKind::mouse_move && orbit_) {
-      yaw_ += static_cast<float>(e.delta_x) * .003F;
-      pitch_ = std::clamp(pitch_ + static_cast<float>(e.delta_y) * .002F, -1.1F,
-                          -.1F);
+      if (cockpit_) {
+        cockpit_yaw_ = std::clamp(cockpit_yaw_ - static_cast<float>(e.delta_x) * .003F,
+                                  -cockpit_yaw_limit, cockpit_yaw_limit);
+        cockpit_pitch_ = std::clamp(cockpit_pitch_ - static_cast<float>(e.delta_y) * .002F,
+                                    cockpit_pitch_down, cockpit_pitch_up);
+      } else {
+        yaw_ += static_cast<float>(e.delta_x) * .003F;
+        pitch_ = std::clamp(pitch_ + static_cast<float>(e.delta_y) * .002F, -1.1F, -.1F);
+      }
     }
     if (e.kind != EventKind::key)
       return;
     const auto k = static_cast<Key>(e.code);
     bool down = (e.flags & 1U) != 0;
     if(down && !(e.flags & 2U)) {
-      if(k==Key::q) yaw_-=.26179939F;
-      if(k==Key::r) yaw_+=.26179939F;
-      if(k==Key::c) camera_distance_=camera_distance_>4 ? 3.F:6.F;
+      if (k == Key::b) {
+        CharacterAttachmentSnapshot carrier;
+        if (c.read_character_attachment(id(1), carrier) == Result::success &&
+            carrier.attached && same_entity(carrier.carrier, id(2))) {
+          cockpit_ = !cockpit_;
+        }
+      }
+      if (k == Key::q || k == Key::r) {
+        const float angle = k == Key::q ? -.26179939F : .26179939F;
+        if (cockpit_) cockpit_yaw_ = std::clamp(cockpit_yaw_ - angle, -cockpit_yaw_limit, cockpit_yaw_limit);
+        else yaw_ += angle;
+      }
+      if (k == Key::c) {
+        cockpit_ = false;
+        camera_distance_ = camera_distance_ > 4 ? 3.F : 6.F;
+      }
       if(k==Key::v || k==Key::n) {
+        cockpit_ = false;
         EntitySnapshot actor;
         if(c.read_entity(id(1),actor)==Result::success) {
           const auto &q=actor.rotation;
@@ -279,6 +353,18 @@ public:
     }
   }
   void on_update(Context &c, double seconds) override {
+    if (has_rain_volume_) {
+      // The presentation-only volume uses its yaw to carry a four-second
+      // phase through the existing material transform and World checkpoint.
+      const double phase = rain_phase_ + std::clamp(seconds, 0.0, 0.25) / 4.0;
+      rain_phase_ = phase - std::floor(phase);
+      rain_pose_.rotation[1] = static_cast<float>(std::sin(rain_phase_ * half_turn));
+      rain_pose_.rotation[3] = static_cast<float>(std::cos(rain_phase_ * half_turn));
+      if (c.set_render_mesh_pose(rain_volume, rain_pose_) != Result::success) {
+        has_rain_volume_ = false;
+        c.log(LogLevel::error, "Could not advance the First Block rain volume.");
+      }
+    }
     ComponentData session, condition;
     EntitySnapshot player, car;
     CharacterAttachmentSnapshot attachment;
@@ -342,9 +428,11 @@ public:
         if (player.position[0] < -2.1) {
           checked(c, walk({1.6F, 0, 0}), session);
 
-        } else if (checked(c, c.attach_character(id(1), id(2), driver_seat, 3),
-                           session))
+        } else if (checked(c, c.attach_character(id(1), id(2), driver_seat, 3), session)) {
           phase = 1;
+          on_event(c, Event{.kind = EventKind::key, .code = static_cast<std::uint32_t>(Key::b), .flags = 1U});
+          checked(c, c.read_character_attachment(id(1), attachment), session);
+        }
       } else if (phase == 1) {
         checked(c, c.control_vehicle(id(2), .7F, 0, 0), session);
         if (field(condition, 2).integer > 0)
@@ -392,9 +480,36 @@ public:
           session);
     }
     const float actual_speed=std::hypot(locomotion.velocity.x,locomotion.velocity.z);
-    if(attachment.attached)
-      checked(c,c.control_animation(id(1),2,1,true,true),session);
-    else {
+    const float steering_target = attachment.attached ? vehicle.steering : 0.F;
+    displayed_steering_ += (steering_target - displayed_steering_) * -std::expm1(-14.F * dt);
+    if (has_steering_wheel_) {
+      const Quaternion chassis{car.rotation[0], car.rotation[1], car.rotation[2], car.rotation[3]};
+      const float half_angle = -.5F * steering_travel * displayed_steering_;
+      const float sine = std::sin(half_angle);
+      const Quaternion turn{steering_axis.x * sine, steering_axis.y * sine,
+                            steering_axis.z * sine, std::cos(half_angle)};
+      const auto rotation = multiply(chassis, turn);
+      const auto pivot = rotate(chassis, steering_pivot);
+      const RenderMeshPose wheel{
+        .position = {car.position[0] + pivot.x, car.position[1] + pivot.y, car.position[2] + pivot.z},
+        .rotation = {rotation.x, rotation.y, rotation.z, rotation.w},
+      };
+      checked(c, c.set_render_mesh_pose(id(30100), wheel), session);
+    }
+    if (attachment.attached) {
+      if (has_steering_wheel_ && std::abs(displayed_steering_) > .001F) {
+        const bool left = displayed_steering_ < 0.F;
+        const unsigned full_pose = left ? 3 : 4;
+        const unsigned half_pose = left ? 5 : 6;
+        const float travel = std::min(std::abs(displayed_steering_), 1.F);
+        // Sample a fitted pose halfway around the rim to limit hand drift between keys.
+        const bool first_half = travel <= .5F;
+        checked(c, c.control_animation_mix(id(1), first_half ? 2U : half_pose,
+                    first_half ? half_pose : full_pose, first_half ? travel * 2.F : travel * 2.F - 1.F), session);
+      } else {
+        checked(c, c.control_animation(id(1), 2, 1, true, true), session);
+      }
+    } else {
       const float weight=std::clamp(actual_speed/.7F,0.F,1.F);
       checked(c,c.control_animation_mix(id(1),0,1,weight,std::clamp(actual_speed/walk_reference_speed_mps,.35F,1.8F)),session);
       if(actual_speed>.08F) {
@@ -444,17 +559,40 @@ public:
       checked(c,c.set_body_velocity(id(binding.entity),velocity,{error.x*gain,error.y*gain,error.z*gain}),session);
     }
     CameraPose camera;
-    const auto &focus = attachment.attached ? car : player;
-    camera.position[0] = focus.position[0] - camera_distance_ * std::sin(yaw_);
-    camera.position[1] = focus.position[1] + (camera_distance_<.95F ? .18F : camera_distance_<2 ? 1.5F:.8F) - camera_distance_*std::tan(pitch_);
-    camera.position[2] = focus.position[2] - camera_distance_ * std::cos(yaw_);
-    float sy = std::sin((yaw_ + 3.141592654F) * .5F),
-          cy = std::cos((yaw_ + 3.141592654F) * .5F),
-          sp = std::sin(pitch_ * .5F), cp = std::cos(pitch_ * .5F);
-    camera.rotation[0] = cy * sp;
-    camera.rotation[1] = sy * cp;
-    camera.rotation[2] = -sy * sp;
-    camera.rotation[3] = cy * cp;
+    if (!attachment.attached || !same_entity(attachment.carrier, id(2))) cockpit_ = false;
+    if (cockpit_lens_active_ != cockpit_) {
+      auto lens = chase_lens_;
+      if (cockpit_) {
+        lens.vertical_fov_radians = cockpit_fov;
+        lens.near_plane = cockpit_near_plane;
+      }
+      if (checked(c, c.set_camera_lens(id(4), lens), session))
+        cockpit_lens_active_ = cockpit_;
+    }
+    const float yaw = cockpit_ ? cockpit_yaw_ : yaw_;
+    const float pitch = cockpit_ ? cockpit_pitch_ : pitch_;
+    const float sy = std::sin((yaw + half_turn) * .5F);
+    const float cy = std::cos((yaw + half_turn) * .5F);
+    const float sp = std::sin(pitch * .5F), cp = std::cos(pitch * .5F);
+    Quaternion look{cy * sp, sy * cp, -sy * sp, cy * cp};
+    if (cockpit_) {
+      const Quaternion chassis{car.rotation[0], car.rotation[1], car.rotation[2], car.rotation[3]};
+      const auto eye = rotate(chassis, driver_eye);
+      camera.position[0] = car.position[0] + eye.x;
+      camera.position[1] = car.position[1] + eye.y;
+      camera.position[2] = car.position[2] + eye.z;
+      look = multiply(chassis, look);
+    } else {
+      const auto &focus = attachment.attached ? car : player;
+      const float height = camera_distance_ < .95F ? .18F : camera_distance_ < 2 ? 1.5F : .8F;
+      camera.position[0] = focus.position[0] - camera_distance_ * std::sin(yaw_);
+      camera.position[1] = focus.position[1] + height - camera_distance_ * std::tan(pitch_);
+      camera.position[2] = focus.position[2] - camera_distance_ * std::cos(yaw_);
+    }
+    camera.rotation[0] = look.x;
+    camera.rotation[1] = look.y;
+    camera.rotation[2] = look.z;
+    camera.rotation[3] = look.w;
     checked(c, c.set_camera_pose(id(4), camera), session);
     checked(c, c.set_component(id(2), condition), session);
     (void)c.set_component(id(5), session);

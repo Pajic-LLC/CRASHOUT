@@ -1,0 +1,13 @@
+vice-environment 1
+id c9000000-0000-4000-8000-00000000bf68
+image "images/overcast-soil-puresky.hdr"
+color_space linear
+scope global
+intensity .62
+background_intensity .55
+rotation_degrees -28
+irradiance_size 32 16
+specular_size 1024 512
+specular_mips 7
+brdf_lut_size 32
+samples 192

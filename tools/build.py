@@ -10,6 +10,19 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
+LIGHTING_PRESETS = ('daylight', 'overcast', 'sunset', 'night', 'night-beam', 'rain', 'after-rain')
+
+
+def apply_wet_street_materials(inputs):
+    for material, fragment in (
+        ('asphalt', 'crashout_wet_asphalt_fs'),
+        ('concrete', 'crashout_wet_concrete_fs'),
+        ('marking', 'crashout_wet_marking_fs'),
+    ):
+        path = f'assets/materials/{material}.vmat'
+        directives = {'shader': 'shader "shaders/street-surfaces.hlsl"', 'fragment': f'fragment {fragment}'}
+        lines = inputs[path].decode().splitlines()
+        inputs[path] = ('\n'.join(directives.get(line.split(' ', 1)[0], line) for line in lines) + '\n').encode()
 
 def command(vice, *args):
     result = subprocess.run([str(vice), *map(str, args)], capture_output=True, text=True, timeout=300)
@@ -17,7 +30,56 @@ def command(vice, *args):
         raise RuntimeError(result.stdout + '\n' + result.stderr)
     return json.loads(result.stdout)['data']
 
-def build(vice, smoke=False, initial_phase=0):
+def apply_lighting(inputs, lighting):
+    if lighting == 'daylight':
+        return
+    if lighting not in LIGHTING_PRESETS:
+        raise ValueError(f'Unknown First Block lighting preset: {lighting}')
+    # VICE binds a single global environment. Retain its resource identity
+    # across presets and remove baked sunny exterior reflections for this sky.
+    night = lighting in ('night', 'night-beam')
+    raining = lighting == 'rain'
+    wet = raining or lighting == 'after-rain'
+    sunset = lighting == 'sunset'
+    sky = {'night-beam': 'night', 'after-rain': 'overcast', 'rain': 'overcast'}.get(lighting, lighting)
+    inputs['assets/environments/summer.venv'] = inputs[f'sources/lighting/{sky}.venv']
+    world = 'assets/worlds/first_block.vworld'
+    lines = inputs[world].decode().splitlines()
+    sun = 'entity c9000000-0000-4000-8000-000000000007 '
+    daylight_probes = tuple('entity c9000000-0000-4000-8000-' + suffix
+                            for suffix in ('0000000075ce ', '0000000075cf '))
+    headlight_entity = 'entity c9000000-0000-4000-8000-00000000026c '
+    directional = ' light directional .55 .68 1 .065 enabled' if night else ' light directional .89 .94 1 .14 enabled'
+    for index, line in enumerate(lines):
+        if line.startswith(sun):
+            if sunset:
+                lines[index] = inputs['sources/lighting/sunset-sun.vworld.inc'].decode().strip()
+            else:
+                lines[index] = line.split(' light directional ', 1)[0] + directional
+        elif wet and line.startswith(daylight_probes[0]):
+            lines[index] = inputs['sources/lighting/after-rain-probe.vworld.inc'].decode().strip()
+        elif line.startswith(daylight_probes):
+            lines[index] = line.replace(' enabled resource reflection_environment ',
+                                        ' disabled resource reflection_environment ')
+        elif lighting == 'night-beam' and line.startswith(headlight_entity):
+            # The lamp assembly is a rigid body aligned with the car's local +Z.
+            before, point = line.split(' light point ', 1)
+            _, after = point.split(' enabled', 1)
+            lines[index] = before + ' light spot 1 .95 .82 22 24 24 0 -.13 1 .42 enabled' + after
+        elif night and line.startswith('entity c9000000-0000-4000-8000-00000000756c '):
+            # Reserve a light slot for the market. The café retains two warm sources.
+            lines[index] = line.removesuffix(' enabled') + ' disabled'
+    if night:
+        lines.extend(inputs['sources/lighting/night-lights.vworld.inc'].decode().splitlines())
+    if raining:
+        lines.extend(inputs['sources/lighting/rain.vworld.inc'].decode().splitlines())
+    inputs[world] = ('\n'.join(lines) + '\n').encode()
+    if wet:
+        inputs['assets/environments/street-reflections-carriageway.venv'] = inputs['sources/lighting/after-rain-road.venv']
+        apply_wet_street_materials(inputs)
+
+
+def build(vice, smoke=False, initial_phase=0, *, lighting='daylight'):
     manifest = json.loads((ROOT / 'build-inputs.json').read_text())
     inputs = {}
     for name in manifest['files']:
@@ -25,11 +87,12 @@ def build(vice, smoke=False, initial_phase=0):
         if path.is_symlink() or not path.is_file() or '..' in Path(name).parts:
             raise ValueError(f'Invalid build input: {name}')
         inputs[name] = path.read_bytes()
+    apply_lighting(inputs, lighting)
     lock = (ROOT / 'vice.lock.json').read_bytes()
     # CMake module builds record absolute SDK source paths. Never share their
     # build tree across engine installations, even at the same locked revision.
     digest = hashlib.sha256(lock + str(vice.resolve()).encode() +
-                            json.dumps([smoke, initial_phase]).encode() + Path(__file__).read_bytes())
+                            json.dumps([smoke, initial_phase, lighting]).encode() + Path(__file__).read_bytes())
     for name, content in sorted(inputs.items()):
         digest.update(name.encode() + b'\0' + content)
     if sys.platform == 'darwin':
@@ -60,5 +123,6 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('--vice', type=Path, required=True)
     p.add_argument('--smoke', action='store_true')
+    p.add_argument('--lighting', choices=LIGHTING_PRESETS, default='daylight')
     a = p.parse_args()
-    print(json.dumps(build(a.vice.resolve(), a.smoke), indent=2))
+    print(json.dumps(build(a.vice.resolve(), a.smoke, lighting=a.lighting), indent=2))

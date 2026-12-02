@@ -1,0 +1,13 @@
+vice-environment 1
+id c9000000-0000-4000-8000-00000000bf6a
+image "images/street-reflections-carriageway.hdr"
+color_space linear
+scope local
+intensity 1
+rotation_degrees 0
+lighting_sun_disk .7777778 .26074 2.6
+irradiance_size 24 12
+specular_size 1024 512
+specular_mips 7
+brdf_lut_size 32
+samples 128

@@ -1,0 +1,16 @@
+vice-render-material 5
+id c9000000-0000-4000-8000-000000009c60
+shader "shaders/storefront-glass.hlsl"
+vertex vice_surface_vs
+fragment crashout_storefront_glass_fs
+base_color .87 .93 .96 .11
+metallic 1
+roughness .10
+base_color_texture c9000000-0000-4000-8000-00000000afc8
+normal_texture c9000000-0000-4000-8000-00000000afca
+orm_texture c9000000-0000-4000-8000-00000000afcb
+emissive_texture c9000000-0000-4000-8000-00000000afc9
+normal_scale 0
+emissive_color 0 0 0
+emissive_intensity 0
+sampler linear linear linear clamp clamp clamp 1

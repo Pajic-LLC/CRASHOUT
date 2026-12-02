@@ -12,7 +12,7 @@ import sys
 import tempfile
 import time
 import uuid
-from build import ROOT, build, command
+from build import LIGHTING_PRESETS, ROOT, build, command
 
 def user_data():
     if sys.platform=='darwin':return Path.home()/'Library/Application Support/Pajic/CRASHOUT'
@@ -23,7 +23,7 @@ def slot_name(value):
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,48}',value):raise ValueError('Slot uses 1–48 letters, numbers, underscores or hyphens')
     return value
 
-def launch(vice,stage,resume=None,storage=None):
+def launch(vice,stage,resume=None,storage=None,*,lighting='daylight'):
     storage=storage or user_data()
     storage.mkdir(parents=True,exist_ok=True)
     exe=Path(stage['game_executable'])
@@ -33,6 +33,8 @@ def launch(vice,stage,resume=None,storage=None):
     copied=directory/'stage';shutil.copytree(exe.parent,copied)
     if resume:
         metadata=json.loads((storage/(slot_name(resume)+'.json')).read_text())
+        if metadata.get('lighting','daylight')!=lighting:
+            raise ValueError('The selected lighting must match the saved world')
         if metadata['engine_revision']!=lock['revision'] or metadata['project_id']!='c9000000-0000-4000-8000-000000002328':
             raise ValueError('Save belongs to a different engine/project revision; explicit migration required')
         source=storage/metadata['checkpoint']
@@ -48,12 +50,13 @@ def launch(vice,stage,resume=None,storage=None):
     process=subprocess.Popen([str(copied/exe.name),'--vice-dev-session',str(sessions),session_name],cwd=copied,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT)
     return process,log,session,directory,storage,lock
 
-def save(vice,session,storage,lock,slot):
+def save(vice,session,storage,lock,slot,*,lighting='daylight'):
     slot_name(slot)
     checkpoint=storage/(slot+'-'+uuid.uuid4().hex+'.vworldc')
     command(vice,'runtime','checkpoint',session,checkpoint)
     command(vice,'world','validate',checkpoint)
     pointer={'version':1,'project_id':'c9000000-0000-4000-8000-000000002328','engine_revision':lock['revision'],'checkpoint':checkpoint.name,'sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest()}
+    pointer['lighting']=lighting
     temp=storage/(slot+'.'+uuid.uuid4().hex+'.tmp')
     temp.write_text(json.dumps(pointer,indent=2)+'\n')
     os.replace(temp,storage/(slot+'.json'))
@@ -70,9 +73,17 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--vice',type=Path,required=True)
     p.add_argument('--resume',type=slot_name)
+    p.add_argument('--lighting',choices=LIGHTING_PRESETS)
     a=p.parse_args();vice=a.vice.resolve()
-    staged=build(vice)
-    process,log,session,directory,storage,lock=launch(vice,staged,a.resume)
+    storage=user_data()
+    lighting=a.lighting or 'daylight'
+    if a.resume:
+        metadata=json.loads((storage/(a.resume+'.json')).read_text())
+        lighting=metadata.get('lighting','daylight')
+        if lighting not in LIGHTING_PRESETS or (a.lighting and a.lighting!=lighting):
+            p.error('The selected lighting must match the saved world')
+    staged=build(vice,lighting=lighting)
+    process,log,session,directory,storage,lock=launch(vice,staged,a.resume,storage,lighting=lighting)
     print('Native game launched. Console commands: save SLOT, quit. Saves: '+str(storage))
     print('Runtime log: '+str(directory/'runtime.log'))
     try:
@@ -80,7 +91,7 @@ if __name__=='__main__':
             words=line.split()
             if words==['quit']:break
             if len(words)==2 and words[0]=='save':
-                try:print('Saved '+str(save(vice,session,storage,lock,words[1])))
+                try:print('Saved '+str(save(vice,session,storage,lock,words[1],lighting=lighting)))
                 except (ValueError,RuntimeError,OSError) as e:print('Save failed: '+str(e))
             else:print('Commands: save SLOT, quit')
             if process.poll() is not None:break
