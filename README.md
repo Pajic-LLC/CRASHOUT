@@ -52,8 +52,10 @@ Block. Hold the right mouse button and drag to aim with the center of the
 view. Hold J to fire and press H to reload. The steel plate marks successful
 hits, and the development log reports misses, blocked shots, and ammunition.
 Saving during reload preserves the remaining simulation ticks, and resuming
-restores the range setting from the save slot. The weapon model and handling
-animations are pending.
+restores the range setting from the save slot. The first-person carbine uses
+separate polymer and metal materials and changes pose during recoil and reload.
+Hand rigging and reload choreography are pending. Regenerate the carbine meshes
+with Blender in background mode using `tools/author_range_carbine.py`.
 
 Build inputs are explicitly listed in `build-inputs.json`, copied into an immutable
 content-keyed OS cache outside cloud-synced source directories, and cooked/staged

@@ -10,6 +10,8 @@ class WeaponRange {
   static constexpr auto target_ = id(0x4d472);
   static constexpr auto target_component_ = id(0x4d473);
   static constexpr auto indicator_ = id(0x4d474);
+  static constexpr auto shell_ = id(0x4d485);
+  static constexpr auto fittings_ = id(0x4d486);
   static constexpr double tick_seconds_ = 1.0 / 60.0;
   static constexpr vice::runtime::WeaponConfig config_{
       .capacity = 8, .recovery_ticks = 10, .reload_ticks = 90,
@@ -20,6 +22,8 @@ class WeaponRange {
   State state_{};
   double remainder_ = 0;
   bool enabled_ = false;
+  bool has_model_ = false;
+  bool model_active_ = false;
   bool trigger_ = false;
   bool tap_ = false;
   bool reload_ = false;
@@ -101,6 +105,13 @@ public:
         (target_available != Result::success ||
          context.read_component(target_, target_component_, target_fields_) != Result::success ||
          field(target_fields_, 1).integer < 0)) return false;
+    EntitySnapshot shell, fittings;
+    const auto shell_status = context.read_entity(shell_, shell);
+    const auto fittings_status = context.read_entity(fittings_, fittings);
+    has_model_ = shell_status == Result::success && fittings_status == Result::success;
+    if (!has_model_ && (shell_status != Result::not_found || fittings_status != Result::not_found))
+      return false;
+    model_active_ = has_model_ && shell.position[1] > -2.0;
     enabled_ = vice::runtime::valid_weapon_state(config_, state_) && store(context);
     if (enabled_)
       context.log(LogLevel::info, "Weapon range enabled. Orbit to aim. Hold J to fire, H to reload.");
@@ -108,6 +119,37 @@ public:
   }
 
   [[nodiscard]] bool enabled() const { return enabled_; }
+
+  void present(Context &context, const CameraPose &camera, Quaternion look, bool visible) {
+    if (!has_model_ || (!visible && !model_active_)) return;
+    RenderMeshPose pose{.position = {-5, -3, 0}};
+    if (visible) {
+      const float recovery = state_.phase == Phase::recovery ?
+          static_cast<float>(state_.ticks_remaining) / config_.recovery_ticks : 0.F;
+      const float reload_progress = state_.phase == Phase::reloading ?
+          1.F - static_cast<float>(state_.ticks_remaining) / config_.reload_ticks : 0.F;
+      const float recoil = recovery * recovery;
+      const float dip = std::sin(reload_progress * half_turn);
+      const auto offset = rotate(look, {.247F, -.212F - .156F * dip, -.461F + .041F * recoil});
+      const float pitch = .061F * recoil - .16F * dip;
+      const Quaternion lean{std::sin(pitch), 0, 0, std::cos(pitch)};
+      const auto rotation = multiply(multiply(look, lean), {0, 1, 0, 0});
+      pose.position[0] = camera.position[0] + offset.x;
+      pose.position[1] = camera.position[1] + offset.y;
+      pose.position[2] = camera.position[2] + offset.z;
+      pose.rotation[0] = rotation.x;
+      pose.rotation[1] = rotation.y;
+      pose.rotation[2] = rotation.z;
+      pose.rotation[3] = rotation.w;
+    }
+    const auto shell = context.set_render_mesh_pose(shell_, pose);
+    const auto fittings = context.set_render_mesh_pose(fittings_, pose);
+    if (shell != Result::success || fittings != Result::success) {
+      context.log(LogLevel::error, "Could not update the range carbine presentation.");
+      has_model_ = false;
+    }
+    model_active_ = visible;
+  }
 
   void input(const Event &event) {
     if (!enabled_) return;

@@ -69,9 +69,9 @@ constexpr float half_turn = 3.141592654F;
 constexpr RelationKey knows() { return {id(1), id(4100), id(3)}; }
 constexpr RelationKey owns() { return {id(3), id(4101), id(2)}; }
 constexpr EntityId rain_volume = id(0x4d460);
-#include "weapon_range.hpp"
 Quaternion multiply(Quaternion a,Quaternion b) {return {a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y,a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x,a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w,a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z};}
 Vector3 rotate(Quaternion q,Vector3 v) {auto p=multiply(multiply(q,{v.x,v.y,v.z,0}),{-q.x,-q.y,-q.z,q.w});return {p.x,p.y,p.z};}
+#include "weapon_range.hpp"
 class Crashout final : public Game {
   WeaponRange weapon_range_;
   bool forward_ = false, back_ = false, left_ = false, right_ = false,
@@ -610,6 +610,7 @@ public:
     checked(c, c.set_camera_pose(id(4), camera), session);
     weapon_range_.update(c, seconds, camera, rotate(look, {0, 0, -1}),
                          player.region, !attachment.attached);
+    weapon_range_.present(c, camera, look, !attachment.attached);
     checked(c, c.set_component(id(2), condition), session);
     (void)c.set_component(id(5), session);
   }
