@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { root, Surface } from './asset.mjs';
-import { dressFloralRoom } from './floral-room.mjs';
+import { dressFloralRoom, floralFixtures } from './floral-room.mjs';
 
 const shops = JSON.parse(readFileSync(new URL('corner.json', import.meta.url)));
 const id = (value) => 'c9000000-0000-4000-8000-' + value.toString(16).padStart(12, '0');
@@ -330,8 +330,9 @@ const floralRoom = [
     [[-15.80,.74,13],[.77,1.03,4.52]],
 ];
 const floralEntities = floralRoom.map((_, index) => id(0x77f0 + index));
+const floralLightIds = floralFixtures.map((_, index) => id(0x77f5 + index));
 const generatedEntities = [entity,pavingEntity,id(20030),...glassPanels.map((panel) => panel.entity),
-    ...floralEntities];
+    ...floralEntities,...floralLightIds];
 const lines = readFileSync(path, 'utf8').trimEnd().split('\n')
     .filter((line) => !resources.some((resource) => line === 'resource ' + resource) &&
         !generatedEntities.some((key) => line.startsWith('entity ' + key + ' ')))
@@ -353,6 +354,13 @@ for (const [number, center] of [[0x4e2d,9.95],[0x4e2e,18.05]]) {
 }
 for (let index=0; index<floralRoom.length; index++) {
     lines.push(solid(floralEntities[index], ...floralRoom[index]));
+}
+const floralShop = shops.find((shop) => shop.shop === 1);
+for (const [index, [x,y,depth]] of floralFixtures.entries()) {
+    // Keep the broad beam below the opal shade and aim it toward the worktop.
+    const position = [floralShop.side*(11.98-depth),y-.096,floralShop.z+floralShop.side*x]
+        .map(value => value.toFixed(3));
+    lines.push(`entity ${floralLightIds[index]} spatial ${position.join(' ')} 1 light spot 1 .91 .77 4.8 4.4 70 -.18 -1 0 0 enabled`);
 }
 lines.splice(1, 0, ...resources.map((key) => 'resource ' + key));
 lines.push(`entity ${entity} spatial 0 0 0 1 resource render_mesh ${meshId} resource render_material ${material}`);

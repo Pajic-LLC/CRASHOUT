@@ -128,6 +128,13 @@ shadows on the M2 Pro, median frame time rose from 41.03 ms to 44.35 ms.
 The same camera measured 46.91 ms with the night-beam preset. A separate
 native walk crossed the threshold and stopped inside the dressed shop.
 
+The two pendant fixtures now cast broad downward beams onto the worktop and
+display shelves. When the resident scene exceeds eight lights, VICE keeps
+directional lighting and prioritizes local fixtures by camera distance relative
+to their range. A matched native night comparison used the same authored lights
+on both engine revisions. Median frame time was 46.39 ms before and 46.80 ms
+after at 1280 × 720 on the M2 Pro, with ray-traced directional shadows active.
+
 The development launcher can start the same playable block in overcast light
 with `--lighting overcast`. The preset uses a sky-only HDR panorama for the
 background and image-based lighting, weakens the direct sun, and switches the

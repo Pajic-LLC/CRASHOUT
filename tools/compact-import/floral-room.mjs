@@ -1,4 +1,6 @@
 // Shop-local coordinates are width, height, and distance toward the street.
+export const floralFixtures = [[-2.05,2.357,-3.55],[2.05,2.357,-3.55]];
+
 export function dressFloralRoom(box, panel, room) {
     // Narrow joints and alternating tile faces run past the threshold.
     for (let row = 0; row < 8; row++) {
@@ -41,11 +43,11 @@ export function dressFloralRoom(box, panel, room) {
         }
     }
     // A small illuminated glass shade over each work zone.
-    for (const x of [-2.05,2.05]) {
-        box([x,2.72,-3.55],[.16,.074,.16],'bronze');
-        box([x,2.55,-3.55],[.022,.29,.022],'bronze');
-        box([x,2.395,-3.55],[.41,.056,.27],'bronze');
-        box([x,2.357,-3.55],[.36,.029,.21],'opal');
+    for (const [x,y,depth] of floralFixtures) {
+        box([x,y+.363,depth],[.16,.074,.16],'bronze');
+        box([x,y+.193,depth],[.022,.29,.022],'bronze');
+        box([x,y+.038,depth],[.41,.056,.27],'bronze');
+        box([x,y,depth],[.36,.029,.21],'opal');
     }
 
     function vase(x, y, z, scale, finish) {
