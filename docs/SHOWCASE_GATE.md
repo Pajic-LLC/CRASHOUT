@@ -174,6 +174,10 @@ run, median frame time fell from 56.08 ms to 41.70 ms, with a 95th percentile
 of 44.47 ms versus 57.90 ms before. The 11 refits and the ray-traced shadow path
 were active in both runs.
 
+The same engine change also improved a matched 1280 × 720 sunset street view
+from 59.13 ms to 45.59 ms median frame time on the same Mac. The two runs used
+the same camera, 110 sampled frames each, and ray-traced shadows.
+
 The parked sedan and SUV have separate opaque cabin and trim geometry,
 clearcoated paint, and transmissive glazing. The sedan's clear lamp lenses show
 the original projector geometry. Matched native street-level captures show the
