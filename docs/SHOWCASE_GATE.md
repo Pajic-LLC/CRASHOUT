@@ -177,8 +177,14 @@ planter are visible, though most leaves remain silhouetted. The matched
 carriageway median was 40.09 ms before and 39.94 ms after at 1280 × 720
 on the M2 Pro. In native play, Tyler walked along the arcade to the Luna
 Floral entrance, and the night package passed all 19 gameplay smoke checks. In the matched
-interior view, both pendants still light the shelves and counter. Some display
-detail is darker when viewed from the sidewalk.
+interior view, both pendants still light the shelves and counter. When the resident lights exceed the shader budget, VICE now favors
+point and spot influence volumes that reach the camera frustum. Matched
+captures with the same authored world restored the display light seen through
+Luna Floral's window. In the sampled display area, mean 8-bit luma rose from
+81.4 to 86.0 while sampled arcade paving stayed at 52.5. Median native frame
+time was 42.02 and 41.57 ms from the arcade, and 40.78 and 39.84 ms from the
+carriageway at 1280 × 720 on the M2 Pro. All 19 gameplay smoke checks passed.
+The eight-light budget and the need for stronger indirect illumination remain.
 
 With a VICE build that supports spotlights, `--lighting night-beam` uses an
 aimed cone on the moving lamp assembly. The preset uses the same night sky,
