@@ -3,6 +3,7 @@ import { mapVertex, readModel, root, Surface } from './asset.mjs';
 import { image } from './material-images.mjs';
 import { addCocoplum, bakeCocoplum } from './cocoplum.mjs';
 import { cocoplumWind } from './cocoplum-wind.mjs';
+import { addPrecastPlanter } from './planter.mjs';
 
 const placements = [
     { file: 'traffic-cone-v1-lod0', location: [-1.91, .034, 17.0], angle: .09 },
@@ -146,6 +147,11 @@ const guid = (value) => 'c9000000-0000-4000-8000-' + value.toString(16).padStart
 const surface = new Surface('brickell-street-details', guid(0xc748));
 const leaves = new Surface('brickell-cocoplum-leaves', guid(0xd32c));
 const shoots = new Surface('brickell-cocoplum-shoots', guid(0xd32d));
+const planters = new Surface('brickell-precast-planters', guid(0xd32e));
+const planterMaterial = guid(0x9c68);
+const planterEntity = guid(0x76b8);
+const planterColliders = [];
+
 const leavesMaterial = guid(0x9c66);
 const leavesEntity = guid(0x76b5);
 const shootsEntity = guid(0x76b6);
@@ -185,10 +191,17 @@ for (const { file, location, angle, scale } of placements) {
         const toWorld = (position) => rotate(position).map((n, axis) => n + location[axis]);
         addCocoplum(leaves, shoots, wind, location, toWorld, rotate, (u,v) => atlasUv(leafTile,u,v),
             atlasUv(swatchTiles[swatch], .5, .5));
+        const index = planterColliders.length;
+        addPrecastPlanter(planters, toWorld, index);
+        const [x,y,z] = location;
+        const id = guid(0x76c0 + index);
+        const transform = [0,Math.sin(angle/2),0,Math.cos(angle/2),1,1,1].join(' ');
+        planterColliders.push({id, line:
+            `entity ${id} spatial ${x} ${y+.38} ${z} 1 transform ${transform} rigid_box static .96 .38 .46 0 0 0 0 0 0 .85 0 discrete solid`});
+        continue;
     }
     for (const node of documents.get(file).getRoot().listNodes()) {
         if (!node.getMesh()) continue;
-        if (file === 'concrete-planter-v1' && node.getName() === 'shrubs') continue;
         const matrix = node.getWorldMatrix();
         for (const primitive of node.getMesh().listPrimitives()) {
             const material = primitive.getMaterial();
@@ -226,6 +239,7 @@ for (const { file, location, angle, scale } of placements) {
 surface.write();
 leaves.write();
 shoots.write();
+planters.write();
 wind.write();
 for (const {parts} of parked) {
     for (const {mesh} of parts) {
@@ -243,6 +257,8 @@ const ownedEntities = new Set(parked.flatMap(({parts}, i) => [colliderId(i), ...
 ownedEntities.add(leavesEntity);
 ownedEntities.add(shootsEntity);
 ownedEntities.add(windEntity);
+ownedEntities.add(planterEntity);
+for (const {id} of planterColliders) ownedEntities.add(id);
 const ownedResources = new Set([guid(0x48c61), guid(0x48c62), ...parked.flatMap(
     ({parts}) => parts.map(({mesh}) => mesh.id)
 )]);
@@ -250,6 +266,8 @@ ownedResources.add(leaves.id);
 ownedResources.add(leavesMaterial);
 ownedResources.add(shoots.id);
 ownedResources.add(windRig);
+ownedResources.add(planters.id);
+ownedResources.add(planterMaterial);
 const worldLines = readFileSync(worldPath, 'utf8').trimEnd().split('\n')
     .filter((line) => {
         const [kind, id] = line.split(' ', 3);
@@ -259,6 +277,8 @@ worldLines.splice(1,0,...Array.from(ownedResources, (id) => 'resource ' + id));
 worldLines.push(`entity ${windEntity} spatial 0 0 0 1 animation ${windRig} 0 0 1 1 1`);
 worldLines.push(`entity ${leavesEntity} spatial 0 0 0 1 rig_part ${windEntity} 1 resource render_mesh ${leaves.id} resource render_material ${leavesMaterial}`);
 worldLines.push(`entity ${shootsEntity} spatial 0 0 0 1 rig_part ${windEntity} 2 resource render_mesh ${shoots.id} resource render_material ${guid(0x9c54)}`);
+worldLines.push(`entity ${planterEntity} spatial 0 0 0 1 resource render_mesh ${planters.id} resource render_material ${planterMaterial}`);
+for (const {line} of planterColliders) worldLines.push(line);
 for (const [i, {location: [x, y, z], collider: [w, h, d]}] of parked.entries()) {
     worldLines.push(`entity ${colliderId(i)} spatial ${x} ${y + h/2} ${z} 1 transform 0 0 0 1 ${w} ${h} ${d} rigid_box static .5 .5 .5 0 0 0 0 0 0 .82 .05 discrete solid`);
     const {pivot, parts} = parked[i];

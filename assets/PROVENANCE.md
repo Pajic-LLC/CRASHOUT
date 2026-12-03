@@ -14,6 +14,14 @@ converted to RGB P6 PPM for the VICE texture cooker. The ARM channels carry
 ambient occlusion, roughness, and metallicity. CRASHOUT authors the 1.8 m UV
 repeat, the drain geometry, and the rain response.
 
+The curbside concrete uses 2K CC0 [Concrete Floor 01](https://polyhaven.com/a/concrete_floor_01)
+by Rob Tuytel with 2 m repeats. The diffuse grade reduces warm saturation
+and the roughness grade gives the walk a matte finish. The precast planter
+shells use 2K CC0 [Concrete Wall 009](https://polyhaven.com/a/concrete_wall_009)
+by Charlotte Baglioni with 1.8 m repeats. The three scan maps for each
+material are converted to RGB P6 PPM. The planter rim, footing, soil,
+and mulch are authored by CRASHOUT in `tools/compact-import/planter.mjs`.
+
 The following source models are by [tevy](https://tevy.dev/) under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The original
 GLBs are kept in `sources/vehicles` and `sources/street`.
@@ -24,7 +32,8 @@ GLBs are kept in `sources/vehicles` and `sources/street`.
   material and follow the chassis through a rigid presentation rig.
 - [Storefront Base Module](https://tevy.dev/models/storefront-module), v2 LOD0,
   retained as a source reference. The current block uses the authored corner.
-- [Concrete Planter](https://tevy.dev/models/concrete-planter), v1 LOD0.
+- [Concrete Planter](https://tevy.dev/models/concrete-planter), v1 LOD0,
+  kept as the footprint reference for the authored shells.
 - [City Street Lamp](https://tevy.dev/models/city-street-lamp), v1 LOD0.
 - [Traffic Cone](https://tevy.dev/models/traffic-cone), v1 LOD0.
 - [Traffic Signal Mast Arm](https://tevy.dev/models/traffic-signal-mast), v1 LOD0.

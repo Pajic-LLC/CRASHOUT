@@ -8,11 +8,12 @@ def uid(n):return f'c9000000-0000-4000-8000-{n:012x}'
 exec((R/'tools/generate_art.py').read_text().split('# Curved fronds')[0].replace('R=Path(__file__).resolve().parent.parent',''))
 class Surface(Mesh):
  def tri(self,pts,c=(1,1,1)):
-  uv_scale={"brickell-asphalt":.16,"utility-pavement-patches":.16,"brickell-concrete":.25}.get(self.name,.4)
+  uv_scale={"brickell-asphalt":.16,"utility-pavement-patches":.16,"brickell-concrete":.25,"brickell-curbside":.50}.get(self.name,.4)
   before=len(self.v);super().tri(pts,c)
   for i in range(before,len(self.v)):
    v=self.v[i];axis=max(range(3),key=lambda a:abs(v[6+a]));axes=[a for a in range(3) if a!=axis];self.v[i]=(*v[:9],v[axes[0]]*uv_scale,v[axes[1]]*uv_scale)
 scene={name:Surface('brickell-'+name,50000+i) for i,name in enumerate(['asphalt','concrete','glazing','metal','marking'])}
+scene['curbside']=Surface('brickell-curbside',0xd32f)
 world=A/'worlds/first_block.vworld';backup=R/'sources/first-block-layout.vworld'
 compact_material=40019
 if not backup.exists():backup.write_bytes(world.read_bytes())
@@ -50,7 +51,7 @@ def exposed_facade(side, start, end):
 # Raised slabs, tactile curb edges, and shaded arcade entrances.
 for sign in [-1,1]:
  box((sign*9.3,.09,22),(6.6,.18,70),None,collide=True)
- street_infrastructure.sidewalk(scene['concrete'],sign)
+ street_infrastructure.sidewalk(scene['curbside'],sign)
  for z in range(-6,57,7):
   box((sign*10.4,1.9,z),(.42,3.6,.42),collide=True)
  box((sign*12,3.75,22),(5.5,.4,70),collide=True)
@@ -97,21 +98,31 @@ for sign in [-1,1]:
   x=sign*7.1
   extra.append(f'entity {uid(nextentity)} spatial {x} 3.1 {z} 1 transform 0 0 0 1 .34 6 .34 rigid_box static 0.5 0.5 0.5 0 0 0 0 0 0 .8 0 discrete solid resource render_mesh {uid(1006)}');nextentity+=1
   extra.append(f'entity {uid(nextentity)} spatial {x} 6.1 {z} 1 resource render_mesh {uid(1007)}');nextentity+=1
+def with_curbside(lines):
+ records=[f'resource {uid(0xd32f)}',f'resource {uid(0x9c69)}',
+          f'entity {uid(0x76b9)} spatial 0 0 0 1 resource render_mesh {uid(0xd32f)} resource render_material {uid(0x9c69)}']
+ lines=[line for line in lines if line not in records]
+ return [lines[0],*records[:2],*lines[1:],records[2]]
+
 infrastructure=[Surface('pedestrian-inlay',0xd310),Surface('street-ironwork',0xd311),
                 Surface('crossing-stop-bars',0xd312),Surface('utility-pavement-patches',0xd313)]
 street_infrastructure.details(*infrastructure)
 for mesh in infrastructure:mesh.save()
 if '--street-infrastructure' in sys.argv or '--facade-meshes' in sys.argv:
- names=('concrete',) if '--street-infrastructure' in sys.argv else ('concrete','glazing','metal')
+ names=('concrete','curbside') if '--street-infrastructure' in sys.argv else ('concrete','curbside','glazing','metal')
  for name in names:scene[name].save()
  lines = world.read_text().splitlines()
  if '--facade-meshes' in sys.argv:
   lines = [podium_colliders.get(line.split()[1],line) if line.startswith('entity ') else line for line in lines]
- world.write_text('\n'.join(street_infrastructure.refresh_world(lines))+'\n')
+ world.write_text('\n'.join(street_infrastructure.refresh_world(with_curbside(lines)))+'\n')
  sys.exit(0)
 materials=json.loads((W/'brickell-material-ids.json').read_text())
+materials['curbside']=0x9c69
 for name,m in scene.items():
- m.save();extra.append(f'entity {uid(nextentity)} spatial 0 0 0 1 resource render_mesh {uid(m.id)} resource render_material {uid(materials[name])}');nextentity+=1
+ m.save()
+ entity_id=0x76b9 if name=='curbside' else nextentity
+ extra.append(f'entity {uid(entity_id)} spatial 0 0 0 1 resource render_mesh {uid(m.id)} resource render_material {uid(materials[name])}')
+ if name!='curbside':nextentity+=1
 # Imported actor parts retain independent outfit material slots.
 rigdir=A/'character/protagonist';binding=rigdir/'bindings.vworld'
 if binding.exists():

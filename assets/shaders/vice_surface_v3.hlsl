@@ -746,6 +746,21 @@ float4 crashout_wet_arcade_pavers_fs(VertexOut input) : SV_Target0 {
     return vice_shade_coated_surface(input, base, orm, relief, wetness * .68, .26, false, false);
 }
 
+float4 crashout_wet_precast_planter_fs(VertexOut input) : SV_Target0 {
+    const float height = input.model_position.y;
+    const float rim = smoothstep(.83, .96, height);
+    const float baseDampness = 1.0 - smoothstep(.24, .57, height);
+    // Keep the mulch dark and rough beneath the leaves.
+    const float concrete = smoothstep(.27, .59, input.color.r);
+    const float wetness = saturate(.19 + .56 * rim + .48 * baseDampness) * concrete;
+    float4 base = vice_sample_base_color(input);
+    float4 orm = orm_texture.Sample(material_sampler, input.uv);
+    base.rgb *= lerp(1.0, .63, wetness);
+    orm.g = lerp(orm.g, .65, wetness);
+    return vice_shade_coated_surface(input, base, orm, vice_surface_normal(input),
+        wetness * .56, .34, false, false);
+}
+
 float4 vice_thin_foliage_fs(VertexOut input) : SV_Target0 {
     const float4 orm = orm_texture.Sample(material_sampler, input.uv);
     return vice_shade_coated_surface(input, vice_sample_base_color(input), orm,

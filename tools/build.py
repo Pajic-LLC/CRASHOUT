@@ -17,16 +17,21 @@ def apply_wet_street_materials(inputs):
     for material, fragment in (
         ('asphalt', 'crashout_wet_asphalt_fs'),
         ('concrete', 'crashout_wet_concrete_fs'),
+        ('curb-concrete', 'crashout_wet_concrete_fs'),
         ('marking', 'crashout_wet_marking_fs'),
     ):
         path = f'assets/materials/{material}.vmat'
         directives = {'shader': 'shader "shaders/street-surfaces.hlsl"', 'fragment': f'fragment {fragment}'}
         lines = inputs[path].decode().splitlines()
         inputs[path] = ('\n'.join(directives.get(line.split(' ', 1)[0], line) for line in lines) + '\n').encode()
-    arcade = 'assets/materials/palma-pavers.vmat'
-    inputs[arcade] = inputs[arcade].replace(
-        b'fragment vice_surface_fs\n', b'fragment crashout_wet_arcade_pavers_fs\n', 1
-    )
+    for material, fragment in (
+        ('palma-pavers', 'crashout_wet_arcade_pavers_fs'),
+        ('precast-planter', 'crashout_wet_precast_planter_fs'),
+    ):
+        path = f'assets/materials/{material}.vmat'
+        inputs[path] = inputs[path].replace(
+            b'fragment vice_surface_fs\n', f'fragment {fragment}\n'.encode(), 1
+        )
 
 
 def command(vice, *args):

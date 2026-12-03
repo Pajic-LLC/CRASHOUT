@@ -325,6 +325,13 @@ Rain and after-rain use a paver coating that fades across the canopy
 edge. Matched native daylight and rain views covered the pavement and
 drains. The night view covered the same arcade under its downlights.
 
+The six precast planter shells have rounded corners, recessed feet,
+chipped rims, and modeled mulch. Their colliders sit just inside the
+rendered shells. The curbside concrete uses scanned exposed aggregate
+at a 2 m repeat. The curb mesh is separate from the arcade structure,
+with the previous walk and ramp geometry preserved. Native 1920 × 1080
+captures cover daylight, rain, and night from the sidewalk.
+
 The block still needs stronger material and character fidelity, more
 regionally grounded architecture, and street activity. Impact splashes,
 windshield runoff, live weather transitions, dynamic indirect lighting
