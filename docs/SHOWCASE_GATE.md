@@ -274,6 +274,17 @@ the M2 Pro, active wind raised median frame time from 40.70 ms with the
 rig paused to 45.12 ms at 1280 × 720. The rainy package passed all 19
 gameplay smoke checks. Foliage animation distance and cost remain open.
 
+VICE now shares joint normal transforms across vertices and preserves
+unchanged index and motion-history buffers. In the isolated 72,072-vertex
+planter benchmark, average median CPU skinning time fell from 1.98 to
+1.35 ms with identical vertex positions and normals. At 1280 × 720 on
+the M2 Pro, live-wind daylight run medians were 45.21 and 45.70 ms before,
+and 45.74 and 49.38 ms after. One matched rain run measured 46.36 ms
+before and 44.59 ms after. The native measurements establish no consistent
+frame-time gain. In the paused-pose comparison, only 2 of 921,600 pixels
+changed by one code value per affected channel. All 19 gameplay smoke
+checks passed with the new engine pin.
+
 Tyler's fitted driving pose keeps the thumb pads closer to the steering rim
 and reduces the maximum angle between the forearm and the hand from 26.5°
 to 20.0° across the interpolated steering range. A body-skin shader uses a
