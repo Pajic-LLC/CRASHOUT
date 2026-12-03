@@ -42,7 +42,7 @@ export class Surface {
     }
 
     addFace(face, material) {
-        if (face.length < 3) return;
+        if (face.length < 3) return [];
         const indices = face.map(({ position, normal, uv, vertexColor }) => {
             const local = [position[0], position[1], position[2] - this.localZ];
             const key = [...local, ...(vertexColor ?? material.color), ...normal, ...(uv ?? [material.swatch, .5])]
@@ -54,6 +54,7 @@ export class Surface {
             const triangle = [indices[0], indices[i], indices[i + 1]];
             if (new Set(triangle).size === 3) this.triangles.push(triangle);
         }
+        return indices;
     }
 
     write() {

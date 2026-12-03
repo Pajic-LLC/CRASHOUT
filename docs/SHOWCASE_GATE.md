@@ -241,7 +241,7 @@ The eight sidewalk palms alternate four royal palms with gray trunks and green
 crownshafts and four cabbage palms with folded fan leaves. The crowns differ in
 height, spread and rotation. Native daylight and overcast captures cover their
 silhouettes and leaf shading. Existing trunk colliders were retained and all 19
-gameplay smoke checks passed. Wind motion and foliage LOD validation are open.
+gameplay smoke checks passed. Palm wind motion and foliage LOD validation are open.
 
 Six concrete planters use individually modeled cocoplum leaves and branching
 shoots. Their rounded, leathery blades and occasional bronze tips follow the
@@ -263,6 +263,16 @@ area rose from 24.92 to 48.62 on the 8-bit scale. The sampled planter rim and
 paving measured the same with both materials. Disabling the downlight
 removed the backlit response. The night close-up measured 40.56 and 41.63 ms
 median frame time at 1280 × 720 on the M2 Pro.
+
+The six cocoplum planters share a presentation rig with 18 trunks and 54
+branch joints. Leaves and shoots move from the same joints and the stem
+bases are pinned to the planter soil. The daylight and night presets use
+the 16-second coastal-breeze loop. Rain selects the stronger gust loop.
+Native frame sequences captured each condition, including changing cast
+shadows below the arcade downlight. In the matched daylight profile on
+the M2 Pro, active wind raised median frame time from 40.70 ms with the
+rig paused to 45.12 ms at 1280 × 720. The rainy package passed all 19
+gameplay smoke checks. Foliage animation distance and cost remain open.
 
 Tyler's fitted driving pose keeps the thumb pads closer to the steering rim
 and reduces the maximum angle between the forearm and the hand from 26.5°

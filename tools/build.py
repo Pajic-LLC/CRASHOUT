@@ -49,6 +49,7 @@ def apply_lighting(inputs, lighting):
     daylight_probes = tuple('entity c9000000-0000-4000-8000-' + suffix
                             for suffix in ('0000000075ce ', '0000000075cf '))
     headlight_entity = 'entity c9000000-0000-4000-8000-00000000026c '
+    foliage_wind_entity = 'entity c9000000-0000-4000-8000-0000000076b7 '
     directional = ' light directional .55 .68 1 .065 enabled' if night else ' light directional .89 .94 1 .14 enabled'
     for index, line in enumerate(lines):
         if line.startswith(sun):
@@ -69,6 +70,9 @@ def apply_lighting(inputs, lighting):
         elif night and line.startswith('entity c9000000-0000-4000-8000-00000000756c '):
             # Reserve a light slot for the market. The café retains two warm sources.
             lines[index] = line.removesuffix(' enabled') + ' disabled'
+        elif raining and line.startswith(foliage_wind_entity):
+            prefix, _, clock, rate, playing, loop = line.rsplit(' ', 5)
+            lines[index] = ' '.join((prefix, '1', clock, rate, playing, loop))
     if night:
         for rig in ('night-lights', 'arcade-lights'):
             lines.extend(inputs[f'sources/lighting/{rig}.vworld.inc'].decode().splitlines())

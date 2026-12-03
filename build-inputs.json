@@ -188,6 +188,8 @@
     "assets/meshes/brickell-metal.vmesh",
     "assets/meshes/brickell-street-details.vmesh",
     "assets/meshes/brickell-cocoplum-leaves.vmesh",
+    "assets/meshes/brickell-cocoplum-shoots.vmesh",
+    "assets/presentation/cocoplum-wind.vrig",
     "assets/meshes/parked-sedan-body.vmesh",
     "assets/meshes/parked-sedan-glass.vmesh",
     "assets/meshes/parked-sedan-paint.vmesh",

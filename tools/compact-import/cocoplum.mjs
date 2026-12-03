@@ -7,7 +7,7 @@ const bladeOutline = [[0,0], [.22,.64], [.49,.95], [.76,.91], [.94,.52], [1,0],
 
 // Alternate, upward-facing leaves and bronze growing tips follow the inland
 // cocoplum used for South Florida hedges (UF/IFAS EP553).
-export function addCocoplum(leaves, stems, location, toWorld, rotate, leafUv, stemUv) {
+export function addCocoplum(leaves, stems, wind, location, toWorld, rotate, leafUv, stemUv) {
     let state = (Math.round(location[0] * 1000) ^ Math.imul(Math.round(location[2] * 1000), 65537)) >>> 0;
     const random = () => {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
@@ -18,7 +18,7 @@ export function addCocoplum(leaves, stems, location, toWorld, rotate, leafUv, st
         position: toWorld(position), normal: rotate(normal), uv, vertexColor,
     });
 
-    function shoot(origin, end, thickness) {
+    function shoot(origin, end, thickness, startJoint, endJoint) {
         const axis = normalise(end.map((value, i) => value - origin[i]));
         const across = normalise([-axis[2], 0, axis[0]]);
         const along = [axis[1] * across[2], axis[2] * across[0] - axis[0] * across[2], -axis[1] * across[0]];
@@ -30,11 +30,12 @@ export function addCocoplum(leaves, stems, location, toWorld, rotate, leafUv, st
         }));
         for (let i = 0; i < 5; i++) {
             const j = (i + 1) % 5;
-            stems.addFace([rings[0][i], rings[0][j], rings[1][j], rings[1][i]], stem);
+            wind.face(stems, [rings[0][i], rings[0][j], rings[1][j], rings[1][i]], stem,
+                [startJoint,startJoint,endJoint,endJoint]);
         }
     }
 
-    function leaf(origin, angle, length, inclination, bronze) {
+    function leaf(origin, angle, length, inclination, bronze, joint) {
         const x = Math.cos(angle), z = Math.sin(angle);
         const width = length * (.37 + random() * .13);
         const asymmetry = (random() - .5) * .16;
@@ -52,8 +53,8 @@ export function addCocoplum(leaves, stems, location, toWorld, rotate, leafUv, st
         const back = points.map(p => vertex(p.position, p.normal.map(n => -n), p.uv, underside));
         for (let i = 1; i <= bladeOutline.length; i++) {
             const next = i === bladeOutline.length ? 1 : i + 1;
-            leaves.addFace([front[0], front[i], front[next]], stem);
-            leaves.addFace([back[0], back[next], back[i]], stem);
+            wind.face(leaves, [front[0], front[i], front[next]], stem, [joint,joint,joint]);
+            wind.face(leaves, [back[0], back[next], back[i]], stem, [joint,joint,joint]);
         }
     }
 
@@ -61,21 +62,23 @@ export function addCocoplum(leaves, stems, location, toWorld, rotate, leafUv, st
         const crown = center + (random() - .5) * .07;
         const root = [crown, .747, (random() - .5) * .09];
         const phase = random() * tau;
+        const trunk = wind.attach(toWorld(root), 0, phase);
         const forks = Array.from({length: 3}, (_, i) => {
             const theta = phase + i * tau / 3;
             const joint = [root[0] + .10 * Math.cos(theta), root[1] + .08 + random() * .08,
                 root[2] + .082 * Math.sin(theta)];
-            shoot(root, joint, .009);
-            return joint;
+            const fork = wind.attach(toWorld(joint), trunk, theta);
+            shoot(root, joint, .009, 0, fork);
+            return { position: joint, fork };
         });
         for (let branch = 0; branch < 13; branch++) {
-            const joint = forks[branch % forks.length];
+            const { position: joint, fork } = forks[branch % forks.length];
             const azimuth = phase + branch * goldenAngle + (random() - .5) * .62;
             const radius = .15 + random() * .20;
             const end = [crown + radius * Math.cos(azimuth),
                 root[1] + .19 + .26 * random() + .055 * (1 - Math.abs(center)),
                 root[2] + .88 * radius * Math.sin(azimuth)];
-            shoot(joint, end, .003 + .003 * random());
+            shoot(joint, end, .003 + .003 * random(), fork, fork);
             for (let pair = 0; pair < 7; pair++) {
                 const t = .22 + pair * .11 + .05 * (random() - .5);
                 for (let side = 0; side < 2; side++) {
@@ -83,7 +86,7 @@ export function addCocoplum(leaves, stems, location, toWorld, rotate, leafUv, st
                     const direction = azimuth + (side ? 1 : -1) * (.34 + random() * 1.35);
                     const bronze = pair >= 5 && random() < .19;
                     const length = .052 + .036 * random() - (bronze ? .009 : 0);
-                    leaf(position, direction, length, -.25 + .92 * random(), bronze);
+                    leaf(position, direction, length, -.25 + .92 * random(), bronze, fork);
                 }
             }
         }
