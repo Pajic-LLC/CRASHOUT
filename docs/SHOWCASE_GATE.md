@@ -285,6 +285,18 @@ frame-time gain. In the paused-pose comparison, only 2 of 921,600 pixels
 changed by one code value per affected channel. All 19 gameplay smoke
 checks passed with the new engine pin.
 
+VICE now culls the opaque casters independently for each point-light or
+spotlight shadow face. At 1280 × 720 on the M2 Pro, two alternating live-wind
+daylight comparisons measured median frames of 48.20 and 48.41 ms before
+the change, and 42.26 and 42.65 ms after it. One live-wind rain comparison
+measured 47.39 ms before and 42.69 ms after. In the paused daylight trace,
+the median sum of Metal timestamp spans across the 12 local shadow faces
+fell from 7.61 to 2.62 ms. The selected planter and storefront areas in
+matched daylight and night captures varied by at most one 8-bit value per
+channel. The animated character was sampled at different idle phases in
+these captures. The nighttime capture retained Tyler's cast shadow under
+the downlight. This measurement covers the arcade view.
+
 Tyler's fitted driving pose keeps the thumb pads closer to the steering rim
 and reduces the maximum angle between the forearm and the hand from 26.5°
 to 20.0° across the interpolated steering range. A body-skin shader uses a
