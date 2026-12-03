@@ -296,20 +296,51 @@ function shopBlock(side) {
     box(corner, [0, 6.79, .19], [11.5, .13, .34], 'cream');
 }
 
+const arcadeFloor = .184;
+const drainNear = 9.55, drainFar = 9.81, drainLength = .60;
+const westDrains = [9.7, 17.45, 23.05];
+const street = (p) => p;
+
+function arcadePaving(side, near, far, start, end) {
+    const a = side > 0 ? near : -far, b = side > 0 ? far : -near;
+    sidewalk.addFace([[a,start],[a,end],[b,end],[b,start]].map(([x,z]) => ({
+        position:[x,arcadeFloor,z], normal:[0,1,0], uv:[x/1.8,-z/1.8],
+    })),white);
+}
+
+function arcadeDrain(z) {
+    const x = -(drainNear + drainFar) / 2;
+    const width = drainFar - drainNear;
+    const rim = .022;
+    box(street, [x, arcadeFloor-.003, z], [width, .004, drainLength], 'iron');
+    for (const side of [-1, 1]) {
+        box(street, [x+side*(width-rim)/2, arcadeFloor, z], [rim, .006, drainLength], 'bronze');
+        box(street, [x, arcadeFloor, z+side*(drainLength-rim)/2], [width-2*rim, .006, rim], 'bronze');
+    }
+    for (let i = 1; i < 15; i++) {
+        const slot = z + (i/15-.5)*(drainLength-2*rim);
+        box(street, [x, arcadeFloor, slot], [width-2*rim, .006, .016], 'frame');
+    }
+}
+
 for (const side of [-1, 1]) {
     shopBlock(side);
-    // The curbside walk and its lowered crossing come from author_brickell.py.
-    // Reserve the storefront paving for the inner arcade.
-    for (const [near, far, start, end] of [[9.4,11.976,-12.985,56.985],
-        [11.976,12.588,-12.985,-10], [11.976,12.588,2,56.985]]) {
-        const a = side > 0 ? near : -far, b = side > 0 ? far : -near;
-        sidewalk.addFace([[a,start],[a,end],[b,end],[b,start]].map(([x,z]) => ({
-            position:[x,.184,z], normal:[0,1,0], uv:[x/1.8,-z/1.8],
-        })),white);
+    // Keep the existing walk envelope and world-aligned UVs. Cut the west
+    // rain line at its three flush drains.
+    let start = -12.985;
+    for (const z of side === -1 ? westDrains : []) {
+        const rimStart = z-drainLength/2, rimEnd = z+drainLength/2;
+        arcadePaving(side,9.4,11.976,start,rimStart);
+        arcadePaving(side,9.4,drainNear,rimStart,rimEnd);
+        arcadePaving(side,drainFar,11.976,rimStart,rimEnd);
+        arcadeDrain(z);
+        start = rimEnd;
     }
+    arcadePaving(side,9.4,11.976,start,56.985);
+    arcadePaving(side,11.976,12.588,-12.985,-10);
+    arcadePaving(side,11.976,12.588,2,56.985);
     const bays = side === -1 ? [24.5, 35.5, 46.5] : [19.5, 30.5, 41.5, 52.5];
     bays.forEach((z, index) => frontage(side, z, 10.75, index % 2 ? 'sand' : 'cream'));
-    const street = (p) => p;
     for (const z of [-6, 1, 8, 15, 22, 29, 36, 43, 50, 57]) {
         box(street, [side * 10.4, .37, z], [.56, .38, .56], 'sand');
         box(street, [side * 10.4, 1.95, z], [.456, 3, .456], 'cream');

@@ -23,6 +23,11 @@ def apply_wet_street_materials(inputs):
         directives = {'shader': 'shader "shaders/street-surfaces.hlsl"', 'fragment': f'fragment {fragment}'}
         lines = inputs[path].decode().splitlines()
         inputs[path] = ('\n'.join(directives.get(line.split(' ', 1)[0], line) for line in lines) + '\n').encode()
+    arcade = 'assets/materials/palma-pavers.vmat'
+    inputs[arcade] = inputs[arcade].replace(
+        b'fragment vice_surface_fs\n', b'fragment crashout_wet_arcade_pavers_fs\n', 1
+    )
+
 
 def command(vice, *args):
     result = subprocess.run([str(vice), *map(str, args)], capture_output=True, text=True, timeout=300)

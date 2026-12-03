@@ -318,6 +318,13 @@ captures at both steering locks show the change while preserving the
 steering-wheel shadows. The street capture also retains tire contact
 shadows. Moving-shadow stability remains open.
 
+The arcade floor uses 2K scanned concrete maps with 1.8 m UV repeats
+and anisotropic filtering. The west paving mesh is cut around three
+modeled drain grates. Existing walk collision spans the drain locations.
+Rain and after-rain use a paver coating that fades across the canopy
+edge. Matched native daylight and rain views covered the pavement and
+drains. The night view covered the same arcade under its downlights.
+
 The block still needs stronger material and character fidelity, more
 regionally grounded architecture, and street activity. Impact splashes,
 windshield runoff, live weather transitions, dynamic indirect lighting

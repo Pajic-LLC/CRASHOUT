@@ -732,6 +732,20 @@ float4 vice_surface_fs(VertexOut input) : SV_Target0 {
         orm_texture.Sample(material_sampler, input.uv), vice_surface_normal(input));
 }
 
+float4 crashout_wet_arcade_pavers_fs(VertexOut input) : SV_Target0 {
+    const float2 paving = input.model_position.xz;
+    // Wind pushes shallow water past the roof edge. The inner walk stays dry.
+    const float boundary = 10.32 + .13 * cos(paving.y * .91) * cos(paving.y * .33 + .8);
+    const float wetness = 1.0 - smoothstep(boundary - .58, boundary + .14, abs(paving.x));
+    float4 base = vice_sample_base_color(input);
+    float4 orm = orm_texture.Sample(material_sampler, input.uv);
+    base.rgb *= lerp(1.0, .64, wetness);
+    orm.g = lerp(orm.g, .68, wetness);
+    const float3 mineral = vice_surface_normal(input);
+    const float3 relief = normalize(lerp(mineral, normalize(input.world_normal), wetness * .26));
+    return vice_shade_coated_surface(input, base, orm, relief, wetness * .68, .26, false, false);
+}
+
 float4 vice_thin_foliage_fs(VertexOut input) : SV_Target0 {
     const float4 orm = orm_texture.Sample(material_sampler, input.uv);
     return vice_shade_coated_surface(input, vice_sample_base_color(input), orm,

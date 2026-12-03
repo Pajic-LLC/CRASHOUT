@@ -1,4 +1,4 @@
-All content is proprietary to Pajic LLC. First Block meshes and layout are procedural CRASHOUT prototypes. character/character.vrig and character/node_11.vmesh derive from Pajic-LLC/VICE examples/skinning-playground at eea1edb6a580815af6646713780c1e35f27483ee; IDs are reassigned. These are temporary studio-owned placeholders, not final character art. No third-party branded vehicles or licensed assets are included.
+Original CRASHOUT content is proprietary to Pajic LLC. First Block meshes and layout are procedural CRASHOUT prototypes. character/character.vrig and character/node_11.vmesh derive from Pajic-LLC/VICE examples/skinning-playground at eea1edb6a580815af6646713780c1e35f27483ee; IDs are reassigned. These are temporary studio-owned placeholders, not final character art. The third-party source assets below are under CC0.
 
 The fronds, trunk rings and roof tiles are original procedural meshes
 reproducible with `python3 tools/generate_art.py`. Architectural layout and
@@ -7,6 +7,12 @@ sun orientation are authored in first_block.vworld.
 The sunset preset uses the 2K CC0 [Qwantani Sunrise (Pure Sky)](https://polyhaven.com/a/qwantani_sunrise_puresky)
 HDR panorama by Greg Zaal and Jarod Guest. The preset places its low sun along
 the street and cooks a separate sky-lighting map with the solar disc removed.
+
+The arcade paving uses the 2K CC0 [Concrete Tiles 02](https://polyhaven.com/a/concrete_tiles_02)
+material by Charlotte Baglioni. The Diffuse, Normal (GL), and ARM PNGs are
+converted to RGB P6 PPM for the VICE texture cooker. The ARM channels carry
+ambient occlusion, roughness, and metallicity. CRASHOUT authors the 1.8 m UV
+repeat, the drain geometry, and the rain response.
 
 The following source models are by [tevy](https://tevy.dev/) under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The original
