@@ -173,7 +173,7 @@ bezels and opal lenses modeled into the corner mesh. Their spotlights run in
 both night presets. In the matched planter view, mean display luma on a sample
 of recessed paving rose from 19 to 80 on an 8-bit scale. The sampled outer
 walk rose from 73 to 75. The lower storefront trim and cast shadows on the
-planter are visible, though most leaves remain silhouetted. The matched
+planter are visible. The matched
 carriageway median was 40.09 ms before and 39.94 ms after at 1280 × 720
 on the M2 Pro. In native play, Tyler walked along the arcade to the Luna
 Floral entrance, and the night package passed all 19 gameplay smoke checks. In the matched
@@ -252,6 +252,17 @@ and roughness tiles sit in the street atlas. The shared street mesh grew from
 retain their existing geometry. Matched close-ups on the M2 Pro at 1280 × 720
 measured 38.38 and 39.58 ms median frame time in daylight, and 39.21 and
 39.20 ms at night. The night package passed all 19 gameplay smoke checks.
+
+The cocoplum blades now share a dedicated thin-foliage material while the
+shoots remain on the ordinary street material. The atlas stores optical
+thickness in the foliage tile's blue channel, including denser veins. Light
+from behind the leaf is attenuated by the pigment and thickness. The
+receiving surface still uses the scene's direct-light shadow visibility.
+In matched native night captures, mean display luma in the sampled leaf
+area rose from 24.92 to 48.62 on the 8-bit scale. The sampled planter rim and
+paving measured the same with both materials. Disabling the downlight
+removed the backlit response. The night close-up measured 40.56 and 41.63 ms
+median frame time at 1280 × 720 on the M2 Pro.
 
 Tyler's fitted driving pose keeps the thumb pads closer to the steering rim
 and reduces the maximum angle between the forearm and the hand from 26.5°

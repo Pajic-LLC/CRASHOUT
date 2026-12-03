@@ -143,6 +143,9 @@ for (const document of documents.values()) {
 
 const guid = (value) => 'c9000000-0000-4000-8000-' + value.toString(16).padStart(12, '0');
 const surface = new Surface('brickell-street-details', guid(0xc748));
+const leaves = new Surface('brickell-cocoplum-leaves', guid(0xd32c));
+const leavesMaterial = guid(0x9c66);
+const leavesEntity = guid(0x76b5);
 const leafTile = smallTiles[small];
 if (!leafTile || !swatchTiles[swatch]) throw new Error('Street atlas has no room for cocoplum');
 bakeCocoplum(atlases, width, leafTile, swatchTiles[swatch], inset);
@@ -174,7 +177,7 @@ for (const { file, location, angle, scale } of placements) {
     const rotate = ([x, y, z]) => [cosine * x + sine * z, y, -sine * x + cosine * z];
     if (file === 'concrete-planter-v1') {
         const toWorld = (position) => rotate(position).map((n, axis) => n + location[axis]);
-        addCocoplum(surface, location, toWorld, rotate, (u,v) => atlasUv(leafTile,u,v),
+        addCocoplum(leaves, surface, location, toWorld, rotate, (u,v) => atlasUv(leafTile,u,v),
             atlasUv(swatchTiles[swatch], .5, .5));
     }
     for (const node of documents.get(file).getRoot().listNodes()) {
@@ -215,6 +218,7 @@ for (const { file, location, angle, scale } of placements) {
     }
 }
 surface.write();
+leaves.write();
 for (const {parts} of parked) {
     for (const {mesh} of parts) {
         if (!mesh.triangles.length) throw new Error(`No triangles imported for ${mesh.name}`);
@@ -228,15 +232,19 @@ for (const [channel, pixels] of Object.entries(atlases))
 const worldPath = new URL('assets/worlds/first_block.vworld', root);
 const colliderId = (i) => guid(30104 + i);
 const ownedEntities = new Set(parked.flatMap(({parts}, i) => [colliderId(i), ...parts.map(({entity}) => entity)]));
+ownedEntities.add(leavesEntity);
 const ownedResources = new Set([guid(0x48c61), guid(0x48c62), ...parked.flatMap(
     ({parts}) => parts.map(({mesh}) => mesh.id)
 )]);
+ownedResources.add(leaves.id);
+ownedResources.add(leavesMaterial);
 const worldLines = readFileSync(worldPath, 'utf8').trimEnd().split('\n')
     .filter((line) => {
         const [kind, id] = line.split(' ', 3);
         return !(kind === 'entity' && ownedEntities.has(id)) && !(kind === 'resource' && ownedResources.has(id));
     });
 worldLines.splice(1,0,...Array.from(ownedResources, (id) => 'resource ' + id));
+worldLines.push(`entity ${leavesEntity} spatial 0 0 0 1 resource render_mesh ${leaves.id} resource render_material ${leavesMaterial}`);
 for (const [i, {location: [x, y, z], collider: [w, h, d]}] of parked.entries()) {
     worldLines.push(`entity ${colliderId(i)} spatial ${x} ${y + h/2} ${z} 1 transform 0 0 0 1 ${w} ${h} ${d} rigid_box static .5 .5 .5 0 0 0 0 0 0 .82 .05 discrete solid`);
     const {pivot, parts} = parked[i];

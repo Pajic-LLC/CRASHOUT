@@ -565,7 +565,8 @@ float3 evaluate_light(
     float roughness_value,
     float coat_weight,
     float coat_roughness,
-    bool skin
+    bool skin,
+    float3 leaf_transmission
 ) {
     float3 to_light;
     float attenuation = 1.0;
@@ -587,7 +588,11 @@ float3 evaluate_light(
 
     const float incidence = dot(normal, to_light);
     const float normal_light = saturate(incidence);
-    if (incidence <= (skin ? -.24 : 0.0) || attenuation <= 0.0) return float3(0.0, 0.0, 0.0);
+    if (attenuation <= 0.0) return float3(0.0, 0.0, 0.0);
+    const float3 radiance = light.color_intensity.rgb * light.color_intensity.w * attenuation;
+    if (incidence <= (skin ? -.24 : 0.0)) {
+        return leaf_transmission * radiance * (saturate(-incidence) / 3.14159265);
+    }
 
     const float3 half_vector = normalize(view_direction + to_light);
     const float normal_view = saturate(dot(normal, view_direction));
@@ -605,7 +610,6 @@ float3 evaluate_light(
         max(4.0 * normal_view * normal_light, 0.0001);
     const float3 kd = (1.0 - fresnel) * (1.0 - saturate(metallic_value));
     const float3 diffuse = kd * albedo / 3.14159265;
-    const float3 radiance = light.color_intensity.rgb * light.color_intensity.w * attenuation;
     if (skin) {
         // Broader red response at the terminator approximates shallow scattering.
         // Keep the direct specular lobe on the true lit hemisphere.
@@ -643,12 +647,18 @@ float4 vice_sample_base_color(VertexOut input) {
 }
 
 float4 vice_shade_coated_surface(VertexOut input, float4 base_sample, float4 orm, float3 normal,
-                                 float coat_weight, float coat_roughness, bool skin) {
+                                 float coat_weight, float coat_roughness, bool skin, bool thin_foliage) {
     const float3 emissive_sample = emissive_texture.Sample(material_sampler, input.uv).rgb;
     const float3 view_direction = normalize(camera_position.xyz - input.world_position);
     const float normal_view = saturate(dot(normal, view_direction));
     const float roughness_value = saturate(roughness * orm.g);
-    const float metallic_value = saturate(metallic * orm.b);
+    const float metallic_value = thin_foliage ? 0.0 : saturate(metallic * orm.b);
+    // Thin foliage stores optical thickness in blue. The pigment
+    // attenuates transmitted light as it crosses the leaf.
+    const float optical_depth = lerp(.40, 2.15, saturate(orm.b));
+    const float3 leaf_transmission = thin_foliage
+        ? .55 * sqrt(saturate(base_sample.rgb)) * exp(-optical_depth * float3(1.35, .67, 2.10))
+        : float3(0.0, 0.0, 0.0);
     const float occlusion = saturate(orm.r);
     const float dielectric_f0 = skin ? .028 : .04;
     const float3 f0 = lerp(dielectric_f0.xxx, base_sample.rgb, metallic_value);
@@ -691,7 +701,7 @@ float4 vice_shade_coated_surface(VertexOut input, float4 base_sample, float4 orm
             visibility = point_shadow_visibility(1, input.model_position);
         }
         direct += visibility * evaluate_light(lights[i],input.world_position,normal,view_direction,
-                                               base_sample.rgb,metallic_value,roughness_value,coat_weight,coat_roughness,skin);
+                                               base_sample.rgb,metallic_value,roughness_value,coat_weight,coat_roughness,skin,leaf_transmission);
     }
     environment *= vice_ray_ambient_occlusion_visibility(input.position.xy);
     float3 surface = environment + direct + emissive;
@@ -714,7 +724,7 @@ float4 vice_shade_coated_surface(VertexOut input, float4 base_sample, float4 orm
 }
 
 float4 vice_shade_surface(VertexOut input, float4 base_sample, float4 orm, float3 normal) {
-    return vice_shade_coated_surface(input, base_sample, orm, normal, 0.0, .12, false);
+    return vice_shade_coated_surface(input, base_sample, orm, normal, 0.0, .12, false, false);
 }
 
 float4 vice_surface_fs(VertexOut input) : SV_Target0 {
@@ -722,10 +732,16 @@ float4 vice_surface_fs(VertexOut input) : SV_Target0 {
         orm_texture.Sample(material_sampler, input.uv), vice_surface_normal(input));
 }
 
+float4 vice_thin_foliage_fs(VertexOut input) : SV_Target0 {
+    const float4 orm = orm_texture.Sample(material_sampler, input.uv);
+    return vice_shade_coated_surface(input, vice_sample_base_color(input), orm,
+        vice_surface_normal(input), 0.0, .12, false, true);
+}
+
 float4 crashout_parked_paint_fs(VertexOut input) : SV_Target0 {
     const float4 orm = orm_texture.Sample(material_sampler, input.uv);
     return vice_shade_coated_surface(input, vice_sample_base_color(input), orm,
-                                     vice_surface_normal(input), .86, .13, false);
+                                     vice_surface_normal(input), .86, .13, false, false);
 }
 
 float4 crashout_body_skin_fs(VertexOut input) : SV_Target0 {
@@ -737,5 +753,5 @@ float4 crashout_body_skin_fs(VertexOut input) : SV_Target0 {
     const float3 view = normalize(camera_position.xyz - input.world_position);
     const float weight = lerp(.64, 1.0, smoothstep(.06, .38, dot(view, geometry)));
     return vice_shade_coated_surface(input, base, orm, normalize(lerp(geometry, detail, weight)),
-                                     0.0, .12, true);
+                                     0.0, .12, true, false);
 }

@@ -7,7 +7,7 @@ const bladeOutline = [[0,0], [.22,.64], [.49,.95], [.76,.91], [.94,.52], [1,0],
 
 // Alternate, upward-facing leaves and bronze growing tips follow the inland
 // cocoplum used for South Florida hedges (UF/IFAS EP553).
-export function addCocoplum(surface, location, toWorld, rotate, leafUv, stemUv) {
+export function addCocoplum(leaves, stems, location, toWorld, rotate, leafUv, stemUv) {
     let state = (Math.round(location[0] * 1000) ^ Math.imul(Math.round(location[2] * 1000), 65537)) >>> 0;
     const random = () => {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
@@ -30,7 +30,7 @@ export function addCocoplum(surface, location, toWorld, rotate, leafUv, stemUv) 
         }));
         for (let i = 0; i < 5; i++) {
             const j = (i + 1) % 5;
-            surface.addFace([rings[0][i], rings[0][j], rings[1][j], rings[1][i]], stem);
+            stems.addFace([rings[0][i], rings[0][j], rings[1][j], rings[1][i]], stem);
         }
     }
 
@@ -52,8 +52,8 @@ export function addCocoplum(surface, location, toWorld, rotate, leafUv, stemUv) 
         const back = points.map(p => vertex(p.position, p.normal.map(n => -n), p.uv, underside));
         for (let i = 1; i <= bladeOutline.length; i++) {
             const next = i === bladeOutline.length ? 1 : i + 1;
-            surface.addFace([front[0], front[i], front[next]], stem);
-            surface.addFace([back[0], back[next], back[i]], stem);
+            leaves.addFace([front[0], front[i], front[next]], stem);
+            leaves.addFace([back[0], back[next], back[i]], stem);
         }
     }
 
@@ -112,7 +112,10 @@ export function bakeCocoplum(atlases, width, leaf, twig, inset) {
             const index = ((leaf.y + y) * width + leaf.x + x) * 3;
             atlases.color.set([base, base, base - 8], index);
             atlases.normal.set(normal, index);
-            atlases.orm.set([255, Math.round(154 + mottling + 13 * vein), 0], index);
+            // The foliage shader reads blue as optical thickness. The blade
+            // thins toward its margin, with denser material along the veins.
+            const thickness = clamp(.48 - .52 * Math.abs(v - .5) - .22 * u + .40 * vein);
+            atlases.orm.set([255, Math.round(154 + mottling + 13 * vein), Math.round(255 * thickness)], index);
         }
     }
     for (let y = 0; y < twig.size; y++) {
