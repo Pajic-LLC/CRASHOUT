@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { mapVertex, readModel, root, Surface } from './asset.mjs';
 import { image } from './material-images.mjs';
+import { addCocoplum, bakeCocoplum } from './cocoplum.mjs';
 
 const placements = [
     { file: 'traffic-cone-v1-lod0', location: [-1.91, .034, 17.0], angle: .09 },
@@ -142,6 +143,13 @@ for (const document of documents.values()) {
 
 const guid = (value) => 'c9000000-0000-4000-8000-' + value.toString(16).padStart(12, '0');
 const surface = new Surface('brickell-street-details', guid(0xc748));
+const leafTile = smallTiles[small];
+if (!leafTile || !swatchTiles[swatch]) throw new Error('Street atlas has no room for cocoplum');
+bakeCocoplum(atlases, width, leafTile, swatchTiles[swatch], inset);
+const atlasUv = (tile, u, v) => [
+    (tile.x + inset + u * (tile.size - 2 * inset)) / width,
+    (tile.y + inset + v * (tile.size - 2 * inset)) / height,
+];
 const parked = placements.filter(({collider}) => collider).map((placement, index) => {
     const vehicle = index === 0 ? 'sedan' : 'suv';
     const [x, y, z] = placement.location;
@@ -164,8 +172,14 @@ for (const { file, location, angle, scale } of placements) {
     const vehicle = parkedByFile.get(file);
     const sine = Math.sin(angle), cosine = Math.cos(angle);
     const rotate = ([x, y, z]) => [cosine * x + sine * z, y, -sine * x + cosine * z];
+    if (file === 'concrete-planter-v1') {
+        const toWorld = (position) => rotate(position).map((n, axis) => n + location[axis]);
+        addCocoplum(surface, location, toWorld, rotate, (u,v) => atlasUv(leafTile,u,v),
+            atlasUv(swatchTiles[swatch], .5, .5));
+    }
     for (const node of documents.get(file).getRoot().listNodes()) {
         if (!node.getMesh()) continue;
+        if (file === 'concrete-planter-v1' && node.getName() === 'shrubs') continue;
         const matrix = node.getWorldMatrix();
         for (const primitive of node.getMesh().listPrimitives()) {
             const material = primitive.getMaterial();
@@ -192,8 +206,7 @@ for (const { file, location, angle, scale } of placements) {
                         .map((value, channel) => value * color[channel]) ?? color,
                     position: rotate(local.position).map((n, axis) => n + location[axis] - (vehicle?.pivot[axis] ?? 0)),
                     normal: rotate(local.normal),
-                    uv: [(tile.x + inset + u * (tile.size - 2 * inset)) / width,
-                         (tile.y + inset + v * (tile.size - 2 * inset)) / height],
+                    uv: atlasUv(tile, u, v),
                 };
             });
             for (let i = 0; i < indices.length; i += 3)

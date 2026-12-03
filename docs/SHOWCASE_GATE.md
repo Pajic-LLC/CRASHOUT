@@ -226,6 +226,16 @@ height, spread and rotation. Native daylight and overcast captures cover their
 silhouettes and leaf shading. Existing trunk colliders were retained and all 19
 gameplay smoke checks passed. Wind motion and foliage LOD validation are open.
 
+Six concrete planters use individually modeled cocoplum leaves and branching
+shoots. Their rounded, leathery blades and occasional bronze tips follow the
+local inland cultivar described by [UF/IFAS](https://ask.ifas.ufl.edu/publication/EP553).
+Cambered blades have separate back faces, and dedicated color, vein-normal,
+and roughness tiles sit in the street atlas. The shared street mesh grew from
+313,944 to 340,944 triangles. Parked vehicle meshes and the planter footprints
+retain their existing geometry. Matched close-ups on the M2 Pro at 1280 × 720
+measured 38.38 and 39.58 ms median frame time in daylight, and 39.21 and
+39.20 ms at night. The night package passed all 19 gameplay smoke checks.
+
 Tyler's fitted driving pose keeps the thumb pads closer to the steering rim
 and reduces the maximum angle between the forearm and the hand from 26.5°
 to 20.0° across the interpolated steering range. A body-skin shader uses a
