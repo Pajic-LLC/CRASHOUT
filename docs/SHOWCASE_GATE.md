@@ -176,7 +176,9 @@ walk rose from 73 to 75. The lower storefront trim and cast shadows on the
 planter are visible, though most leaves remain silhouetted. The matched
 carriageway median was 40.09 ms before and 39.94 ms after at 1280 × 720
 on the M2 Pro. In native play, Tyler walked along the arcade to the Luna
-Floral entrance.
+Floral entrance, and the night package passed all 19 gameplay smoke checks. In the matched
+interior view, both pendants still light the shelves and counter. Some display
+detail is darker when viewed from the sidewalk.
 
 With a VICE build that supports spotlights, `--lighting night-beam` uses an
 aimed cone on the moving lamp assembly. The preset uses the same night sky,
