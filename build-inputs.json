@@ -69,6 +69,7 @@
     "sources/lighting/sunset-sun.vworld.inc",
     "sources/lighting/night.venv",
     "sources/lighting/night-lights.vworld.inc",
+    "sources/lighting/arcade-lights.vworld.inc",
     "sources/lighting/after-rain-probe.vworld.inc",
     "sources/lighting/after-rain-road.venv",
     "sources/lighting/rain.vworld.inc",

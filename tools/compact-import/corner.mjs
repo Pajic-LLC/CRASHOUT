@@ -46,6 +46,30 @@ function box(frame, [x, y, z], [w, h, d], finish) {
     ]) panel(frame, face, finish);
 }
 
+function arcadeDownlight(x, z) {
+    const frame = ([u,y,d]) => [x+u,y,z+d];
+    const segments = 32;
+    const profile = [
+        [3.554,.162], [3.526,.162,'iron'], [3.508,.143,'iron'],
+        [3.482,.143,'iron'], [3.469,.130,'bronze'], [3.469,.104,'bronze'],
+        [3.479,.093,'iron'], [3.473,.067,'opal'],
+    ];
+    const rings = profile.map(([y,radius]) => Array.from({length: segments}, (_, i) => {
+        const angle = i * 2 * Math.PI / segments;
+        return [radius*Math.cos(angle),y,radius*Math.sin(angle)];
+    }));
+    for (let i = 0; i < segments; i++) {
+        const next = (i+1) % segments;
+        for (let edge = 1; edge < rings.length; edge++) {
+            const above = rings[edge-1], below = rings[edge];
+            panel(frame,[above[i],above[next],below[next],below[i]],profile[edge][2]);
+        }
+        panel(frame,[rings.at(-1)[i],rings.at(-1)[next],[0,3.468,0]],'opal');
+    }
+    for (const u of [-.116,.116])
+        box(frame,[u,3.466,0],[.012,.005,.012],'frame');
+}
+
 // A glazed face with a shallow bevel. The dark bed shows through the joints.
 function tile(frame, x, y, width, height, finish) {
     const bevel = .007;
@@ -301,6 +325,17 @@ for (const side of [-1, 1]) {
         for (let z = -30; z <= -21; z += 2.1)
             box(street, [side * x, .07, z], [2.075, .14, 2.075], 'paver');
 }
+
+// The concrete soffit starts at 3.55 m. Place the spots below the recessed lens.
+const arcadeFixtures = [
+    [-10.93,3.85,6.2], [-10.91,11.85,5.7],
+    [-10.88,19.95,6.7], [-10.94,26.9,5.6],
+];
+const arcadeLights = arcadeFixtures.map(([x,z,intensity], index) => {
+    arcadeDownlight(x,z);
+    return `entity ${id(0x7655 + index)} spatial ${x} 3.416 ${z} 1 light spot 1 .88 .73 ${intensity} 6.5 65 .24 -1 0 0 enabled`;
+});
+writeFileSync(new URL('sources/lighting/arcade-lights.vworld.inc', root), arcadeLights.join('\n') + '\n');
 
 // The buildings across the intersection give the corner a visible street wall.
 const crossStreet = ([u,y,d]) => [30 + u, y, -25 + d];

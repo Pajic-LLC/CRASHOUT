@@ -166,8 +166,17 @@ toward the carriageway. In the matched south street view, mean display luma
 rose 10% in the sampled asphalt and fell 33% on the upper stone band. Median
 frame times before and after were 44.46 and 45.16 ms at street level and
 43.69 and 43.96 ms from the sidewalk. Both runs used native Metal at 1280 × 720
-on the M2 Pro with ray-traced directional shadows. The arcade still needs local
-storefront fixtures and indirect light to recover detail beneath the canopy.
+on the M2 Pro with ray-traced directional shadows.
+
+Four recessed downlights under the west arcade have stepped housings, bronze
+bezels and opal lenses modeled into the corner mesh. Their spotlights run in
+both night presets. In the matched planter view, mean display luma on a sample
+of recessed paving rose from 19 to 80 on an 8-bit scale. The sampled outer
+walk rose from 73 to 75. The lower storefront trim and cast shadows on the
+planter are visible, though most leaves remain silhouetted. The matched
+carriageway median was 40.09 ms before and 39.94 ms after at 1280 × 720
+on the M2 Pro. In native play, Tyler walked along the arcade to the Luna
+Floral entrance.
 
 With a VICE build that supports spotlights, `--lighting night-beam` uses an
 aimed cone on the moving lamp assembly. The preset uses the same night sky,

@@ -70,7 +70,8 @@ def apply_lighting(inputs, lighting):
             # Reserve a light slot for the market. The café retains two warm sources.
             lines[index] = line.removesuffix(' enabled') + ' disabled'
     if night:
-        lines.extend(inputs['sources/lighting/night-lights.vworld.inc'].decode().splitlines())
+        for rig in ('night-lights', 'arcade-lights'):
+            lines.extend(inputs[f'sources/lighting/{rig}.vworld.inc'].decode().splitlines())
     if raining:
         lines.extend(inputs['sources/lighting/rain.vworld.inc'].decode().splitlines())
     inputs[world] = ('\n'.join(lines) + '\n').encode()
