@@ -1,8 +1,8 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "d94e4757b9f74a60d67945c00f6066b756225aa9",
+  "revision": "3d84be80559bbe8888569adf3523458a4985f769",
   "baseline": "d238264712a999ecba573872b24ef45b62284865",
   "capability_pr": "https://github.com/Pajic-LLC/VICE/pull/435",
-  "status": "Published Brickell gameplay presentation and packed material intake"
+  "status": "Brickell fidelity comparison with revised glass, GGX and radiance history"
 }

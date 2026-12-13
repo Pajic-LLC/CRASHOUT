@@ -16,6 +16,7 @@ pending animation retargeting to the exact source. The Blender assembly keeps
 the supplied head, groom and shorts separate from the base. The display masks
 can be switched off to inspect the full original surfaces.
 
+See [the renderer investigation and matched gameplay results](docs/BRICKELL_RENDERER_INVESTIGATION.md).
 See [the Brickell technical investigation and benchmark](docs/BRICKELL_PRODUCTION_BENCHMARK.md).
 See [Brickell presentation admission](docs/PRESENTATION.md) for the
 required native evidence and asset review before presentation packaging.
