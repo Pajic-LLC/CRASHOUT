@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "size": [1280, 720],
+  "backend": "metal",
+  "exposure": 1.0,
+  "motion_frames": 3,
+  "max_p95_render_ms": 33.33,
+  "limits": {"mean_error": 0.036, "fraction_over_24_levels": 0.13, "motion_error": 0.044},
+  "required_reviews": [
+    "visible-assets",
+    "materials-and-light",
+    "tyler-and-npcs",
+    "commercial-interiors",
+    "vegetation",
+    "gameplay-rendering"
+  ],
+  "views": {
+    "arcade-day": {
+      "route": "walk", "tick": 432, "sky": "clear", "ray_shadow": true,
+      "regions": {"canopy-and-facades": [0.05, 0.04, 0.95, 0.55]}
+    },
+    "arcade-night": {
+      "route": "walk-night", "tick": 432, "sky": "night",
+      "regions": {"canopy-and-facades": [0.05, 0.04, 0.95, 0.55]}
+    },
+    "caliza": {
+      "route": "threshold", "tick": 1572, "sky": "clear", "ray_shadow": true
+    },
+    "side-a": {
+      "route": "promenade", "tick": 2544, "sky": "clear", "ray_shadow": true
+    },
+    "verde": {
+      "route": "promenade", "tick": 4428, "sky": "clear", "ray_shadow": true,
+      "regions": {"pedestrian": [0.43, 0.30, 0.64, 0.92]}
+    },
+    "tyler-close": {
+      "route": "promenade", "tick": 4776, "sky": "clear", "ray_shadow": true,
+      "regions": {"face-and-hair": [0.34, 0.09, 0.66, 0.57]}
+    },
+    "transit-day": {
+      "route": "eighth-street", "tick": 3312, "sky": "clear", "ray_shadow": true,
+      "regions": {"planters": [0.0, 0.42, 0.32, 0.85]}
+    },
+    "transit-night": {
+      "route": "eighth-street", "tick": 3696, "sky": "night",
+      "regions": {"planters": [0.0, 0.42, 0.32, 0.85]}
+    }
+  }
+}

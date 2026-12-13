@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <source_location>
@@ -11,6 +12,8 @@ namespace {
 using namespace vice::runtime::module;
 #include "foot_bindings.hpp"
 #include "secondary_bindings.hpp"
+#include "follow_camera.hpp"
+#include "locomotion.hpp"
 constexpr EntityId id(unsigned n) {
   EntityId v{};
   v.bytes[0] = 0xc9;
@@ -58,10 +61,41 @@ constexpr RelationKey knows() { return {id(1), id(4100), id(3)}; }
 constexpr RelationKey owns() { return {id(3), id(4101), id(2)}; }
 Quaternion multiply(Quaternion a,Quaternion b) {return {a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y,a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x,a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w,a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z};}
 Vector3 rotate(Quaternion q,Vector3 v) {auto p=multiply(multiply(q,{v.x,v.y,v.z,0}),{-q.x,-q.y,-q.z,q.w});return {p.x,p.y,p.z};}
+#include "arcade_audio.hpp"
+#include "arcade_crowd.hpp"
+#if __has_include("brickell_lighting_bindings.hpp")
+#include "brickell_lighting_bindings.hpp"
+
+void set_brickell_look(Context &context, bool night) {
+  using namespace brickell_lighting;
+  if (context.set_camera_environment(id(4), night ? brickell_lighting::night : day) != Result::success)
+    return;
+  auto apply = [&](const Light &light, float intensity, bool enabled) {
+    LightControl control;
+    std::copy_n(light.rotation, 4, control.rotation);
+    control.color = light.color;
+    control.intensity = intensity;
+    control.enabled = enabled;
+    return context.control_light(light.entity, control) == Result::success;
+  };
+  bool applied = apply(sun, night ? 0.0F : sun.intensity, !night);
+  for (const auto &lamp : lamps)
+    applied = apply(lamp, lamp.intensity * (night ? 1.0F : .18F), true) && applied;
+  for (const auto &window : windows)
+    applied = (context.set_render_material(window.entity,night ? window.after_dark : window.daytime)
+               == Result::success) && applied;
+  context.log(applied ? LogLevel::info : LogLevel::error,
+              applied ? (night ? "Brickell night lighting" : "Brickell daylight")
+                      : "Incomplete Brickell lighting update");
+}
+#endif
 class Crashout final : public Game {
   bool forward_ = false, back_ = false, left_ = false, right_ = false,
        brake_ = false, orbit_ = false;
-  float yaw_ = 0, pitch_ = -.35F, camera_distance_ = 6;
+  FollowCamera camera_;
+  Locomotion gait_;
+  ArcadeAudio sound_;
+  ArcadeCrowd crowd_;
   bool checked(Context &c, Result r, ComponentData &session, std::source_location site=std::source_location::current()) {
     if (r == Result::success)
       return true;
@@ -145,15 +179,13 @@ public:
         c.read_vehicle(id(2), vehicle_controller) != Result::success ||
         c.read_character_attachment(id(1), carrier) != Result::success)
       return false;
-    // Camera pose is World truth; reconstruct transient input angles on
-    // restart.
-    const auto &q = initial_camera.rotation;
-    const float camera_yaw = std::atan2(2 * (q[3] * q[1] + q[0] * q[2]),
-                                        1 - 2 * (q[0] * q[0] + q[1] * q[1]));
-    yaw_ = std::remainder(camera_yaw - 3.141592654F, 6.283185308F);
-    pitch_ = std::asin(std::clamp(2 * (q[3] * q[0] - q[1] * q[2]), -1.F, 1.F));
-    const auto &focus=carrier.attached ? initial_car:initial_player;
-    camera_distance_=static_cast<float>(std::clamp(std::hypot(initial_camera.position[0]-focus.position[0],initial_camera.position[2]-focus.position[2]),.8,9.));
+    camera_.restore(c, id(4), initial_camera, carrier.attached ? initial_car : initial_player);
+    sound_.initialize(c,id(1));
+#if __has_include("brickell_lighting_bindings.hpp")
+    crowd_.initialize(c, brickell_lighting::transit);
+#else
+    crowd_.initialize(c);
+#endif
     using K = ComponentKind;
     if (!schema(c, 4000, "SessionState",
                 {{"launch_count", K::integer},
@@ -235,26 +267,27 @@ public:
       forward_ = back_ = left_ = right_ = brake_ = orbit_ = false;
     if (e.kind == EventKind::mouse_button && e.code == 1U)
       orbit_ = (e.flags & 1U) != 0;
-    if (e.kind == EventKind::mouse_move && orbit_) {
-      yaw_ += static_cast<float>(e.delta_x) * .003F;
-      pitch_ = std::clamp(pitch_ + static_cast<float>(e.delta_y) * .002F, -1.1F,
-                          -.1F);
-    }
+    if (e.kind == EventKind::mouse_move && orbit_)
+      camera_.orbit(static_cast<float>(e.delta_x)*.003F, static_cast<float>(e.delta_y)*.002F);
     if (e.kind != EventKind::key)
       return;
     const auto k = static_cast<Key>(e.code);
     bool down = (e.flags & 1U) != 0;
     if(down && !(e.flags & 2U)) {
-      if(k==Key::q) yaw_-=.26179939F;
-      if(k==Key::r) yaw_+=.26179939F;
-      if(k==Key::c) camera_distance_=camera_distance_>4 ? 3.F:6.F;
+#if __has_include("brickell_lighting_bindings.hpp")
+      if (k == Key::digit_1 || k == Key::digit_2) set_brickell_look(c, k == Key::digit_2);
+#endif
+      if(k==Key::q) camera_.orbit(-.26179939F,0);
+      if(k==Key::r) camera_.orbit(.26179939F,0);
+      if(k==Key::c) camera_.zoom();
+      if(k==Key::g) gait_.toggle_jog();
+      if(k==Key::t) sound_.next_station(c);
+      if(k==Key::b) camera_.shoulder();
+      if(k==Key::z) camera_.change_fov(-.06981317F);
+      if(k==Key::x) camera_.change_fov(.06981317F);
       if(k==Key::v || k==Key::n) {
         EntitySnapshot actor;
-        if(c.read_entity(id(1),actor)==Result::success) {
-          const auto &q=actor.rotation;
-          yaw_=std::atan2(2*(q[3]*q[1]+q[0]*q[2]),1-2*(q[1]*q[1]+q[2]*q[2]))+3.141592654F;
-          camera_distance_=k==Key::n ? .85F : (camera_distance_<2 ? 3.F:1.05F);pitch_=-.10F;
-        }
+        if(c.read_entity(id(1),actor)==Result::success) camera_.inspect(actor,k==Key::n);
       }
     }
     if (k == Key::w || k == Key::up)
@@ -273,7 +306,7 @@ public:
       ComponentData session, condition;
       if (c.read_component(id(5), id(4000), session) == Result::success &&
           c.read_component(id(2), id(4001), condition) == Result::success) {
-        (void)talk(c, session, condition);
+        if (talk(c, session, condition)) sound_.reply(c,id(3));
         (void)c.set_component(id(5), session);
       }
     }
@@ -332,7 +365,9 @@ public:
       // Accelerate from authoritative measured velocity, including external contacts.
       Vector3 v{locomotion.velocity.x-locomotion.ground_velocity.x,0,locomotion.velocity.z-locomotion.ground_velocity.z};
       const float dx=desired.x-v.x,dz=desired.z-v.z,d=std::hypot(dx,dz);
-      const float acceleration=std::hypot(desired.x,desired.z)>.05F ? 3.5F:5.F;
+      const float demand = std::hypot(desired.x,desired.z);
+      const float dot = v.x*desired.x+v.z*desired.z;
+      const float acceleration = (demand < .05F || dot < 0.F) ? 5.2F : 3.15F;
       const float f=d>0 ? std::min(1.F,acceleration*dt/d):0;
       return c.control_character(id(1),{v.x+dx*f,0,v.z+dz*f});
     };
@@ -384,24 +419,24 @@ public:
       float f = float(forward_) - float(back_),
             s = float(right_) - float(left_);
 
-      const float walk_speed = 1.6F / std::max(1.F, std::hypot(f, s));
+      const float yaw = camera_.heading();
+      const float walk_speed = gait_.speed(brake_) / std::max(1.F, std::hypot(f, s));
       checked(
           c,
-          walk({walk_speed * (f * std::sin(yaw_) - s * std::cos(yaw_)), 0,
-                walk_speed * (f * std::cos(yaw_) + s * std::sin(yaw_))}),
+          walk({walk_speed * (f * std::sin(yaw) - s * std::cos(yaw)), 0,
+                walk_speed * (f * std::cos(yaw) + s * std::sin(yaw))}),
           session);
     }
     const float actual_speed=std::hypot(locomotion.velocity.x,locomotion.velocity.z);
-    if(attachment.attached)
-      checked(c,c.control_animation(id(1),2,1,true,true),session);
-    else {
-      const float weight=std::clamp(actual_speed/.7F,0.F,1.F);
-      checked(c,c.control_animation_mix(id(1),0,1,weight,std::clamp(actual_speed/walk_reference_speed_mps,.35F,1.8F)),session);
+    checked(c, gait_.animate(c,id(1),actual_speed,dt,attachment.attached != 0), session);
+    if(!attachment.attached) {
       if(actual_speed>.08F) {
         const auto &q=player.rotation;
         const float current=std::atan2(2*(q[3]*q[1]+q[0]*q[2]),1-2*(q[1]*q[1]+q[2]*q[2]));
         const float target=std::atan2(locomotion.velocity.x,locomotion.velocity.z);
-        const float angle=current+std::clamp(std::remainder(target-current,6.283185308F),-4.5F*dt,4.5F*dt);
+        const float error = std::remainder(target-current,6.283185308F);
+        const float turn_gain = -std::expm1(-7.5F*dt);
+        const float angle = current + std::clamp(error*turn_gain,-5.5F*dt,5.5F*dt);
         checked(c,c.set_character_facing(id(1),{0,std::sin(angle/2),0,std::cos(angle/2)}),session);
       }
     }
@@ -443,19 +478,11 @@ public:
       if(speed>12){velocity.x*=12/speed;velocity.y*=12/speed;velocity.z*=12/speed;}
       checked(c,c.set_body_velocity(id(binding.entity),velocity,{error.x*gain,error.y*gain,error.z*gain}),session);
     }
-    CameraPose camera;
-    const auto &focus = attachment.attached ? car : player;
-    camera.position[0] = focus.position[0] - camera_distance_ * std::sin(yaw_);
-    camera.position[1] = focus.position[1] + (camera_distance_<.95F ? .18F : camera_distance_<2 ? 1.5F:.8F) - camera_distance_*std::tan(pitch_);
-    camera.position[2] = focus.position[2] - camera_distance_ * std::cos(yaw_);
-    float sy = std::sin((yaw_ + 3.141592654F) * .5F),
-          cy = std::cos((yaw_ + 3.141592654F) * .5F),
-          sp = std::sin(pitch_ * .5F), cp = std::cos(pitch_ * .5F);
-    camera.rotation[0] = cy * sp;
-    camera.rotation[1] = sy * cp;
-    camera.rotation[2] = -sy * sp;
-    camera.rotation[3] = cy * cp;
-    checked(c, c.set_camera_pose(id(4), camera), session);
+    checked(c, camera_.update(c, id(4), attachment.attached ? id(2) : id(1),
+                              attachment.attached ? car : player, attachment.attached != 0, dt),
+            session);
+    sound_.update(c,id(1),car,locomotion,attachment.attached != 0,dt);
+    crowd_.update(c,player,dt);
     checked(c, c.set_component(id(2), condition), session);
     (void)c.set_component(id(5), session);
   }

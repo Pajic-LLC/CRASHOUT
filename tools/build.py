@@ -9,15 +9,19 @@ import shutil
 import subprocess
 import sys
 
+from brickell import add_district
+
 ROOT = Path(__file__).resolve().parent.parent
 
 def command(vice, *args):
-    result = subprocess.run([str(vice), *map(str, args)], capture_output=True, text=True, timeout=300)
+    result = subprocess.run([str(vice), *map(str, args)], capture_output=True, text=True, timeout=900)
     if result.returncode:
         raise RuntimeError(result.stdout + '\n' + result.stderr)
     return json.loads(result.stdout)['data']
 
-def build(vice, smoke=False, initial_phase=0):
+def build(vice, smoke=False, initial_phase=0, *, brickell_bundle=None):
+    if smoke and brickell_bundle:
+        raise ValueError("The vehicle regression requires the original First Block World")
     manifest = json.loads((ROOT / 'build-inputs.json').read_text())
     inputs = {}
     for name in manifest['files']:
@@ -25,6 +29,8 @@ def build(vice, smoke=False, initial_phase=0):
         if path.is_symlink() or not path.is_file() or '..' in Path(name).parts:
             raise ValueError(f'Invalid build input: {name}')
         inputs[name] = path.read_bytes()
+    if brickell_bundle:
+        add_district(inputs, brickell_bundle)
     lock = (ROOT / 'vice.lock.json').read_bytes()
     # CMake module builds record absolute SDK source paths. Never share their
     # build tree across engine installations, even at the same locked revision.
@@ -60,5 +66,24 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('--vice', type=Path, required=True)
     p.add_argument('--smoke', action='store_true')
+    p.add_argument('--brickell-bundle', type=Path, help='Play the composed Hialeah arcade district')
+    p.add_argument('--presentation', type=Path,
+                   help='Release gate settings with engine, capture, baseline, review and output paths')
     a = p.parse_args()
-    print(json.dumps(build(a.vice.resolve(), a.smoke), indent=2))
+    if a.presentation and (not a.brickell_bundle or a.smoke):
+        p.error('Presentation requires the composed Brickell bundle')
+    if a.presentation:
+        from presentation import release
+        settings = json.loads(a.presentation.read_text())
+        expected = ('engine','capture','baseline','review','output')
+        if set(settings) != set(expected):
+            p.error('Presentation settings require engine, capture, baseline, review and output')
+        paths = {key:(a.presentation.resolve().parent / value).resolve()
+                 for key,value in settings.items()}
+        result = build(a.vice.resolve(), brickell_bundle=a.brickell_bundle)
+        release(result,a.brickell_bundle,paths['capture'],paths['engine'],paths['baseline'],
+                paths['review'],paths['output'])
+        result['presentation'] = 'approved'
+    else:
+        result = build(a.vice.resolve(),a.smoke,brickell_bundle=a.brickell_bundle)
+    print(json.dumps(result,indent=2))

@@ -10,7 +10,15 @@ as human input. It never teleports to complete the scenario or fabricates damage
 
 The production target is the [first believable minute](docs/SHOWCASE_GATE.md): Tyler seated naturally in his car, convincing cabin presentation and audio, analog driving on this compact block, and authored daytime and night conditions. The current walk/crash/talk loop is a technical regression route. It does not replace or pass that showcase gate. Broad city and system expansion waits for the quality gate.
 
-The current character is an unapproved candidate. [Character acceptance](docs/CHARACTER_ACCEPTANCE.md) records the October 30 minimum references and the remaining likeness, groom, skin, clothing and motion gaps. `sources/base-character.blend` and `.glb` preserve the underlying character separately from its outfit, scalp groom, brows and jewelry. Technical regression passes do not establish visual acceptance.
+The exact Tyler source joins the supplied head to the Blender Realistic Male
+base in its original A-pose. The game continues to use the existing rigged body
+pending animation retargeting to the exact source. The Blender assembly keeps
+the supplied head, groom and shorts separate from the base. The display masks
+can be switched off to inspect the full original surfaces.
+
+See [the Brickell technical investigation and benchmark](docs/BRICKELL_PRODUCTION_BENCHMARK.md).
+See [Brickell presentation admission](docs/PRESENTATION.md) for the
+required native evidence and asset review before presentation packaging.
 
 ## Build
 
@@ -25,9 +33,27 @@ python3 tools/play.py --vice /absolute/path/to/vice
 python3 tools/play.py --vice /absolute/path/to/vice --resume SLOT
 ```
 
+For the playable arcade, use the neutral bundle produced by Project Hialeah's
+`python -m brickell.package` workflow. Pass its directory, which contains
+`district.json` and `runtime-assets/`, to CRASHOUT:
+
+```sh
+python3.11 tools/build.py --vice /path/to/vice --brickell-bundle /path/to/brickell-bundle
+python3.11 tools/play.py --vice /path/to/vice --brickell-bundle /path/to/brickell-bundle
+```
+
+This starts Tyler at the public approach. **G** toggles jogging and **Space** sprints
+while on foot. **B** changes shoulder, **C** cycles follow distance, and **Z/X**
+adjust field of view. The coupe is parked by the avenue to the right and behind
+the approach. **T** cycles Drift FM, Citrus FM and off. Follow the sidewalk east
+past Side A and Verde to reach the Eighth Street transit block. Press **1** for
+daylight or **2** for night in the composed Brickell world. Both profiles use the
+same camera, character position and street layout. The arcade and the original
+First Block route have separate project IDs and checkpoints. The original route remains the entry point for `tools/smoke.py`.
+
 On Windows use `python`, and the reported `Release/vice.exe`. Textured materials require DXC; macOS additionally requires Apple's Metal Shader Converter. Pass their executable paths to bootstrap with `--dxc PATH` and `--metal-shader-converter PATH`. Keep dependency builds in the OS cache or another local directory outside cloud-synced folders.
 
-Bootstrap verifies the exact engine revision in `vice.lock.json`, now integrated on VICE main. This milestone integrates the physical joint/rig foundation, animation blending, lit material rendering and native playback. Hosted Windows game acceptance must be verified separately; a local Mac result does not establish it.
+Bootstrap verifies the published Brickell engine revision in `vice.lock.json`. This milestone integrates the physical joint/rig foundation, animation blending, lit material rendering and native playback. Hosted Windows game acceptance must be verified separately; a local Mac result does not establish it.
 
 Build prints `game_executable`: launch that native executable for human play.
 WASD/arrows move or drive, E enters/exits, Space brakes,
@@ -63,7 +89,12 @@ See `docs/PHASE0.md` for current gaps and production priorities.
 
 ## Brickell protagonist capability test
 
-The test actor now uses the supplied FaceBuilder head, photo-projected head surfaces, a leaner body, and independent skin, eye, hair, shirt, shorts, chain, ear-stud, white sock and footwear parts. See `sources/appearance.json` and `docs/ASSET_PROVENANCE.md`. This is an approximate first model; hair, garment fit and final likeness need further art work. Customization currently exists as authoring slots, not an in-game editor.
+The provisional head comes from the user's `FBHead` Blender mesh. Its collar is fitted
+to Tyler's existing body and the original atlas is retained. Walk, jog and sprint
+use new authored two-bone gait poses with authored foot roll and support clearance.
+The coverage fit applies to the default outfit. See
+[the editable character](sources/Tyler-review3.blend) and
+[its slot manifest](sources/appearance.json).
 
 Locomotion accelerates from measured World velocity, turns gradually and blends idle/walk by actual speed. Each slide sole is a dynamic rubber body connected to a sampled forefoot target by a bounded hinge. This tests contact, friction, heel lag and checkpoint reconstruction. It does not implement soft rubber, foot release, full-body balance or terrain-aware whole-leg IK.
 
@@ -77,4 +108,20 @@ Read [SHOWCASE_GATE.md](docs/SHOWCASE_GATE.md), [GAME_SCOPE.md](docs/GAME_SCOPE.
 
 The character remains an unapproved likeness study. Latest pose authoring uses an anatomical two-link solve to avoid the earlier mirrored limb twists. Slides have padded straps and dynamic soles; they do not supply body balance or soft rubber simulation.
 
-The FaceBuilder integration is a new likeness study. Photo seams/delighting, hair material quality, expression/gaze, full-body support and production motion still require review. The prior rejection remains valid until the native result meets the reference.
+The arcade pass includes thinner probe-lit glazing, less intense daylight, distinct
+shop displays, window hardware, drains and café service details. Glass uses the
+architectural dielectric approximation in VICE's Brickell rendering branch.
+The engine lock pins the published VICE Brickell integration commit. The packaged review uses `VICE_GAMEPLAY_RENDER_PROFILE=probes` for
+stable cascaded shadows and authored reflection probes. Use `balanced` to retain
+interleaved ray-traced indirect lighting. The probe profile keeps the baked indirect
+environment while disabling the per-frame ray-traced GI and reflections.
+
+The arcade includes three independently fitted Realistic Male and Female pedestrian actors selecting nearby
+goals and avoiding other walkers. Vehicle, station and spatial audio are World-owned.
+Station beds and room effects are original prototype audio. Facial animation, live terrain IK, independent
+animation layers, garment simulation and production NPC assets remain open.
+
+`tools/review_live.py` records a continuous route using the VICE wall clock,
+native frame timestamps and the VICE stereo mix. It requires the patched
+`vice_render_reference` tool and an FFmpeg executable. The capture cadence is
+variable and the rendered frame sample count is reported separately.
