@@ -38,12 +38,20 @@
       "regions": {"face-and-hair": [0.34, 0.09, 0.66, 0.57]}
     },
     "transit-day": {
-      "route": "eighth-street", "tick": 3312, "sky": "clear", "ray_shadow": true,
+      "route": "biscayne-lobby", "tick": 3312, "sky": "clear", "ray_shadow": true,
       "regions": {"planters": [0.0, 0.42, 0.32, 0.85]}
     },
     "transit-night": {
-      "route": "eighth-street", "tick": 3696, "sky": "night",
+      "route": "biscayne-lobby", "tick": 3696, "sky": "night",
       "regions": {"planters": [0.0, 0.42, 0.32, 0.85]}
+    },
+    "biscayne-lobby-day": {
+      "route": "biscayne-lobby", "tick": 5400, "sky": "clear", "ray_shadow": true,
+      "regions": {"lobby-furniture-and-glass": [0.16, 0.25, 0.88, 0.70]}
+    },
+    "biscayne-lobby-night": {
+      "route": "biscayne-lobby", "tick": 5640, "sky": "night",
+      "regions": {"lobby-furniture-and-glass": [0.12, 0.16, 0.96, 0.73]}
     }
   }
 }

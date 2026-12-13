@@ -49,6 +49,13 @@ ROUTES = {
     ]),
 }
 
+# Continue from the transit route and inspect the furnished lobby from the public court.
+ROUTES["biscayne-lobby"] = (48, [
+    *(event for event in ROUTES["eighth-street"][1] if event[1] < 40.2),
+    *((R, 40.35+i*.17, 40.40+i*.17) for i in range(6)),
+    (W, 41.68, 45.55), (NIGHT, 46.20, 46.30),
+])
+
 
 def quote_concat(path):
     return "'" + str(path).replace("'", "'\\''") + "'"

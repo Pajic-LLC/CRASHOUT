@@ -6,8 +6,8 @@ Balanced and probes are development modes. The First Block mechanics smoke test
 can pass independently of this gate.
 
 The required route checkpoints, regional thresholds and P95 render-time budget live in
-`tools/brickell-presentation.json`. They cover the arcade and transit block by
-day and night, Caliza, Side A, Verde, and a close gameplay view of Tyler. The
+`tools/brickell-presentation.json`. They cover the arcade, transit block and Biscayne lobby by day and night,
+Caliza, Side A, Verde, and a close gameplay view of Tyler. The
 capture records normal input at fixed simulation ticks, checks the active sky
 and renderer, and keeps camera pose and timing with each image.
 

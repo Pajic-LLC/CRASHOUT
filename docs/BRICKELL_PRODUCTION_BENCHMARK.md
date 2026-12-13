@@ -24,10 +24,52 @@ The existing Blender and cgltf tools, VICE cook and runtime remain the productio
 | --- | --- |
 | Daylight Brickell City Centre street photograph | From sidewalk height, façade bays have distinct depth and joints. Curbs, drains, paving transitions and signs retain readable scale across the walk. Planting and sightlines leave credible space for pedestrians. [Brickell City Centre daylight photography](https://www.modernluxury.com/brickell-city-centre-new-restaurants/) |
 | Brickell City Centre after dark | Fixtures account for visible pools of light. Glass shows depth into the lobby while reflecting the active sky and street. Review the light and geometry distribution with the long-exposure photograph as context. [Miami in Focus night photography](https://www.miamiinfocus.com/miami/brickell-city-ctr.html) |
-| Forza Horizon 6 Tokyo City gameplay | On the approach in motion, road markings, curb silhouettes, street furniture, repeated façades, overhead structures and near-to-far detail remain legible at vehicle speed. [Playground Games Tokyo City gameplay showcase](https://forums.forza.net/t/fh6-calendar-and-announcements/797922/27) |
+| Forza Horizon 6 Tokyo City gameplay | On the approach in motion, road markings, curb silhouettes, street furniture, repeated façades, overhead structures and near-to-far detail remain legible at vehicle speed. [Playground Games Tokyo City gameplay showcase](https://www.youtube.com/watch?v=kbrWV-q-QAA) |
 | Cyberpunk 2077 Phantom Liberty Dogtown tour | Frontages communicate what the occupied spaces do. People, merchandise and fittings create distinct tenant silhouettes. Emission ties to individual signs, windows and fixtures. [CD Projekt Red's Dogtown market tour](https://press.cdprojektred.com/en/news/1306/watch-keanu-reeves-talk-cyberpunk-2077-phantom-liberty-and-take-a-tour-of-dogtown-s-black-market) |
 | The Last of Us Part II Remastered gameplay | Tyler's hands, feet, gait transitions, gaze and clothing read under a following camera and a close inspection. Check planted feet, neck transitions and changing silhouettes under the same scene lighting as NPCs. [PlayStation gameplay and feature footage](https://blog.playstation.com/?p=388189) |
 
 Review stills and continuous movement, day and night. The replay gate ties approval to the exact cooked build and comparison baseline. On the development Mac the proposed minimum is a 720p standard-profile capture-render P95 of 33.33 ms per route. Capture-render time is a diagnostic budget. Record end-to-end presentation time and GPU passes in the windowed build when approving a target platform. Repeat motion tests on both Metal and D3D12 before carrying production approval across platforms.
 
 The current blockers are standard renderer cost, night stability, character deformation and animation, street population, near-to-far world density, and a named visual approval with evidence. Extend the route and adjacent cells after the same bar works through regular gameplay.
+
+## Native benchmark result
+
+The cooked CRASHOUT build ran on an Apple M2 Pro under Metal at 1280×720 using
+the standard renderer. The replay reached ten fixed-tick checkpoints with
+active diffuse GI, including the furnished Biscayne lobby in daylight and
+after dark. The game cooked 1,513 entities, 801 mesh resources and 135 materials.
+The district contains 725,374 unique and 1,242,348 placed triangles. The two
+library models contribute 10,652 unique and 50,400 placed triangles. The
+staged roughness and metallic texture channels matched the imported image
+channels byte for byte. The wooden table retained its zero metallic factor.
+The First Block mechanics suite passed all 17 checks, including the save
+and restart sequence. A separate replay in the Brickell district entered the
+coupe, drove down the avenue and selected both radio stations. The packaged
+Apple-silicon app presented a frame using the windowed Metal player.
+
+| Recorded route | Samples | Median render | P95 render |
+| --- | ---: | ---: | ---: |
+| Transit and Biscayne lobby | 470 | 103.64 ms | 113.05 ms |
+| East Promenade | 398 | 111.83 ms | 125.02 ms |
+| Caliza approach | 131 | 121.53 ms | 130.41 ms |
+| Arcade day | 36 | 122.24 ms | 134.00 ms |
+| Arcade night | 36 | 111.97 ms | 120.60 ms |
+
+Median GPU time ranged from 73.15 to 91.36 ms, while median game update time
+ranged from 6.10 to 6.33 ms. The Biscayne replay recorded 18 bottom-level
+acceleration structure refits and one top-level build in every sample.
+The executor compares the full mesh key, including its source fingerprint,
+before permitting a top-level refit. Skinned mesh generation changes therefore
+need an explicit static/dynamic ray-scene strategy. These counters identify
+work to profile. The current timing data does not isolate how much GPU time
+goes into acceleration structures versus ray traversal or the other passes.
+
+Every route exceeded the 33.33 ms development budget. Comparing the capture
+against itself confirmed that identical image evidence still fails admission
+when performance misses the budget. There is no approved visual baseline.
+The lobby renders recognisable furniture and space behind the glass in both
+looks. Sparse street activity, repeating windows, the placeholder vehicle,
+unconvincing gait and unstable indirect light show the gap to the gameplay
+references.
+The measurements and visual review here cover the Mac build. Windows and D3D12
+performance and presentation remain unverified.
