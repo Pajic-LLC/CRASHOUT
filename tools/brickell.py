@@ -95,7 +95,8 @@ def arcade_world(world, data):
     ):
         active.append(f'entity {ident(number)} spatial {numbers(point)} 1 '
                       f'audio_emitter {ident(sound)} 0 {gain} 1 5 {span} 1 1')
-    for number,sound in ((8420,8403),(8421,8404)):
+    for number,sound in ((8420,8403),(8421,8404),(8422,8408),(8423,8409)):
+        resources.add(ident(sound))
         active.append(f'entity {ident(number)} spatial 4.68 .93 14.5 1 '
                       f'transform 0 0 0 1 .012 .012 .012 resource render_mesh {ident(1008)} '
                       f'audio_emitter {ident(sound)} 0 0 1 4 22 0 1')

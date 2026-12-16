@@ -1,9 +1,10 @@
-"""Create the original prototype radio beds and Arcade effects, as 48 kHz mono PCM."""
+"""Create the original radio masters and Arcade effects, as 48 kHz mono PCM."""
 import argparse
 from pathlib import Path
 import wave
 
 import numpy as np
+from radio_scores import station
 
 RATE = 48000
 TAU = 2*np.pi
@@ -15,6 +16,8 @@ SOUNDS = {
     "radio-citrus": 8404,
     "engine": 8405,
     "side-a": 8407,
+    "radio-relay": 8408,
+    "radio-marea": 8409,
 }
 
 
@@ -43,31 +46,6 @@ def room(seconds, kind, rng):
             phase = np.maximum(0,t-start)
             room_tone += np.where(t>=start,.029*tone(phase,1950)*np.exp(-34*phase),0)
     return room_tone*np.clip(np.minimum(t,seconds-t)*6,0,1)
-
-
-def station(name, rng):
-    fast = name=="citrus"
-    beat = .51 if fast else .69
-    bars = 8
-    seconds = beat*4*bars
-    out = np.zeros(round(RATE*seconds))
-    roots = (55., 65.406, 49., 58.27) if fast else (49., 58.27, 65.406, 55.)
-    for n in range(bars*4):
-        start = round(n*beat*RATE)
-        length = min(len(out)-start,round(beat*RATE))
-        t = np.arange(length)/RATE
-        root = roots[n//8]
-        bass_env = np.exp(-t*(4 if fast else 3))*np.minimum(1,t/.012)
-        bass = (.18*tone(t,root)+.04*tone(t,root*2))*bass_env
-        kick = .24*np.sin(TAU*(58*t+3*(1-np.exp(-t*25))))*np.exp(-16*t)
-        hat = .055*rng.normal(0,1,length)*np.exp(-63*t)
-        pitch = root*(8 if fast else 6)*[1,1.25,1.50,1.125][n%4]
-        key = (.12*tone(t,pitch)+.035*tone(t,pitch*2))*np.exp(-t*(7 if fast else 4))*np.minimum(1,t/.026)
-        out[start:start+length] += bass + hat + key + kick*(1 if n%2==0 else .43)
-    fade = round(.015*RATE)
-    out[:fade] *= np.linspace(0,1,fade)
-    out[-fade:] *= np.linspace(1,0,fade)
-    return out
 
 
 def listening_bar():
@@ -99,7 +77,8 @@ def main():
     t = np.arange(RATE*2)/RATE
     engine = .20*tone(t,42)+.10*tone(t,84)+.045*tone(t,126)
     values = (step(rng),room(8,"gallery",rng),room(7.5,"cafe",rng),
-              station("drift",rng),station("citrus",rng),engine,listening_bar())
+              station("drift"),station("citrus"),engine,listening_bar(),
+              station("relay"),station("marea"))
     for (name,identifier), values in zip(SOUNDS.items(),values,strict=True):
         with wave.open(str(args.directory/f"{name}.wav"),"w") as audio:
             audio.setparams((1,2,RATE,0,"NONE","not compressed"))

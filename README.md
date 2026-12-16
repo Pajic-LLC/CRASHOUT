@@ -119,7 +119,7 @@ environment while disabling the per-frame ray-traced GI and reflections.
 
 The arcade includes three independently fitted Realistic Male and Female pedestrian actors selecting nearby
 goals and avoiding other walkers. Vehicle, station and spatial audio are World-owned.
-Station beds and room effects are original prototype audio. Facial animation, live terrain IK, independent
+Press **T** for [four original instrumental stations](docs/RADIO.md) and off. Room effects remain prototypes. Facial animation, live terrain IK, independent
 animation layers, garment simulation and production NPC assets remain open.
 
 `tools/review_live.py` records a continuous route using the VICE wall clock,
