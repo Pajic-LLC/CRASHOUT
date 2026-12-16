@@ -7,22 +7,19 @@ reloading selects the louder playing emitter.
 
 | Station | Instrumental | Tempo | Running time |
 | --- | --- | ---: | ---: |
-| Drift FM | After the Drawbridge | 96 BPM | 20.00 s |
-| Citrus FM | Paper Parasol | 108 BPM | 17.78 s |
-| Relay FM | Causeway Relay | 128 BPM | 15.00 s |
-| Marea FM | Window Seat | 116 BPM | 16.55 s |
+| Drift FM | After the Drawbridge | 96 BPM | 80.00 s |
+| Citrus FM | Paper Parasol | 108 BPM | 71.11 s |
+| Relay FM | Causeway Relay | 128 BPM | 60.00 s |
+| Marea FM | Window Seat | 116 BPM | 66.21 s |
 
-Each station repeats one eight-bar edit of an original composition. The melodies, chord voicings,
+Each station repeats one 32-bar composition. The melodies, chord voicings,
 rhythms and synthesis in `tools/radio_scores.py` were created for this
 project with Codex. The masters use no third-party recordings, samples,
 MIDI, voices or song arrangements. Keep this source with the masters for
 studio review. No commercial music catalog was acquired or cleared.
 
-VICE loads all four as mono 48 kHz PCM, about 12.69 MiB decoded before any
-runtime copies. The initial 32-bar masters exceeded the shared 64 MiB
-presentation budget alongside the existing character and ambience. The
-internal build uses short edits until longer-form playback can stream
-from storage. These edits are inadequate for extended listening. Each asset must
+VICE loads all four as mono 48 kHz PCM, about 50.8 MiB decoded before any
+runtime copies. Longer schedules will require streaming. Each asset must
 stay below the cooker's 4,000,000-frame ceiling.
 
 ## Reproduction
