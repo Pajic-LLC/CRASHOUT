@@ -28,7 +28,9 @@ if __name__=='__main__':
         if dirty.strip():raise RuntimeError('Dependency checkout has local edits; refusing to replace them')
         remote=subprocess.check_output(['git','-C',str(source),'remote','get-url','origin'],text=True).strip()
         if remote != lock['repository']:raise RuntimeError('Dependency origin differs from lock')
-    run('git','-C',source,'fetch','origin',lock['revision'])
+    if subprocess.run(['git','-C',source,'cat-file','-e',lock['revision']+'^{commit}'],
+                      stderr=subprocess.DEVNULL).returncode:
+        run('git','-C',source,'fetch','origin',lock['revision'])
     run('git','-C',source,'checkout','--detach',lock['revision'])
     actual=subprocess.check_output(['git','-C',str(source),'rev-parse','HEAD'],text=True).strip()
     if actual!=lock['revision']:raise RuntimeError('Engine revision mismatch')
