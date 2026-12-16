@@ -1,4 +1,5 @@
 """Compose the neutral Hialeah district with CRASHOUT's native gameplay World."""
+import hashlib
 import json
 from math import cos, sin, tan
 from pathlib import Path
@@ -133,6 +134,20 @@ def arcade_world(world, data):
     return '\n'.join(active) + '\n'
 
 
+def district_shader(name, source):
+    """Upgrade known legacy VICE shaders. Never silently replace custom artwork."""
+    pins = json.loads((Path(__file__).resolve().parents[1]/'vice.lock.json').read_text())['district_shaders']
+    pin = pins.get(name)
+    if not pin:
+        return source
+    approved = (Path(__file__).parent/'brickell_shaders'/name).read_bytes()
+    if hashlib.sha256(approved).hexdigest() != pin['sha256']:
+        raise ValueError(f"Modified pinned shader {name}")
+    if source != approved and hashlib.sha256(source).hexdigest() not in pin['migrate_from']:
+        raise ValueError(f"Unreviewed district shader {name}. Review it against vice.lock.json before cooking.")
+    return approved
+
+
 def add_district(inputs, bundle):
     manifest = bundle / 'district.json'
     assets = bundle / 'runtime-assets'
@@ -143,7 +158,10 @@ def add_district(inputs, bundle):
     for file in sorted(assets.rglob('*')):
         if file.is_file() and not file.is_symlink():
             relative = file.relative_to(assets).as_posix()
-            inputs['assets/' + relative] = file.read_bytes()
+            source = file.read_bytes()
+            if file.parent == assets/'shaders':
+                source = district_shader(file.name, source)
+            inputs['assets/' + relative] = source
     inputs['game/brickell_lighting_bindings.hpp'] = lighting_bindings(district).encode()
     inputs[FIRST_BLOCK] = arcade_world(inputs[FIRST_BLOCK].decode(), district).encode()
     manifest = inputs['crashout.viceproj'].decode().splitlines()
