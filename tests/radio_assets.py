@@ -19,6 +19,7 @@ world = arcade_world((root/FIRST_BLOCK).read_text(), {
     "resources":[], "entities":[], "colliders":{}
 }).splitlines()
 hashes = set()
+decoded = 0
 for i, (name, asset) in enumerate((("drift",8403),("citrus",8404),("relay",8408),("marea",8409))):
     path = f"assets/audio/radio-{name}"
     assert path+".vsound" in files and path+".wav" in files
@@ -30,7 +31,8 @@ for i, (name, asset) in enumerate((("drift",8403),("citrus",8404),("relay",8408)
     with wave.open(str(root/(path+".wav"))) as audio:
         assert audio.getparams()[:3] == (1,2,48000)
         n = audio.getnframes()
-        assert 60*48000 <= n <= 4000000
+        assert 15*48000 <= n <= 4000000
+        decoded += 4*n
         raw = audio.readframes(n)
         hashes.add(hashlib.sha256(raw).hexdigest())
         pcm = np.frombuffer(raw,dtype="<i2").astype(float)
@@ -41,3 +43,5 @@ for i, (name, asset) in enumerate((("drift",8403),("citrus",8404),("relay",8408)
         assert -20 < rms < -15
         print(f"{name}: {n/48000:.2f} s, {rms:.2f} dBFS RMS")
 assert len(hashes)==4
+assert decoded <= 12.8 * 1024**2
+print(f"Decoded radio payload: {decoded/1024**2:.3f} MiB")

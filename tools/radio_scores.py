@@ -1,7 +1,7 @@
 """CRASHOUT instrumental masters. All musical data and voices are authored here.
 No input recordings, sampled instruments, imported MIDI or network resources.
 Times are sixteenths and pitches are MIDI note numbers. Solo lines use offsets
-from the tonic. Each score runs 32 bars including a bridge and a turnaround.
+from the tonic. Each score runs 8 bars including a bridge and a turnaround.
 """
 from functools import lru_cache
 
@@ -53,7 +53,7 @@ SCORES = {
 def station(name):
     bpm, tonic, chords, kick, snare, bass, question, answer, bridge = SCORES[name]
     step = RATE*15/bpm
-    out = np.zeros(round(32*16*step))
+    out = np.zeros(round(8*16*step))
     rng = np.random.default_rng(813+bpm)
 
     @lru_cache(maxsize=128)
@@ -88,8 +88,8 @@ def station(name):
         if count > 0:
             out[start:start+count] += samples[:count]*gain
 
-    for bar in range(32):
-        origin = bar*16
+    for index, bar in enumerate((4, 5, 6, 7, 16, 17, 26, 27)):
+        origin = index*16
         breakdown = 16 <= bar < 20
         root, chord = chords[(bar+(2 if 16 <= bar < 24 else 0))%4]
         punches = {"drift": (0, 10), "citrus": (3, 6, 12),
@@ -124,4 +124,3 @@ def station(name):
     out[:len(fade)] *= fade
     out[-len(fade):] *= fade[::-1]
     return .84*np.tanh(out*(.16/np.sqrt(np.mean(out*out))))
-
