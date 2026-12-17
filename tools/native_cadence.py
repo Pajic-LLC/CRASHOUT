@@ -11,7 +11,7 @@ import time
 
 
 def summarize(rows,profile='standard'):
-    if profile not in ('standard','interleaved'):
+    if profile not in ('standard','interleaved','quarter'):
         raise ValueError('Unsupported test profile')
     if not rows or any((r['profile'],r['width'],r['height']) != (profile,'1920','1080') for r in rows):
         raise ValueError(f'Expected uninterrupted {profile} 1920x1080 gameplay')
@@ -43,7 +43,7 @@ if __name__=='__main__':
     parser.add_argument('executable',type=Path)
     parser.add_argument('output',type=Path)
     parser.add_argument('--samples',type=int,default=120)
-    parser.add_argument('--profile',choices=('standard','interleaved'),default='standard')
+    parser.add_argument('--profile',choices=('standard','interleaved','quarter'),default='standard')
     args=parser.parse_args()
     if args.samples < 1: parser.error('samples must be positive')
     dest=args.output.resolve()

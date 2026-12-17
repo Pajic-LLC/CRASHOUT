@@ -126,7 +126,7 @@ def main():
     for name in ("build","capture","scratch","ffmpeg","output"):
         parser.add_argument(f"--{name}",type=Path,required=True)
     parser.add_argument("--route",choices=ROUTES,required=True)
-    parser.add_argument("--profile",choices=("standard","interleaved","balanced","probes"),default="standard")
+    parser.add_argument("--profile",choices=("standard","interleaved","quarter","balanced","probes"),default="standard")
     parser.add_argument("--width",type=int,default=1920)
     parser.add_argument("--height",type=int,default=1080)
     args = parser.parse_args()

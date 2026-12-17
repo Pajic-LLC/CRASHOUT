@@ -1,0 +1,41 @@
+{
+  "profile": "standard",
+  "fixed_ticks": 2160,
+  "admitted_ms": 18000.00046,
+  "discarded_ms": 3370.81454,
+  "samples": 72,
+  "fps": 3.6135524477777676,
+  "over_60hz_budget": 72,
+  "metrics": {
+    "wall_ms": {
+      "median": 273.9525,
+      "p95": 293.716,
+      "max": 399.315
+    },
+    "sim_ms": {
+      "median": 250.0,
+      "p95": 250.0,
+      "max": 250.0
+    },
+    "update_ms": {
+      "median": 17.05575,
+      "p95": 18.8195,
+      "max": 19.4461
+    },
+    "render_wall_ms": {
+      "median": 254.765,
+      "p95": 272.773,
+      "max": 298.887
+    },
+    "gpu_ms": {
+      "median": 224.2845,
+      "p95": 237.882,
+      "max": 261.079
+    },
+    "device_bytes": {
+      "median": 1808662528.0,
+      "p95": 1808662528.0,
+      "max": 1819443200.0
+    }
+  }
+}

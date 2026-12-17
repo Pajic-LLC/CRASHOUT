@@ -18,6 +18,10 @@ class Integration(unittest.TestCase):
                  sim_ms=250,update_ms=10,render_wall_ms=450,gpu_ms=400,device_bytes=100,
                  clock_ms=500,discarded_ms=250,fixed_ticks=30)
         self.assertEqual(summarize([row])["fps"],2)
+        quarter=dict(row,profile='quarter')
+        self.assertEqual(summarize([quarter],'quarter')['profile'],'quarter')
+        with self.assertRaises(ValueError):
+            summarize([quarter],'interleaved')
         alternating=dict(row,profile='interleaved')
         self.assertEqual(summarize([alternating],'interleaved')['profile'],'interleaved')
         with self.assertRaises(ValueError):
