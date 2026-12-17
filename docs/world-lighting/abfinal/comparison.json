@@ -1,0 +1,185 @@
+{
+  "fingerprints": {
+    "A": {
+      "player": "2ad827346144ddef5cf4edcb09febf984b5ed98b81d2d0b97cff58ecdc42cac4",
+      "assets": "c20a5325c9fbf810f59ca31a5e9174a66973eff03f2716d1c8c1c04f88d1341a",
+      "shaders": "9e43611d94fdd5acba756c9a994b27ee573922873048ae1f90e34a622f8d0d0b"
+    },
+    "B": {
+      "player": "b7ecb9ca20896d4e09376e7d099e5a323b66d439c8e24e0f950401448e89f981",
+      "assets": "c20a5325c9fbf810f59ca31a5e9174a66973eff03f2716d1c8c1c04f88d1341a",
+      "shaders": "a462f53b440bdf812f45687c3f183243fcd13ce040f1f057a2dfa64d46aea480"
+    }
+  },
+  "profile": "interleaved",
+  "runs": [
+    {
+      "build": "A",
+      "profile": "interleaved",
+      "fixed_ticks": 1272,
+      "admitted_ms": 10601.1496,
+      "discarded_ms": 1705.3824,
+      "samples": 50,
+      "fps": 4.714579809774248,
+      "over_60hz_budget": 50,
+      "metrics": {
+        "wall_ms": {
+          "median": 207.9785,
+          "p95": 235.444,
+          "max": 293.508
+        },
+        "sim_ms": {
+          "median": 208.333,
+          "p95": 250.0,
+          "max": 250.0
+        },
+        "update_ms": {
+          "median": 15.09185,
+          "p95": 19.2332,
+          "max": 19.7662
+        },
+        "render_wall_ms": {
+          "median": 191.3545,
+          "p95": 218.952,
+          "max": 250.248
+        },
+        "gpu_ms": {
+          "median": 161.59199999999998,
+          "p95": 188.566,
+          "max": 215.602
+        },
+        "device_bytes": {
+          "median": 1808662528.0,
+          "p95": 1808662528.0,
+          "max": 1808662528.0
+        }
+      }
+    },
+    {
+      "build": "B",
+      "profile": "interleaved",
+      "fixed_ticks": 1247,
+      "admitted_ms": 10394.171583,
+      "discarded_ms": 1435.970417,
+      "samples": 50,
+      "fps": 4.801384027754304,
+      "over_60hz_budget": 50,
+      "metrics": {
+        "wall_ms": {
+          "median": 204.374,
+          "p95": 221.837,
+          "max": 299.369
+        },
+        "sim_ms": {
+          "median": 208.333,
+          "p95": 241.667,
+          "max": 250.0
+        },
+        "update_ms": {
+          "median": 14.25465,
+          "p95": 19.8335,
+          "max": 26.5894
+        },
+        "render_wall_ms": {
+          "median": 188.5985,
+          "p95": 205.343,
+          "max": 225.289
+        },
+        "gpu_ms": {
+          "median": 160.57600000000002,
+          "p95": 174.706,
+          "max": 185.155
+        },
+        "device_bytes": {
+          "median": 1808662528.0,
+          "p95": 1808662528.0,
+          "max": 1808662528.0
+        }
+      }
+    },
+    {
+      "build": "B",
+      "profile": "interleaved",
+      "fixed_ticks": 1197,
+      "admitted_ms": 9976.372,
+      "discarded_ms": 1333.16,
+      "samples": 48,
+      "fps": 4.827455185878647,
+      "over_60hz_budget": 48,
+      "metrics": {
+        "wall_ms": {
+          "median": 205.11950000000002,
+          "p95": 220.425,
+          "max": 251.631
+        },
+        "sim_ms": {
+          "median": 208.333,
+          "p95": 241.667,
+          "max": 250.0
+        },
+        "update_ms": {
+          "median": 14.478950000000001,
+          "p95": 16.7039,
+          "max": 20.2125
+        },
+        "render_wall_ms": {
+          "median": 188.3295,
+          "p95": 199.318,
+          "max": 222.244
+        },
+        "gpu_ms": {
+          "median": 160.20100000000002,
+          "p95": 169.614,
+          "max": 181.712
+        },
+        "device_bytes": {
+          "median": 1808662528.0,
+          "p95": 1817149440.0,
+          "max": 1820295168.0
+        }
+      }
+    },
+    {
+      "build": "A",
+      "profile": "interleaved",
+      "fixed_ticks": 1272,
+      "admitted_ms": 10599.55158,
+      "discarded_ms": 1511.74942,
+      "samples": 50,
+      "fps": 4.673592993798049,
+      "over_60hz_budget": 50,
+      "metrics": {
+        "wall_ms": {
+          "median": 208.63,
+          "p95": 253.922,
+          "max": 348.39
+        },
+        "sim_ms": {
+          "median": 208.333,
+          "p95": 250.0,
+          "max": 250.0
+        },
+        "update_ms": {
+          "median": 15.02485,
+          "p95": 17.8423,
+          "max": 22.9507
+        },
+        "render_wall_ms": {
+          "median": 192.152,
+          "p95": 220.942,
+          "max": 235.791
+        },
+        "gpu_ms": {
+          "median": 162.46949999999998,
+          "p95": 173.15,
+          "max": 197.248
+        },
+        "device_bytes": {
+          "median": 1817149440.0,
+          "p95": 1817149440.0,
+          "max": 1817149440.0
+        }
+      }
+    }
+  ]
+}

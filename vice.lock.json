@@ -1,10 +1,10 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "a0e7c400ad2fbb2fb39e066b4b01239a09834d02",
+  "revision": "20342ac0ee8e2ac5c8c2125ed5ac4a742e5cdb68",
   "baseline": "d238264712a999ecba573872b24ef45b62284865",
   "capability_pr": "https://github.com/Pajic-LLC/VICE/pull/435",
-  "status": "Brickell native standard, interleaved and quarter profiles, production/native-telemetry",
+  "status": "Brickell native profiles, point shadow reuse and experimental world radiance, production/native-telemetry",
   "district_shaders": {
     "vice_surface_v3.hlsl": {
       "sha256": "60e49c28fb9e67b2fa7c995cedd24c06463a29522ee1b01a930a8ce28f3067c0",

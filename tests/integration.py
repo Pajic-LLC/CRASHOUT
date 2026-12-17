@@ -1,11 +1,34 @@
 import sys
 from pathlib import Path
 import unittest
+import tempfile
+from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
 from brickell import district_shader
 from native_cadence import summarize
+from native_compare import identity, compare
 
 class Integration(unittest.TestCase):
+    def test_comparison_inputs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for label in ('a', 'b'):
+                player = root / label
+                (player / 'content/runtime-shaders').mkdir(parents=True)
+                (player / 'modules').mkdir()
+                (player / 'vice.runtime.viceproj').write_text('world')
+                (player / 'crashout').write_text(label)
+                (player / 'content/runtime-shaders/kernel').write_text(label)
+                (player / 'modules/game').write_text('same')
+            a, b = root/'a/crashout', root/'b/crashout'
+            left, right = identity(a), identity(b)
+            self.assertEqual(left['assets'], right['assets'])
+            self.assertNotEqual(left['shaders'], right['shaders'])
+            self.assertNotEqual(left['player'], right['player'])
+            (root/'b/modules/game').write_text('changed')
+            with self.assertRaisesRegex(ValueError, 'content or modules'):
+                compare(SimpleNamespace(baseline=a, candidate=b))
+
     def test_shaders(self):
         for path in (Path(__file__).resolve().parents[1]/"tools/brickell_shaders").glob("*.hlsl"):
             self.assertEqual(district_shader(path.name,path.read_bytes()),path.read_bytes())

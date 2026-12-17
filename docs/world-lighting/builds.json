@@ -1,0 +1,17 @@
+{
+  "regression-old": {
+    "player": "a65643af65a67acd2d5091c362133d79023541f04353a7e3b8459e6e2472f282",
+    "assets": "c20a5325c9fbf810f59ca31a5e9174a66973eff03f2716d1c8c1c04f88d1341a",
+    "shaders": "eee6515033557f786f8a26e2324b4cbfbeaff4c465272ff54fa9c970c9a894ea"
+  },
+  "regression-new": {
+    "player": "2ad827346144ddef5cf4edcb09febf984b5ed98b81d2d0b97cff58ecdc42cac4",
+    "assets": "c20a5325c9fbf810f59ca31a5e9174a66973eff03f2716d1c8c1c04f88d1341a",
+    "shaders": "9e43611d94fdd5acba756c9a994b27ee573922873048ae1f90e34a622f8d0d0b"
+  },
+  "experiment": {
+    "player": "b7ecb9ca20896d4e09376e7d099e5a323b66d439c8e24e0f950401448e89f981",
+    "assets": "c20a5325c9fbf810f59ca31a5e9174a66973eff03f2716d1c8c1c04f88d1341a",
+    "shaders": "a462f53b440bdf812f45687c3f183243fcd13ce040f1f057a2dfa64d46aea480"
+  }
+}
