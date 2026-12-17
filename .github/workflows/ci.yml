@@ -18,6 +18,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
+      - name: Check staging paths
+        run: python tests/stage_path.py
       - name: Build pinned public VICE dependency
         shell: python
         run: |
@@ -31,6 +33,8 @@ jobs:
           build=pathlib.Path(os.environ['RUNNER_TEMP'])/'crashout-dependency/build/tools/vice_cli'
           choices=[build/'Release/vice.exe',build/'vice',build/'vice.exe']
           vice=next(p for p in choices if p.is_file())
+          if os.name == 'nt':
+              os.environ['CRASHOUT_STAGE_ROOT'] = str(pathlib.Path(os.environ['RUNNER_TEMP'])/'cr')
           subprocess.run([sys.executable,'tools/smoke.py','--vice',str(vice),'--output','evidence/first-block.json'],check=True)
           subprocess.run([sys.executable,'tools/build.py','--vice',str(vice)],check=True)
       - name: Preserve authoritative inspection evidence
