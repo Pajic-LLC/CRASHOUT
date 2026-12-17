@@ -91,7 +91,7 @@ def signal(a, b):
             "peak_code": max(i for i, count in enumerate(histogram) if count)}
 
 
-def capture(args):
+def capture(args, *, camera_poses=None):
     if any(not re.fullmatch(r"[0-9a-f]{40}", revision)
            for revision in (args.game_revision, args.engine_revision)):
         raise ValueError("Record full game and engine source commit SHAs")
@@ -100,11 +100,14 @@ def capture(args):
         raise ValueError("Engine label differs from the recorded glass QA build")
     if build["project_id"] != "c9000000-0000-4000-8000-000000002329":
         raise ValueError("Expected the composed Brickell game build")
-    cameras = {view: authored_camera(district["review_cameras"][label])
-               for view, label in CAMERAS.items()}
-    for surface in ("tower", "storefront"):
-        if math.dist(cameras[f"{surface}-frontal"][:3], cameras[f"{surface}-grazing"][:3]) < .5:
-            raise ValueError("Frontal and grazing fixtures must use distinct viewpoints")
+    if camera_poses is None:
+        cameras = {view: authored_camera(district["review_cameras"][label])
+                   for view, label in CAMERAS.items()}
+        for surface in ("tower", "storefront"):
+            if math.dist(cameras[f"{surface}-frontal"][:3], cameras[f"{surface}-grazing"][:3]) < .5:
+                raise ValueError("Frontal and grazing fixtures must use distinct viewpoints")
+    else:
+        cameras = {view: authored_camera(pose) for view, pose in camera_poses.items()}
     sky_ids = {time: district["sky_profiles"][key] for time, (key, _) in SKIES.items()}
     if len(set(sky_ids.values())) != 2:
         raise ValueError("Day and night must use distinct authored skies")
@@ -118,7 +121,7 @@ def capture(args):
                                      district=digest(args.district)), shots={})
     if "glass_qa" in build:
         receipt["fingerprints"]["qa_build"] = build["glass_qa"]
-    for name in SHOTS:
+    for name in (f"{view}-{time}" for view in cameras for time in SKIES):
         view, time = name.rsplit("-", 1)
         camera = cameras[view]
         tape = output / f"{name}.input"
