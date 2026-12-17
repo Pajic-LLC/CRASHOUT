@@ -186,6 +186,16 @@ def load_capture(root):
 def compare(baseline, candidate):
     left, a = load_capture(baseline)
     right, b = load_capture(candidate)
+    left_stage = left["fingerprints"].get("qa_build")
+    right_stage = right["fingerprints"].get("qa_build")
+    if left_stage is not None or right_stage is not None:
+        if (left_stage is None or right_stage is None or
+            (left_stage["room_count"], right_stage["room_count"]) != (0, 16) or
+            left["fingerprints"]["capture"] != right["fingerprints"]["capture"] or
+            any(left_stage[k] != right_stage[k]
+                for k in ("engine", "shader_sha256", "cli_sha256")) or
+            left_stage["district_sha256"] == right_stage["district_sha256"]):
+            raise ValueError("Expected matched QA engine/cooker and the authored 0-to-16 room comparison")
     report = {}
     for name in SHOTS:
         x, y = (receipt["shots"][name] for receipt in (left, right))

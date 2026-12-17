@@ -31,12 +31,24 @@ def build(vice, smoke=False, initial_phase=0, *, brickell_bundle=None, tyler=Non
             raise ValueError(f'Invalid build input: {name}')
         inputs[name] = path.read_bytes()
     qa_shader = None
+    qa_receipt = None
     if glass_qa_engine is not None:
         if not brickell_bundle or cache_root is None or smoke or tyler or m3:
             raise ValueError('Glass QA requires an isolated cache and plain Brickell bundle build')
         if cache_root.resolve() == ROOT or ROOT in cache_root.resolve().parents:
             raise ValueError('Glass QA cache must be outside CRASHOUT source')
         qa_shader = glass_qa_shader(glass_qa_engine, vice)
+        with vice.open('rb') as stream:
+            cli_sha256 = hashlib.file_digest(stream, 'sha256').hexdigest()
+        district_bytes = (brickell_bundle/'district.json').read_bytes()
+        review = json.loads(district_bytes).get('glass_review')
+        room_count = len(review['rooms']) if review is not None else 0
+        if review is not None and (room_count != 16 or review['storefront'] != 'Side A'):
+            raise ValueError('Glass QA expected the 16 authored Rise panes and the Side A storefront')
+        qa_receipt = dict(engine=GLASS_QA_ENGINE, shader_sha256=GLASS_QA_SHADER_SHA256,
+                          cli_sha256=cli_sha256,
+                          district_sha256=hashlib.sha256(district_bytes).hexdigest(),
+                          room_count=room_count)
     if brickell_bundle:
         add_district(inputs, brickell_bundle, qa_shader=qa_shader)
     if tyler:
@@ -75,11 +87,8 @@ component c9000000-0000-4000-8000-000000000fa0 1 "SessionState" fields 8 1 integ
         source = source.replace('2 integer 0 3 bool 1', f'2 integer {initial_phase} 3 bool 1', 1)
         world.write_text(source)
     result = command(vice, 'project', 'build', stage / 'crashout.viceproj')
-    if qa_shader is not None:
-        with vice.open('rb') as stream:
-            cli_sha256 = hashlib.file_digest(stream, 'sha256').hexdigest()
-        result['glass_qa'] = dict(engine=GLASS_QA_ENGINE, shader_sha256=GLASS_QA_SHADER_SHA256,
-                                  cli_sha256=cli_sha256)
+    if qa_receipt is not None:
+        result['glass_qa'] = qa_receipt
     return result
 
 if __name__ == '__main__':

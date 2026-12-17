@@ -86,6 +86,23 @@ class GlassReview(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             qa.compare(a, b)
 
+    def test_explicit_qa_requires_authored_room_bundle(self):
+        a = self.capture("mapped-baseline")
+        b = self.capture("mapped-upgrade", change=True)
+        for root, count in ((a, 0), (b, 0)):
+            path = root / "capture.json"
+            receipt = qa.read(path)
+            receipt["fingerprints"]["qa_build"] = dict(room_count=count, engine="a"*40,
+                shader_sha256="same", cli_sha256="same", district_sha256=root.name)
+            qa.write(path, receipt)
+        with self.assertRaisesRegex(ValueError, "0-to-16 room comparison"):
+            qa.compare(a, b)
+        path = b / "capture.json"
+        receipt = qa.read(path)
+        receipt["fingerprints"]["qa_build"]["room_count"] = 16
+        qa.write(path, receipt)
+        self.assertEqual(qa.compare(a, b)["status"], "needs_visual_review")
+
     def test_fails_closed_on_wrong_camera_or_unsupported_binary(self):
         with self.assertRaisesRegex(ValueError, "Wrong fixed camera"):
             self.capture("wrong", wrong=True)

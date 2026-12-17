@@ -45,9 +45,26 @@ a clean engine tree at the exact SHA, matches the CLI's CMake source, and
 accepts only byte-identical reviewed `vice_surface_v3.hlsl` in the bundle
 (SHA-256 `71ea0694e3a74633f25bb2e48c8e0340d5a0310fb10e3c7c7d58a4f287b874a4`). The stock path
 still rejects unreviewed shaders. No private preview materials are needed.
-The baseline and candidate share the same base Blender scene; prepare the
-candidate with the authored glass pass and room packaging, then use its
-`district.json` as the common camera recipe.
+The baseline and candidate share the same mapped Blender scene from
+Hialeah [`cd554ea`](https://github.com/leonpajicc/ProjectHialeah/commit/cd554ea38163f40851dec7f0b35834b1a29fe337).
+Hydrate `brickell/art/arcade.blend` with Git LFS (131,211,386 bytes), then
+run these steps from that Hialeah checkout:
+
+```sh
+"$BLENDER" -b --factory-startup brickell/art/arcade.blend --python-exit-code 1 \
+  -P brickell/art/city_centre.py -- "$SCRATCH/centre.blend"
+"$BLENDER" -b --factory-startup "$SCRATCH/centre.blend" --python-exit-code 1 \
+  -P brickell/art/glass_review.py -- --output "$SCRATCH/glass.blend"
+python -m brickell.package --bundle-only --blend "$SCRATCH/centre.blend" \
+  --blender "$BLENDER" --engine-source "$QA_VICE" --bundle "$SCRATCH/before-bundle"
+python -m brickell.package --bundle-only --window-rooms --blend "$SCRATCH/glass.blend" \
+  --blender "$BLENDER" --engine-source "$QA_VICE" --bundle "$SCRATCH/after-bundle"
+```
+
+Use `$SCRATCH/after-bundle/district.json` as the common `DISTRICT_JSON`
+camera recipe. The build receipt retains each actual bundle hash separately.
+The isolated room comparison requires zero pilot rooms before and exactly
+16 after, with the same capture binary and exact engine/cooker.
 
 ## Exact comparison
 
@@ -59,8 +76,8 @@ the fixed camera, lens and exposure support (VICE drafts #469 and #470).
 A non-matching ordinary executable fails closed. This branch changes no game
 engine pin; don't use a production user build as a stand-in for the candidate.
 If comparing content alone, use the same engine build and executable for both.
-If comparing engine code, use the same authored content for both, carrying
-only the intended engine changes and the same capture support. Record the
+A broader engine-only review using the same authored content should be
+a separate ordinary comparison, not a 0-to-16 room admission result. Record the
 source SHAs from the actual build inputs. The receipt distinguishes these
 operator-supplied source labels from measured binary and staged-build hashes.
 
