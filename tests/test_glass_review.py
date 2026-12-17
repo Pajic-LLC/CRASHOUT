@@ -1,9 +1,11 @@
 """Portable glass QA fixtures. Nothing here claims a native render."""
 import csv
+import hashlib
 import json
 import os
 from pathlib import Path
 import sys
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -12,6 +14,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import glass_review as qa
+import brickell
 
 
 class GlassReview(unittest.TestCase):
@@ -88,6 +91,44 @@ class GlassReview(unittest.TestCase):
             self.capture("wrong", wrong=True)
         with self.assertRaisesRegex(ValueError, "did not acknowledge"):
             self.capture("old-engine", marker=False)
+
+    def test_exact_shader_room_handoff(self):
+        root = self.root
+        candidate = b'fixture: authored window room shader'
+        source = root / 'engine'
+        (source / 'assets/shaders').mkdir(parents=True)
+        source_shader = source / 'assets/shaders/vice_surface_v3.hlsl'
+        source_shader.write_bytes(candidate)
+        for cmd in (['init'], ['add', '.'], ['-c', 'user.name=Fixture',
+                    '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'Fixture']):
+            subprocess.run(['git', '-C', source, *cmd], check=True, capture_output=True)
+        head = subprocess.check_output(['git', '-C', source, 'rev-parse', 'HEAD'], text=True).strip()
+        build = root / 'native'
+        (build / 'tools').mkdir(parents=True)
+        cli = build / 'tools/vice'
+        cli.touch()
+        cache = build / 'CMakeCache.txt'
+        cache.write_text(f'CMAKE_HOME_DIRECTORY:INTERNAL={source}\n')
+        name = source_shader.name
+        sha = hashlib.sha256(candidate).hexdigest()
+        verified_root = brickell.Path(brickell.__file__).parents[1]
+        production = verified_root / 'tools/brickell_shaders' / name
+        with patch.object(brickell, 'GLASS_QA_ENGINE', head), \
+             patch.object(brickell, 'GLASS_QA_SHADER_SHA256', sha):
+            self.assertEqual(brickell.glass_qa_shader(source, cli), candidate)
+            self.assertEqual(brickell.district_shader(name, candidate, qa_shader=candidate), candidate)
+            self.assertEqual(brickell.district_shader(name, production.read_bytes()), production.read_bytes())
+            with self.assertRaisesRegex(ValueError, 'Unreviewed district shader'):
+                brickell.district_shader(name, candidate)
+            with self.assertRaisesRegex(ValueError, 'Unreviewed glass QA surface shader'):
+                brickell.district_shader(name, b'extra', qa_shader=candidate)
+            cache.write_text(f'CMAKE_HOME_DIRECTORY:INTERNAL={root}\n')
+            with self.assertRaisesRegex(ValueError, 'different engine source'):
+                brickell.glass_qa_shader(source, cli)
+            cache.write_text(f'CMAKE_HOME_DIRECTORY:INTERNAL={source}\n')
+            source_shader.write_bytes(b'local modifications')
+            with self.assertRaisesRegex(ValueError, 'unchanged engine checkout'):
+                brickell.glass_qa_shader(source, cli)
 
     def test_fails_on_blank_or_relabelled_sky(self):
         a = self.capture("valid")

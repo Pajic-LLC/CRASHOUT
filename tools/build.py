@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import sys
 
-from brickell import add_district
+from brickell import GLASS_QA_ENGINE, GLASS_QA_SHADER_SHA256, add_district, glass_qa_shader
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -19,7 +19,8 @@ def command(vice, *args):
         raise RuntimeError(result.stdout + '\n' + result.stderr)
     return json.loads(result.stdout)['data']
 
-def build(vice, smoke=False, initial_phase=0, *, brickell_bundle=None, tyler=None, wear=("hair","studs"), m3=None, cache_root=None):
+def build(vice, smoke=False, initial_phase=0, *, brickell_bundle=None, tyler=None, wear=("hair","studs"), m3=None, cache_root=None,
+          glass_qa_engine=None):
     if smoke and brickell_bundle:
         raise ValueError("The vehicle regression requires the original First Block World")
     manifest = json.loads((ROOT / 'build-inputs.json').read_text())
@@ -29,8 +30,15 @@ def build(vice, smoke=False, initial_phase=0, *, brickell_bundle=None, tyler=Non
         if path.is_symlink() or not path.is_file() or '..' in Path(name).parts:
             raise ValueError(f'Invalid build input: {name}')
         inputs[name] = path.read_bytes()
+    qa_shader = None
+    if glass_qa_engine is not None:
+        if not brickell_bundle or cache_root is None or smoke or tyler or m3:
+            raise ValueError('Glass QA requires an isolated cache and plain Brickell bundle build')
+        if cache_root.resolve() == ROOT or ROOT in cache_root.resolve().parents:
+            raise ValueError('Glass QA cache must be outside CRASHOUT source')
+        qa_shader = glass_qa_shader(glass_qa_engine, vice)
     if brickell_bundle:
-        add_district(inputs, brickell_bundle)
+        add_district(inputs, brickell_bundle, qa_shader=qa_shader)
     if tyler:
         import centre
         centre.install(inputs, tyler, wear)
@@ -66,7 +74,13 @@ component c9000000-0000-4000-8000-000000000fa0 1 "SessionState" fields 8 1 integ
         source = source.replace('entity c9000000-0000-4000-8000-000000000005 none', 'entity c9000000-0000-4000-8000-000000000005 none state c9000000-0000-4000-8000-000000000fa0 1 8 1 integer 0 2 integer 0 3 bool 1 4 integer 0 5 integer 0 6 id c9000000-0000-4000-8000-000000000005 7 id c9000000-0000-4000-8000-000000000005 8 integer 0')
         source = source.replace('2 integer 0 3 bool 1', f'2 integer {initial_phase} 3 bool 1', 1)
         world.write_text(source)
-    return command(vice, 'project', 'build', stage / 'crashout.viceproj')
+    result = command(vice, 'project', 'build', stage / 'crashout.viceproj')
+    if qa_shader is not None:
+        with vice.open('rb') as stream:
+            cli_sha256 = hashlib.file_digest(stream, 'sha256').hexdigest()
+        result['glass_qa'] = dict(engine=GLASS_QA_ENGINE, shader_sha256=GLASS_QA_SHADER_SHA256,
+                                  cli_sha256=cli_sha256)
+    return result
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
@@ -79,9 +93,13 @@ if __name__ == '__main__':
     p.add_argument('--wear', nargs='*', choices=['hair','studs','shirt'], default=['hair','studs'])
     p.add_argument('--m3', type=Path, help='Noncommercial preview only, supplied GLB')
     p.add_argument('--cache-root', type=Path)
+    p.add_argument('--glass-qa-engine', type=Path,
+                   help='Opt-in exact window-room QA engine source; requires --brickell-bundle and --cache-root')
     a = p.parse_args()
     if (a.m3 or a.tyler) and (not a.brickell_bundle or a.presentation or a.smoke):
         p.error('Scene preview requires a Brickell bundle and a non-release build')
+    if a.presentation and a.glass_qa_engine:
+        p.error('The glass QA engine is not a presentation release build')
     if a.presentation and (not a.brickell_bundle or a.smoke):
         p.error('Presentation requires the composed Brickell bundle')
     if a.presentation:
@@ -97,5 +115,6 @@ if __name__ == '__main__':
                 paths['review'],paths['output'])
         result['presentation'] = 'approved'
     else:
-        result = build(a.vice.resolve(),a.smoke,brickell_bundle=a.brickell_bundle,tyler=a.tyler,wear=a.wear,m3=a.m3,cache_root=a.cache_root)
+        result = build(a.vice.resolve(),a.smoke,brickell_bundle=a.brickell_bundle,tyler=a.tyler,wear=a.wear,m3=a.m3,cache_root=a.cache_root,
+                       glass_qa_engine=a.glass_qa_engine)
     print(json.dumps(result,indent=2))

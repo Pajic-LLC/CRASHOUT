@@ -96,6 +96,8 @@ def capture(args):
            for revision in (args.game_revision, args.engine_revision)):
         raise ValueError("Record full game and engine source commit SHAs")
     build, district = read(args.build), read(args.district)
+    if "glass_qa" in build and build["glass_qa"]["engine"] != args.engine_revision:
+        raise ValueError("Engine label differs from the recorded glass QA build")
     if build["project_id"] != "c9000000-0000-4000-8000-000000002329":
         raise ValueError("Expected the composed Brickell game build")
     cameras = {view: authored_camera(district["review_cameras"][label])
@@ -114,6 +116,8 @@ def capture(args):
                    source_labels=dict(game=args.game_revision, engine=args.engine_revision),
                    fingerprints=dict(build=build_fingerprint(build), capture=digest(binary),
                                      district=digest(args.district)), shots={})
+    if "glass_qa" in build:
+        receipt["fingerprints"]["qa_build"] = build["glass_qa"]
     for name in SHOTS:
         view, time = name.rsplit("-", 1)
         camera = cameras[view]

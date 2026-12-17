@@ -9,7 +9,7 @@ same review camera export to both captures, including when the baseline's
 district predates those camera names. It is a view recipe, not a substitute
 for building each version with its own assets.
 
-The tower is non-enterable. Review depth, repeat patterns, believable variation
+The BCC Rise tower rooms are non-enterable. Review depth, repeat patterns, believable variation
 and the façade reflection at both angles. Side A is a reachable storefront:
 look for an actual readable interior at normal incidence and increasing
 reflection at grazing incidence; reject a flat/opaque pane, doubled interior,
@@ -17,12 +17,45 @@ side leaks or night lighting that reads as a uniform orange card. Review
 wet and specular effects on their own; these shots cover only the two
 authored skies. Automated image difference is not a taste or physics score.
 
+## QA build admission
+
+Keep the production `vice.lock.json` untouched. On an ARM64 Mac with Xcode
+Metal tools, Blender 4.5, Git LFS, CMake 3.28+, Python 3.11+ and the Hialeah
+Python requirements, point `VICE_DXC` and `VICE_METAL_SHADER_CONVERTER` at
+already provisioned working tools. Use a fresh build of the exact QA commit
+and both neutral bundles exported using that checkout:
+
+```sh
+cmake -S "$QA_VICE" -B "$SCRATCH/vice-build" -DCMAKE_BUILD_TYPE=Release \
+  -DVICE_BUILD_TESTS=OFF -DVICE_BUILD_EDITOR=OFF -DVICE_BUILD_LAB=OFF \
+  -DVICE_BUILD_TOOLS=ON -DVICE_BUILD_PLAYER=ON -DVICE_ENABLE_JOLT_RIGID_BODY=ON
+cmake --build "$SCRATCH/vice-build" --config Release --parallel 4
+VICE_CLI="$SCRATCH/vice-build/tools/vice_cli/vice"
+BASE_CAPTURE="$SCRATCH/vice-build/tools/render_reference/vice_render_reference"
+CANDIDATE_CAPTURE="$BASE_CAPTURE"
+for side in before after; do
+  python tools/build.py --vice "$VICE_CLI" --brickell-bundle "$SCRATCH/$side-bundle" \
+    --glass-qa-engine "$QA_VICE" --cache-root "$SCRATCH/$side-cache" > "$SCRATCH/$side-build.json" || exit 1
+done
+```
+
+`--glass-qa-engine` is deliberately separate from the normal build and cannot
+be combined with the release, smoke, Tyler or M3 preview paths. It requires
+a clean engine tree at the exact SHA, matches the CLI's CMake source, and
+accepts only byte-identical reviewed `vice_surface_v3.hlsl` in the bundle
+(SHA-256 `71ea0694e3a74633f25bb2e48c8e0340d5a0310fb10e3c7c7d58a4f287b874a4`). The stock path
+still rejects unreviewed shaders. No private preview materials are needed.
+The baseline and candidate share the same base Blender scene; prepare the
+candidate with the authored glass pass and room packaging, then use its
+`district.json` as the common camera recipe.
+
 ## Exact comparison
 
 On the same supported Apple Silicon Mac, build two staged games and use the
 same display/host power conditions, view recipe and rendering preset.
-Use an engine capture executable supporting the fixed camera, lens and
-exposure contract (VICE capture-only draft #469 or a verified descendant).
+Use the combined QA VICE checkout
+`2e4c78a61fb61e791f6bd514d299dd9b63a72c34`, which contains the optional room material and
+the fixed camera, lens and exposure support (VICE drafts #469 and #470).
 A non-matching ordinary executable fails closed. This branch changes no game
 engine pin; don't use a production user build as a stand-in for the candidate.
 If comparing content alone, use the same engine build and executable for both.
