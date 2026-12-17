@@ -124,29 +124,29 @@ def weights(p, part, automatic):
     }
 
 
-def relax(rig, rest, initial, phase, seated):
+def relax(rig, rest, initial, phase, seated, coupe=False):
     for bone in rig.pose.bones:
         bone.matrix_basis = initial[bone.name]
     pulse = math.sin(math.tau*phase)
     bpy.context.view_layer.update()
     pelvis = rig.pose.bones["pelvis"]
     pose = pelvis.matrix.copy()
-    pose.translation += Vector((.005*pulse,.045 if seated else 0,-.33 if seated else -.014))
+    pose.translation += Vector((.005*pulse,.045 if seated else 0,(-.54 if coupe else -.33) if seated else -.014))
     pelvis.matrix = pose
     scroll = .013*pulse
     bpy.context.view_layer.update()
     set_orientation(rig.pose.bones["spine_03"],Quaternion((0,0,1),scroll))
     bpy.context.view_layer.update()
     for side, sign in (("l",1),("r",-1)):
-        target = Vector((sign*(.126 if seated else .129),-.44 if seated else .007,.073))
+        target = Vector((sign*(.126 if seated else .129),(-.61 if coupe else -.44) if seated else .007,.073))
         solve_chain(rig,rest,f"thigh_{side}",f"calf_{side}",target,Vector((sign*.15,-.64,.5)))
         foot=rig.pose.bones[f"foot_{side}"]
         matrix=rest[foot.name].copy()
         matrix.translation=foot.head
         foot.matrix=matrix
         bpy.context.view_layer.update()
-        wrist=Vector((sign*(.234 if seated else .234 + .004*pulse),
-                       -.39 if seated else -.041,.932 if seated else .873 + .005*pulse))
+        wrist=Vector((sign*((.172 if coupe else .234) if seated else .234 + .004*pulse),
+                       -.39 if seated else -.041,(.729 if coupe else .932) if seated else .873 + .005*pulse))
         solve_chain(rig,rest,f"upperarm_{side}",f"lowerarm_{side}",wrist,
                     Vector((sign*.19,.61,1.02)))
 
@@ -226,7 +226,7 @@ def bind_body(body, rig):
             mod.show_viewport=False
 
 
-def cook(stage):
+def cook(stage, *, coupe=False):
     objects=[obj for obj in bpy.context.scene.objects if obj.type=="MESH"]
     body=next(obj for obj in objects if obj.name.startswith(PARTS[0][1]))
     rig=skeleton()
@@ -287,7 +287,7 @@ def cook(stage):
             if name in GAITS:
                 solve_pose(rig,rest,initial,replace(GAITS[name],stride=stride),phase)
             else:
-                relax(rig,rest,initial,phase,name=="ride")
+                relax(rig,rest,initial,phase,name=="ride",coupe)
             poses.append([trs(bone.parent.matrix.inverted()@bone.matrix if bone.parent else bone.matrix)
                           for bone in pose_bones])
         poses.append(poses[0])

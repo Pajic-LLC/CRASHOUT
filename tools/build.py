@@ -19,7 +19,7 @@ def command(vice, *args):
         raise RuntimeError(result.stdout + '\n' + result.stderr)
     return json.loads(result.stdout)['data']
 
-def build(vice, smoke=False, initial_phase=0, *, brickell_bundle=None):
+def build(vice, smoke=False, initial_phase=0, *, brickell_bundle=None, tyler=None, wear=("hair","studs"), m3=None, cache_root=None):
     if smoke and brickell_bundle:
         raise ValueError("The vehicle regression requires the original First Block World")
     manifest = json.loads((ROOT / 'build-inputs.json').read_text())
@@ -31,6 +31,12 @@ def build(vice, smoke=False, initial_phase=0, *, brickell_bundle=None):
         inputs[name] = path.read_bytes()
     if brickell_bundle:
         add_district(inputs, brickell_bundle)
+    if tyler:
+        import centre
+        centre.install(inputs, tyler, wear)
+    if m3:
+        import m3_preview
+        m3_preview.install(inputs, m3)
     lock = (ROOT / 'vice.lock.json').read_bytes()
     # CMake module builds record absolute SDK source paths. Never share their
     # build tree across engine installations, even at the same locked revision.
@@ -44,7 +50,7 @@ def build(vice, smoke=False, initial_phase=0, *, brickell_bundle=None):
         cache = Path(os.environ['LOCALAPPDATA'])
     else:
         cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
-    stage = cache / 'Pajic/CRASHOUT' / digest.hexdigest() / 'project'
+    stage = (cache_root or cache / 'Pajic/CRASHOUT') / digest.hexdigest() / 'project'
     stage.mkdir(parents=True, exist_ok=True)
     for name, content in inputs.items():
         dest = stage / name
@@ -69,7 +75,13 @@ if __name__ == '__main__':
     p.add_argument('--brickell-bundle', type=Path, help='Play the composed Hialeah arcade district')
     p.add_argument('--presentation', type=Path,
                    help='Release gate settings with engine, capture, baseline, review and output paths')
+    p.add_argument('--tyler', type=Path, help='Cook directory from centre_tyler.py')
+    p.add_argument('--wear', nargs='*', choices=['hair','studs','shirt'], default=['hair','studs'])
+    p.add_argument('--m3', type=Path, help='Noncommercial preview only, supplied GLB')
+    p.add_argument('--cache-root', type=Path)
     a = p.parse_args()
+    if (a.m3 or a.tyler) and (not a.brickell_bundle or a.presentation or a.smoke):
+        p.error('Scene preview requires a Brickell bundle and a non-release build')
     if a.presentation and (not a.brickell_bundle or a.smoke):
         p.error('Presentation requires the composed Brickell bundle')
     if a.presentation:
@@ -85,5 +97,5 @@ if __name__ == '__main__':
                 paths['review'],paths['output'])
         result['presentation'] = 'approved'
     else:
-        result = build(a.vice.resolve(),a.smoke,brickell_bundle=a.brickell_bundle)
+        result = build(a.vice.resolve(),a.smoke,brickell_bundle=a.brickell_bundle,tyler=a.tyler,wear=a.wear,m3=a.m3,cache_root=a.cache_root)
     print(json.dumps(result,indent=2))

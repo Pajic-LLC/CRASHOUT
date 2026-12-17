@@ -1,5 +1,7 @@
 # CRASHOUT — First Block
 
+For the playable Brickell branch, see the [Tyler, City Centre and M3 build guide](docs/CENTRE.md). The supplied car is restricted to noncommercial use.
+
 CRASHOUT is VICE's first production-driving game project. This private repository
 owns the world, assets, handling setup, player controls, vehicle damage rules,
 contact relationships and its acceptance scenario. VICE remains a separate engine.
@@ -11,7 +13,7 @@ as human input. It never teleports to complete the scenario or fabricates damage
 The production target is the [first believable minute](docs/SHOWCASE_GATE.md): Tyler seated naturally in his car, convincing cabin presentation and audio, analog driving on this compact block, and authored daytime and night conditions. The current walk/crash/talk loop is a technical regression route. It does not replace or pass that showcase gate. Broad city and system expansion waits for the quality gate.
 
 The exact Tyler source joins the supplied head to the Blender Realistic Male
-base in its original A-pose. The game continues to use the existing rigged body
+base in its original A-pose. The First Block regression uses the existing rigged body
 pending animation retargeting to the exact source. The Blender assembly keeps
 the supplied head, groom and shorts separate from the base. The display masks
 can be switched off to inspect the full original surfaces.

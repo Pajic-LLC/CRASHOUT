@@ -1,12 +1,13 @@
 """Package the cooked internal build without altering content or renderer defaults."""
+import argparse
+import shutil
 import json
 import plistlib
 import shlex
 from pathlib import Path
 import subprocess
-import sys
 
-def package(build, app):
+def package(build, app, *, centre_plan=None):
     profiles=('interleaved','quarter')
     if app.exists() or app.suffix!='.app' or any(app.with_suffix(f'.{name}.command').exists() for name in profiles):
         raise ValueError('Choose a new .app directory')
@@ -15,6 +16,10 @@ def package(build, app):
     launcher=contents/'MacOS'/'Launch'
     launcher.parent.mkdir(parents=True)
     subprocess.run(['ditto',source,contents/'Resources'/'runtime'],check=True)
+    if centre_plan is not None:
+        credits = Path(__file__).resolve().parents[1] / 'docs' / 'CENTRE.md'
+        shutil.copyfile(credits, contents / 'Resources' / 'SceneCredits.md')
+        shutil.copyfile(centre_plan, contents / 'Resources' / 'centre-plan.json')
     launcher.write_text("""#!/bin/sh
 cd "$(dirname "$0")/../Resources/runtime" || exit 1
 export VICE_GAMEPLAY_WINDOW=1080p
@@ -37,4 +42,9 @@ exec "$PWD/crashout" "$@"
         CFBundleVersion='1',NSHighResolutionCapable=True)))
 
 if __name__=='__main__':
-    package(json.loads(Path(sys.argv[1]).read_text()), Path(sys.argv[2]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('build', type=Path)
+    parser.add_argument('app', type=Path)
+    parser.add_argument('--centre-plan', type=Path, help='Include Brickell credits and ODbL map data')
+    args = parser.parse_args()
+    package(json.loads(args.build.read_text()), args.app, centre_plan=args.centre_plan)

@@ -10,7 +10,14 @@ import subprocess
 SPACE, A, D, E, G, Q, R, S, T, V, W, DAY, NIGHT = 5,16,19,20,22,32,33,34,35,37,38,43,44
 
 # Native key events at times in seconds. Gameplay and physics own the motion.
+H, J, K = 23, 25, 26
 ROUTES = {
+    "centre-wardrobe": (16, [
+        *((Q,.6+.195*i,.69+.195*i) for i in range(11)),
+        (V,4.8,4.94),(H,6.2,6.35),(J,6.5,6.65),(K,6.9,7.05),
+        (V,8.1,8.25),(NIGHT,9.4,9.55),
+        *((R,11+.185*i,11.09+.185*i) for i in range(11)),
+    ]),
     "walk": (15, [
         (W,.8,4.45),(G,2.65,2.67),(SPACE,3.45,4.20),(G,4.25,4.27),
         (Q,5.15,5.17),(Q,5.45,5.47),(Q,5.75,5.77),

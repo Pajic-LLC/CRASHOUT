@@ -56,7 +56,11 @@ bool schema(
   }
   return c.register_component_schema(s) == Result::success;
 }
+#if __has_include("m3_preview.hpp")
+constexpr Vector3 driver_seat{.30F, -.686F, -.20F};
+#else
 constexpr Vector3 driver_seat{-.35F, -.64F, -.15F};
+#endif
 constexpr RelationKey knows() { return {id(1), id(4100), id(3)}; }
 constexpr RelationKey owns() { return {id(3), id(4101), id(2)}; }
 Quaternion multiply(Quaternion a,Quaternion b) {return {a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y,a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x,a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w,a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z};}
@@ -89,7 +93,21 @@ void set_brickell_look(Context &context, bool night) {
                       : "Incomplete Brickell lighting update");
 }
 #endif
+#if __has_include("centre_wardrobe.hpp")
+#include "centre_wardrobe.hpp"
+#endif
 class Crashout final : public Game {
+#if __has_include("centre_wardrobe.hpp")
+  bool espresso_ = false, indigo_ = false, gold_ = false;
+  void toggle_finish(Context &c, bool &active, unsigned part, unsigned normal, unsigned alternate) {
+    if (c.set_render_material(id(part), id(active ? normal : alternate)) == Result::success) {
+      active = !active;
+      c.log(LogLevel::info, "Tyler material changed");
+    } else {
+      c.log(LogLevel::error, "Tyler material change rejected");
+    }
+  }
+#endif
   bool forward_ = false, back_ = false, left_ = false, right_ = false,
        brake_ = false, orbit_ = false;
   FollowCamera camera_;
@@ -277,6 +295,11 @@ public:
 #if __has_include("brickell_lighting_bindings.hpp")
       if (k == Key::digit_1 || k == Key::digit_2) set_brickell_look(c, k == Key::digit_2);
 #endif
+#if __has_include("centre_wardrobe.hpp")
+      if (k == Key::h && has_hair) toggle_finish(c, espresso_, 8655, 8682, 8770);
+      if (k == Key::j && has_studs) toggle_finish(c, gold_, 8657, 8683, 8772);
+      if (k == Key::k) toggle_finish(c, indigo_, 8653, 8761, 8771);
+#endif
       if(k==Key::q) camera_.orbit(-.26179939F,0);
       if(k==Key::r) camera_.orbit(.26179939F,0);
       if(k==Key::c) camera_.zoom();
@@ -429,6 +452,13 @@ public:
     }
     const float actual_speed=std::hypot(locomotion.velocity.x,locomotion.velocity.z);
     checked(c, gait_.animate(c,id(1),actual_speed,dt,attachment.attached != 0), session);
+#if __has_include("m3_preview.hpp")
+    if (attachment.attached) {
+      // Carrier offsets follow the chassis, but the character retains its walking yaw.
+      const auto &q = car.rotation;
+      checked(c, c.set_character_facing(id(1), {q[0], q[1], q[2], q[3]}), session);
+    }
+#endif
     if(!attachment.attached) {
       if(actual_speed>.08F) {
         const auto &q=player.rotation;
