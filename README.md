@@ -126,3 +126,20 @@ animation layers, garment simulation and production NPC assets remain open.
 native frame timestamps and the VICE stereo mix. It requires the patched
 `vice_render_reference` tool and an FFmpeg executable. The capture cadence is
 variable and the rendered frame sample count is reported separately.
+
+### Brickell native lighting comparison
+
+Run the macOS app for standard rendering. The sibling
+`CRASHOUT Brickell.interleaved.command` launches the same package with an
+alternate lighting profile. Keep both together. It traces diffuse lighting
+and ambient visibility on complementary pixels each frame, retaining
+directional ray shadows and reflections. Thin geometry and moving edges can
+show more noise. The HUD identifies the active profile and actual pixel size.
+
+On the M2 Pro the initial 1080p window runs measured 4.64 and 6.20 FPS
+respectively. Both fail the gameplay budget. Reproduce with
+`tools/native_cadence.py` and the same staged executable, once per
+`--profile standard` and `--profile interleaved`. Pass a fresh output directory
+for each. The tool stops its own test process after sampling. Use the
+engine's compare_gameplay_profiles.py on fixed-tick replay captures to check
+visual drift separately.

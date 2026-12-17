@@ -1,12 +1,13 @@
 """Package the cooked internal build without altering content or renderer defaults."""
 import json
 import plistlib
+import shlex
 from pathlib import Path
 import subprocess
 import sys
 
 def package(build, app):
-    if app.exists() or app.suffix!='.app':
+    if app.exists() or app.suffix!='.app' or app.with_suffix('.interleaved.command').exists():
         raise ValueError('Choose a new .app directory')
     source=Path(build['game_executable']).parent
     contents=app/'Contents'
@@ -16,11 +17,18 @@ def package(build, app):
     launcher.write_text("""#!/bin/sh
 cd "$(dirname "$0")/../Resources/runtime" || exit 1
 export VICE_GAMEPLAY_WINDOW=1080p
-export VICE_GAMEPLAY_RENDER_PROFILE=standard
+export VICE_GAMEPLAY_RENDER_PROFILE="${VICE_GAMEPLAY_RENDER_PROFILE:-standard}"
 export VICE_RUNTIME_HUD="${VICE_RUNTIME_HUD:-1}"
 exec "$PWD/crashout" "$@"
 """)
     launcher.chmod(0o755)
+    # Both shortcuts run the same content and executable.
+    shortcut=app.with_suffix('.interleaved.command')
+    with shortcut.open('x') as stream:
+        stream.write('#!/bin/sh\ncd "$(dirname "$0")" || exit 1\n'
+                     'export VICE_GAMEPLAY_RENDER_PROFILE=interleaved\n'
+                     'exec '+shlex.quote('./'+app.name+'/Contents/MacOS/Launch')+' "$@"\n')
+    shortcut.chmod(0o755)
     (contents/'Info.plist').write_bytes(plistlib.dumps(dict(
         CFBundleName='CRASHOUT Brickell Internal',CFBundleExecutable='Launch',
         CFBundleIdentifier='com.pajic.crashout.brickell.internal',CFBundlePackageType='APPL',

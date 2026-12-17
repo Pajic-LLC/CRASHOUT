@@ -10,9 +10,11 @@ import subprocess
 import time
 
 
-def summarize(rows):
-    if not rows or any((r['profile'],r['width'],r['height']) != ('standard','1920','1080') for r in rows):
-        raise ValueError('Expected uninterrupted standard 1920x1080 gameplay')
+def summarize(rows,profile='standard'):
+    if profile not in ('standard','interleaved'):
+        raise ValueError('Unsupported test profile')
+    if not rows or any((r['profile'],r['width'],r['height']) != (profile,'1920','1080') for r in rows):
+        raise ValueError(f'Expected uninterrupted {profile} 1920x1080 gameplay')
     first = int(rows[0]['frame'])
     if any(int(row['frame']) != first+i for i,row in enumerate(rows)):
         raise ValueError('Missing runtime frames')
@@ -32,7 +34,7 @@ def summarize(rows):
             raise ValueError('Simulation diverged by more than one fixed tick')
         timing=dict(fixed_ticks=ticks,admitted_ms=admitted,
                     discarded_ms=sum(float(r['discarded_ms']) for r in rows))
-    return dict(**timing,samples=len(rows),fps=1000*len(rows)/elapsed,
+    return dict(profile=profile,**timing,samples=len(rows),fps=1000*len(rows)/elapsed,
                 over_60hz_budget=sum(float(r['wall_ms'])>1000/60 for r in rows),metrics=metrics)
 
 
@@ -41,13 +43,14 @@ if __name__=='__main__':
     parser.add_argument('executable',type=Path)
     parser.add_argument('output',type=Path)
     parser.add_argument('--samples',type=int,default=120)
+    parser.add_argument('--profile',choices=('standard','interleaved'),default='standard')
     args=parser.parse_args()
     if args.samples < 1: parser.error('samples must be positive')
     dest=args.output.resolve()
     dest.mkdir(parents=True,exist_ok=False)
     trace=dest/'native.csv'
     exe=args.executable.resolve()
-    env=dict(os.environ,VICE_GAMEPLAY_WINDOW='1080p',VICE_GAMEPLAY_RENDER_PROFILE='standard',
+    env=dict(os.environ,VICE_GAMEPLAY_WINDOW='1080p',VICE_GAMEPLAY_RENDER_PROFILE=args.profile,
              VICE_RUNTIME_HUD='1',VICE_RUNTIME_TRACE=str(trace))
     with (dest/'native.log').open('w') as log:
         game=subprocess.Popen([exe],cwd=exe.parent,env=env,stdout=log,stderr=subprocess.STDOUT)
@@ -66,7 +69,7 @@ if __name__=='__main__':
     lines=trace.read_bytes().splitlines(keepends=True)
     if not lines[-1].endswith(b'\n'): lines.pop()
     trace.write_bytes(b''.join(lines))
-    with trace.open() as f: result=summarize(list(csv.DictReader(f)))
+    with trace.open() as f: result=summarize(list(csv.DictReader(f)),args.profile)
     text=json.dumps(result,indent=2)
     (dest/'summary.json').write_text(text+'\n')
     print(text)
