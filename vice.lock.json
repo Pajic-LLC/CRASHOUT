@@ -1,8 +1,8 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "d238264712a999ecba573872b24ef45b62284865",
+  "revision": "46cb7df7e32890e40bc144a86ad96d7310d65fb9",
   "baseline": "eea1edb6a580815af6646713780c1e35f27483ee",
   "capability_pr": "https://github.com/Pajic-LLC/VICE/pull/435",
-  "status": "integrated on VICE main; showcase, character fidelity and contact realism remain below acceptance"
+  "status": "unified VICE candidate; existing game content and acceptance criteria unchanged"
 }
