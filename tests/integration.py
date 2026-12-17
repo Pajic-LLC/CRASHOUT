@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 import unittest
@@ -5,7 +6,8 @@ import tempfile
 from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
 from brickell import district_shader
-from native_cadence import summarize
+from native_cadence import summarize, measurement
+from world_reuse import DOCS, rows, check_route, visual_summary, ray_summary
 from native_compare import identity, compare
 
 class Integration(unittest.TestCase):
@@ -25,9 +27,58 @@ class Integration(unittest.TestCase):
             self.assertEqual(left['assets'], right['assets'])
             self.assertNotEqual(left['shaders'], right['shaders'])
             self.assertNotEqual(left['player'], right['player'])
+            with self.assertRaisesRegex(ValueError, 'identical players'):
+                compare(SimpleNamespace(baseline=a, candidate=b, world_ray_reuse='trace'))
             (root/'b/modules/game').write_text('changed')
             with self.assertRaisesRegex(ValueError, 'content or modules'):
                 compare(SimpleNamespace(baseline=a, candidate=b))
+
+    def test_native_windows(self):
+        for i, label in enumerate('ABBA', 1):
+            data = rows(DOCS / f'world-lighting/abfinal/{i}-{label}/native.csv')
+            run = measurement(data, 'interleaved', 4, 44)
+            self.assertEqual((run['first_frame'], run['samples']), (6, 44))
+            self.assertEqual(run['fps'], summarize(data[4:48], 'interleaved')['fps'])
+            with self.assertRaises(ValueError):
+                measurement(data[:47], 'interleaved', 4, 44)
+            with self.assertRaises(ValueError):
+                measurement(data[:3] + data[4:], 'interleaved', 4, 40)
+
+    def test_route(self):
+        base = DOCS / 'world-lighting'
+        data = rows(base / 'world/frames.csv')
+        check_route(data, 'interleaved')
+        for change in (dict(gi_active='0'), dict(camera_x='nan'), dict(camera_sky='different'),
+                       dict(world_ticks='1'), dict(ray_instances='0'), dict(frame='7')):
+            with self.assertRaises(ValueError):
+                check_route([dict(data[0], **change)] + data[1:], 'interleaved')
+        report = json.loads((base / 'compare-screen-world.json').read_text())
+        summary = visual_summary(report)
+        self.assertEqual(summary['display']['changed_pixels'], 23237)
+        self.assertEqual(summary['display']['peak'], 29)
+        with self.assertRaises(ValueError):
+            visual_summary(dict(report, size=[641, 361]))
+        with self.assertRaises(ValueError):
+            visual_summary(dict(report, frames=report['frames'][:-1]))
+        report['frames'][0]['display']['edge_count'] = 0
+        with self.assertRaises(ValueError):
+            visual_summary(report)
+
+    def test_counters(self):
+        def log(saved):
+            return '\n'.join(f'VICE_WORLD_RAY_COUNTERS frame={n} eligible=100 '
+                             f'traced={100-saved} reused={saved}' for n in range(1, 30))
+        self.assertEqual(ray_summary('', '')['status'], 'unavailable')
+        self.assertEqual(ray_summary(log(0), log(0))['status'], 'no_reduction')
+        result = ray_summary(log(0), log(20))
+        self.assertEqual((result['control_traced'], result['candidate_traced']), (1700, 1360))
+        for invalid in ['', log(20).replace('frame=18 ', 'frame=17 '),
+                        log(20).replace('traced=80', 'traced=79'),
+                        log(20).replace('eligible=100 traced=80', 'eligible=99 traced=79')]:
+            with self.assertRaises(ValueError):
+                ray_summary(log(0), invalid)
+        with self.assertRaises(ValueError):
+            ray_summary(log(1), log(20))
 
     def test_shaders(self):
         for path in (Path(__file__).resolve().parents[1]/"tools/brickell_shaders").glob("*.hlsl"):

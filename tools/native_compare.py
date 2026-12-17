@@ -36,18 +36,29 @@ def compare(args):
     fingerprints = {label: identity(player) for label, player in players.items()}
     if fingerprints['A']['assets'] != fingerprints['B']['assets']:
         raise ValueError('Staged game content or modules differ')
+    modes = {'A': None, 'B': None}
+    if args.world_ray_reuse:
+        if fingerprints['A'] != fingerprints['B']:
+            raise ValueError('World ray A/B requires identical players, shaders and game content')
+        modes = {'A': 'trace' if args.world_ray_reuse == 'trace' else None, 'B': '1'}
     args.output.mkdir(parents=True, exist_ok=False)
-    env = os.environ.copy()
-    for name in ('VICE_WORLD_RADIANCE', 'VICE_METAL_PASS_PROFILE', 'VICE_LEGACY_FORWARD_PROFILE'):
-        env.pop(name, None)
-    result = dict(fingerprints=fingerprints, profile=args.profile, runs=[])
+    result = dict(fingerprints=fingerprints, profile=args.profile, runs=[],
+                  requested_world_ray_reuse=modes, complete=False)
     for index, label in enumerate('ABBA', 1):
         folder = args.output / f'{index}-{label}'
+        # Never include diagnostic readback, old hit-radiance reuse or other overrides.
+        env = {k: v for k, v in os.environ.items() if not k.startswith('VICE_')}
+        if modes[label]:
+            env['VICE_WORLD_RAY_REUSE'] = modes[label]
         subprocess.run([sys.executable, Path(__file__).with_name('native_cadence.py'),
                         players[label], folder, '--profile', args.profile,
-                        '--samples', str(args.samples)], env=env, check=True)
+                        '--samples', str(args.samples), '--warmup', str(args.warmup)],
+                       env=env, check=True)
         run = json.loads((folder / 'summary.json').read_text())
+        if index > 1 and run['first_frame'] != result['runs'][0]['first_frame']:
+            raise ValueError('Mismatched native sampling windows')
         result['runs'].append(dict(build=label, **run))
+        result['complete'] = index == 4
         (args.output / 'comparison.json').write_text(json.dumps(result, indent=2) + '\n')
 
 
@@ -58,4 +69,7 @@ if __name__ == '__main__':
     parser.add_argument('output', type=Path)
     parser.add_argument('--profile', choices=('standard', 'interleaved', 'quarter'), default='standard')
     parser.add_argument('--samples', type=int, default=120)
+    parser.add_argument('--warmup', type=int, default=0, help='Native frames excluded at startup')
+    parser.add_argument('--world-ray-reuse', choices=('default', 'trace'),
+                        help='Use the same player twice. A is this control, B requests ray reuse.')
     compare(parser.parse_args())

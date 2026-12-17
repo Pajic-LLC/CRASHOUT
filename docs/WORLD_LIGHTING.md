@@ -38,3 +38,49 @@ Use Python 3.11 or newer and tools/native_compare.py with two staged crashout ex
 See VICE tools/render_reference/README.md for matched world and point-shadow captures. Under docs/world-lighting, uncached and cached are before and after point shadow reuse. Screen and world compare standard screen history with optional world reuse before indexing. Indexed is the final default cache policy with interleaved lighting. The world-small directory records a 641×361 run. Hash files list reference then candidate.
 
 The next experiment should isolate traversal cost with paired GPU counter traces under a stable power and clock state. Test world-space reuse against independent direct and indirect reference buffers before using it to skip rays. The present samples depend on visible screen color and can retain view-dependent or outdated local lighting.
+
+## Exact sky-miss experiment (not enabled or pinned)
+
+Use a Release Metal player, staged kernels (including `vice_runtime_world_ray_reuse`),
+`vice_render_reference` with gameplay support, and `compare_gameplay_profiles.py`
+from the **same** experimental VICE checkout. Install the VICE render-reference
+Python dependencies. The existing 20342ac game pin cannot exercise this mode.
+Use fresh output directories outside the repo. Keep at least 2.5 GiB free.
+
+```sh
+python3 tools/world_reuse.py "$PLAYER" "$CAPTURE" "$COMPARATOR" "$OUT/route" --profile interleaved
+```
+
+This runs the archived day/night drive at 1920×1080. The candidate requests
+`VICE_WORLD_RAY_REUSE=1`. One control leaves it unset to expose any sampling
+changes; the other uses `trace` to force traversal with the candidate's sample
+sequence. The old post-hit `VICE_WORLD_RADIANCE` experiment stays off. All
+five passes must match the 18 archived checkpoints (world time, camera, sky,
+GI, directional ray state and ray instances). The three uninstrumented passes
+retain display, raw and resolved captures. Check both per-frame JSON reports,
+especially temporal changes, edges and transitions, not just the averages.
+
+Two additional passes collect `VICE_WORLD_RAY_COUNTERS=1` logs without saving
+images. The GPU reports the previous submission, so compare only the first
+17 checkpoints after 12 warmups. Require consecutive, paired frame IDs, equal
+eligible work and traced + reused = eligible. Missing evidence is not a hit.
+Exit 2 means a visual difference, no demonstrated reduction or unavailable
+counters; malformed data or a broken run raises an error. Exit 0 means fewer
+diffuse rays versus forced trace and identical RGB on this route only. Neither
+a pass nor a lower ray count proves better lighting or higher native FPS.
+
+For native cadence, keep host power, activity and window state fixed. Leave
+the player at spawn and do not run any capture or analysis alongside it.
+
+```sh
+for control in default trace; do
+    python3 tools/native_compare.py "$PLAYER" "$PLAYER" "$OUT/native-$control" \
+        --profile interleaved --warmup 12 --samples 48 --world-ray-reuse "$control" || exit 1
+done
+```
+
+Each A/B/B/A run excludes the requested warmup, summarizes exactly 48 frames
+and retains all complete rows in native.csv. Compare only completed reports
+with the same staged fingerprints and profile as the route. These are requested
+modes, not proof of shader activity. Never infer ray savings from timings, or
+promote a sampling change without motion and independent lighting review.
