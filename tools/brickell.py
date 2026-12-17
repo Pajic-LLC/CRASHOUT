@@ -3,6 +3,7 @@ import hashlib
 import json
 from math import cos, sin, tan
 from pathlib import Path
+import subprocess
 from uuid import UUID, uuid5
 
 from arcade_population import world_rows
@@ -134,9 +135,42 @@ def arcade_world(world, data):
     return '\n'.join(active) + '\n'
 
 
-def district_shader(name, source):
+GLASS_QA_ENGINE = '2e4c78a61fb61e791f6bd514d299dd9b63a72c34'
+GLASS_QA_SHADER_SHA256 = '71ea0694e3a74633f25bb2e48c8e0340d5a0310fb10e3c7c7d58a4f287b874a4'
+
+
+def glass_qa_shader(source, vice):
+    """Resolve a deliberately isolated, exact engine source and shader handoff."""
+    source = source.resolve(strict=True)
+    head = subprocess.check_output(['git', '-C', source, 'rev-parse', 'HEAD'], text=True).strip()
+    if head != GLASS_QA_ENGINE:
+        raise ValueError(f'Glass QA requires engine {GLASS_QA_ENGINE}, got {head}')
+    if subprocess.run(['git', '-C', source, 'diff', '--quiet', 'HEAD', '--']).returncode:
+        raise ValueError('Glass QA requires an unchanged engine checkout')
+    for parent in vice.resolve(strict=True).parents:
+        cache = parent / 'CMakeCache.txt'
+        if cache.is_file():
+            lines = cache.read_text(encoding='utf-8').splitlines()
+            homes = [row.split('=', 1)[1] for row in lines
+                     if row.startswith('CMAKE_HOME_DIRECTORY:INTERNAL=')]
+            if len(homes) != 1 or Path(homes[0]).resolve() != source:
+                raise ValueError('Glass QA CLI was configured from a different engine source')
+            break
+    else:
+        raise ValueError('Glass QA requires a fresh CMake build of the exact engine checkout')
+    candidate = (source/'assets/shaders/vice_surface_v3.hlsl').read_bytes()
+    if hashlib.sha256(candidate).hexdigest() != GLASS_QA_SHADER_SHA256:
+        raise ValueError('Glass QA shader source does not match the reviewed SHA-256')
+    return candidate
+
+
+def district_shader(name, source, *, qa_shader=None):
     """Upgrade known legacy VICE shaders. Never silently replace custom artwork."""
     pins = json.loads((Path(__file__).resolve().parents[1]/'vice.lock.json').read_text())['district_shaders']
+    if name == 'vice_surface_v3.hlsl' and qa_shader is not None:
+        if (hashlib.sha256(qa_shader).hexdigest() != GLASS_QA_SHADER_SHA256 or source != qa_shader):
+            raise ValueError('Unreviewed glass QA surface shader in district bundle')
+        return qa_shader
     pin = pins.get(name)
     if not pin:
         return source
@@ -148,19 +182,22 @@ def district_shader(name, source):
     return approved
 
 
-def add_district(inputs, bundle):
+def add_district(inputs, bundle, *, qa_shader=None):
     manifest = bundle / 'district.json'
     assets = bundle / 'runtime-assets'
     district = json.loads(manifest.read_text())
     materials = district['named_materials']
     if not materials or len(set(materials.values())) != len(materials):
         raise ValueError("Brickell's material names must have distinct VICE resource IDs")
+    shader_path = assets/'shaders/vice_surface_v3.hlsl'
+    if qa_shader is not None and (not shader_path.is_file() or shader_path.is_symlink()):
+        raise ValueError('Glass QA bundle lacks its regular surface shader source')
     for file in sorted(assets.rglob('*')):
         if file.is_file() and not file.is_symlink():
             relative = file.relative_to(assets).as_posix()
             source = file.read_bytes()
             if file.parent == assets/'shaders':
-                source = district_shader(file.name, source)
+                source = district_shader(file.name, source, qa_shader=qa_shader)
             inputs['assets/' + relative] = source
     inputs['game/brickell_lighting_bindings.hpp'] = lighting_bindings(district).encode()
     inputs[FIRST_BLOCK] = arcade_world(inputs[FIRST_BLOCK].decode(), district).encode()
