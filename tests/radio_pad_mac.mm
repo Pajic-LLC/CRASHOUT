@@ -24,7 +24,11 @@ int main() {
     CHECK(p.connected && p.hold && !p.cancel && p.x>.45f && p.y<-.7f);
     [a.extendedGamepad.buttonB setValue:1.f];
     p=api.readList(@[a]);
-    CHECK(p.hold && p.cancel);
+    CHECK(p.hold && p.cancel && !p.off);
+    [a.extendedGamepad.buttonX setValue:1.f];
+    CHECK(api.readList(@[a]).off);
+    [a.extendedGamepad.buttonX setValue:0.f];
+    CHECK(!api.readList(@[a]).off);
     [a.extendedGamepad.buttonB setValue:0];
     [a.extendedGamepad.dpad setValueForXAxis:0.f yAxis:0.f];
     [a.extendedGamepad.rightThumbstick setValueForXAxis:-1.f yAxis:1.f];
