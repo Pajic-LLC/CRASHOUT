@@ -7,6 +7,25 @@ AudioSnapshot speakers[4];
 bool seat=true;
 bool is_player(EntityId e){return same_entity(e,id(1));}
 int number(EntityId e){for(int i=0;i<4;++i)if(same_entity(e,id(8420+i)))return i;return -1;}
+void focus_request_test(){
+  struct Legacy {unsigned size=sizeof(Legacy); float untouched=18;};
+  struct Capable {
+    unsigned size=sizeof(Capable),offline_focus_available=0,offline_focus_held=0;
+    float background_blur_pixels=0;
+  };
+  Legacy legacy;
+  crashout_radio::request_focus(legacy,true);assert(legacy.untouched==18);
+  Capable frame;
+  crashout_radio::request_focus(frame,true);assert(!frame.offline_focus_held&&!frame.background_blur_pixels);
+  frame.offline_focus_available=1;
+  crashout_radio::request_focus(frame,true);assert(frame.offline_focus_held&&frame.background_blur_pixels>3);
+  crashout_radio::request_focus(frame,false);assert(!frame.offline_focus_held&&!frame.background_blur_pixels);
+  frame.offline_focus_available=2;
+  crashout_radio::request_focus(frame,true);assert(!frame.offline_focus_held&&!frame.background_blur_pixels);
+  frame.size=offsetof(Capable,background_blur_pixels);frame.background_blur_pixels=5;
+  frame.offline_focus_available=1;
+  crashout_radio::request_focus(frame,true);assert(!frame.offline_focus_held&&frame.background_blur_pixels==5);
+}
 void controls_test(){
   HostApi h;
   h.read_character_attachment=[](void*, EntityId e,CharacterAttachmentSnapshot* snap) noexcept {
@@ -39,4 +58,4 @@ void controls_test(){
   key(Key::t,true);assert(!v().visible);seat=true;key(Key::t,true);key(Key::digit_0,true);key(Key::t,false);assert(v().tuned==-1);
 }
 }
-int main(){controls_test();}
+int main(){controls_test();focus_request_test();}

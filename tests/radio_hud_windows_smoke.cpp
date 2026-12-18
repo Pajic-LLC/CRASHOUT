@@ -21,6 +21,9 @@ int main(int argc,char** argv){
     pixels=a.GetAlpha()>245&&a.GetRed()>180&&a.GetGreen()<60&&i.GetAlpha()>245&&
       std::abs(int(i.GetRed())-int(i.GetGreen()))<3&&std::abs(int(i.GetRed())-int(i.GetBlue()))<3&&
       i.GetRed()>20&&i.GetRed()<110&&empty.GetRed()<55&&corner.GetAlpha()==0;
+    Gdiplus::Color hub,live,blank;b.GetPixel(216,328,&hub);b.GetPixel(527,151,&live);b.GetPixel(166,166,&blank);
+    pixels=pixels&&hub.GetAlpha()>165&&hub.GetAlpha()<205&&live.GetAlpha()>110&&live.GetAlpha()<165&&
+      blank.GetAlpha()>52&&blank.GetAlpha()<92;
     if(!pixels)std::fprintf(stderr,"pixel ARGB: active=%08lx inactive=%08lx empty=%08lx corner=%08lx\n",a.GetValue(),i.GetValue(),empty.GetValue(),corner.GetValue());
   }
   Gdiplus::GdiplusShutdown(token);if(!pixels)return fail("wheel raster mismatch");

@@ -165,6 +165,7 @@
     "game/locomotion.hpp",
     "game/radio_catalog.generated.hpp",
     "game/radio_controls.hpp",
+    "game/radio_focus.hpp",
     "game/radio_hud.hpp",
     "game/radio_hud_types.hpp",
     "game/radio_hud_win32.hpp",

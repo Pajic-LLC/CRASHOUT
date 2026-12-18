@@ -40,6 +40,21 @@ int main(int argc,char **argv){@autoreleasepool{
   auto before=CGDataProviderCopyData(CGImageGetDataProvider(image));
   auto after=CGDataProviderCopyData(CGImageGetDataProvider(emptyIm));
   require(CFEqual(before,after),"disabled slot rendered content");
+  // Interior samples off any artwork or outlines: road remains visible in
+  // the center, an occupied wedge, and an unoccupied wedge. Outside is clear.
+  const auto *raw=CFDataGetBytePtr(before);
+  const auto stride=CGImageGetBytesPerRow(image);
+  auto alpha=[&](int x,int y){return raw[y*stride+x*4+3];};
+  require(alpha(270,410)>165&&alpha(270,410)<205,"hub must stay translucent");
+  require(alpha(683,451)>110&&alpha(683,451)<165,"occupied wedge must stay translucent");
+  require(alpha(208,208)>52&&alpha(208,208)<92,"empty wedge must stay unobtrusive");
+  require(alpha(2,2)==0,"outside of wheel must stay clear");
+  View previewOff=v;previewOff.hover=-1;
+  auto offImage=hud_detail::render(previewOff,800);
+  auto offPixels=CGDataProviderCopyData(CGImageGetDataProvider(offImage));
+  const auto *power=CFDataGetBytePtr(offPixels)+static_cast<size_t>(471)*stride+400*4;
+  require(power[1]>200&&power[2]>180&&power[0]<160,"pending Off must show cyan power symbol");
+  CFRelease(offPixels);CGImageRelease(offImage);
   CFRelease(before);CFRelease(after);CGImageRelease(emptyIm);
   NSURL *file=[NSURL fileURLWithPath:[NSString stringWithUTF8String:argv[1]]];
   CGImageDestinationRef dst=CGImageDestinationCreateWithURL((__bridge CFURLRef)file,CFSTR("public.png"),1,nullptr);

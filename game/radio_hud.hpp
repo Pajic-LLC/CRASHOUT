@@ -27,8 +27,8 @@ __asm__(".linker_option \"-framework\", \"CoreGraphics\"\n"
 namespace crashout_radio_native::hud_detail {
 constexpr double pi = 3.14159265358979323846;
 struct Color { CGFloat r, g, b, a; };
-constexpr Color white{.985,.981,1,1}, neutral{.69,.69,.73,1}, pink{1,.33,.67,1},
-                cyan{.43,.99,.93,1}, dark{.056,.064,.083,.96};
+constexpr Color white{.985,.981,1,1}, neutral{.69,.69,.73,1}, pink{1,.43,.74,1},
+                cyan{.43,.99,.93,1}, ring{.046,.052,.074,.46}, hub{.037,.041,.059,.70};
 inline void fill(CGContextRef c, Color v) { CGContextSetRGBFillColor(c,v.r,v.g,v.b,v.a); }
 inline void stroke(CGContextRef c, Color v) { CGContextSetRGBStrokeColor(c,v.r,v.g,v.b,v.a); }
 inline const char *safe(const char *s) { return s ? s : ""; }
@@ -68,8 +68,12 @@ inline void label(CGContextRef c, const char *str,double x,double baseline,doubl
     if(clipped){CFRelease(line);line=clipped;width=CTLineGetTypographicBounds(line,nullptr,nullptr,nullptr);}
     CFRelease(tok); CFRelease(ell);
   }
+  CGContextSaveGState(c);
+  auto shadow=CGColorCreateGenericRGB(0,0,0,.78);
+  CGContextSetShadowWithColor(c,CGSizeMake(0,-1),2,shadow);CGColorRelease(shadow);
   fill(c,color); CGContextSetTextMatrix(c,CGAffineTransformIdentity);
   CGContextSetTextPosition(c,x-width*.5,baseline); CTLineDraw(line,c);
+  CGContextRestoreGState(c);
   CFRelease(line); CFRelease(as); CFRelease(attrs); CFRelease(font); CFRelease(s);
 }
 
@@ -126,37 +130,44 @@ inline CGImageRef render(const View &v,size_t pixels) {
   CGContextScaleCTM(c,CGFloat(pixels)/640.,CGFloat(pixels)/640.);
   CGContextSetAllowsAntialiasing(c,true);
   constexpr double cx=320,cy=320,outer=299,inner=153;
-  ellipse(c,cx,cy,304,{.01,.01,.023,.34});
+  ellipse(c,cx,cy,304,{.01,.01,.023,.10});
   for(int i=0;i<8;i++){
-    const Slot &slot=v.slots[i];bool live=slot.available,active=live&&v.tuned==i,hover=live&&v.hover==i;
+    const Slot &slot=v.slots[i];bool live=slot.available,active=live&&v.tuned==i,hover=live&&!active&&v.hover==i;
     wedge(c,i,inner,outer,.011);
-    fill(c,!live?Color{.045,.05,.066,.50}:active?Color{.17,.102,.169,.97}:dark);CGContextFillPath(c);
-    wedge(c,i,inner,outer,.011);stroke(c,hover?cyan:active?pink:Color{.72,.75,.83,live?.20:.10});
-    CGContextSetLineWidth(c,hover?3:active?2.25:1);CGContextStrokePath(c);
+    fill(c,!live?Color{.045,.05,.066,.22}:active?Color{.135,.068,.129,.62}:ring);CGContextFillPath(c);
+    wedge(c,i,inner,outer,.011);stroke(c,active?pink:hover?cyan:Color{.72,.75,.83,live?.20:.10});
+    CGContextSetLineWidth(c,active?4.25:hover?2.1:1);CGContextStrokePath(c);
     if(!live)continue;  // Empty sectors are intentionally blank.
-    const double a=pi/2-i*pi/4,x=cx+226*std::cos(a),y=cy+226*std::sin(a);
+    const double a=pi/2-i*pi/4,r=active?230:226,x=cx+r*std::cos(a),y=cy+r*std::sin(a);
     auto &logo=logos()[i];logo.prepare(slot);auto im=active?logo.rgb:logo.gray;
     if(im){
       auto w=CGImageGetWidth(im),h=CGImageGetHeight(im);
-      double scale=std::min(77./double(w),58./double(h));
+      double scale=std::min(77./double(w),58./double(h))*(active?1.11:1.);
       CGContextSetInterpolationQuality(c,kCGInterpolationHigh);
       CGContextDrawImage(c,CGRectMake(x-w*scale/2,y+9-h*scale/2,w*scale,h*scale),im);
     }
     label(c,slot.name,x,y-(im?36:4),13,126,active?white:neutral,true);
   }
-  ellipse(c,cx,cy,147,dark);
-  if(v.hover==-1){stroke(c,cyan);CGContextSetLineWidth(c,2.25);
-    CGContextStrokeEllipseInRect(c,CGRectMake(cx-147,cy-147,294,294));}
-  bool tuned=v.tuned>=0&&v.tuned<8&&v.slots[v.tuned].available;
-  label(c,"CRASHOUT  /  FM",cx,cy+94,11,185,neutral,true);
-  ellipse(c,cx-31,cy+56,3,tuned?pink:neutral);
-  label(c,tuned?"ON AIR":"OFF AIR",cx+6,cy+52,11,104,tuned?pink:neutral,true);
-  label(c,tuned?safe(v.slots[v.tuned].name):"Radio off",cx,cy+16,25,244,white,true);
-  label(c,tuned?safe(v.title):"",cx,cy-21,17,247,white,true);
-  label(c,tuned?safe(v.artist):"",cx,cy-44,14,238,neutral);
-  bool hoverLive=v.hover>=0&&v.hover<8&&v.slots[v.hover].available;
-  const char *hint=v.hover==-1?"RELEASE  /  RADIO OFF":hoverLive?"RELEASE TO TUNE":"";
-  label(c,hint,cx,cy-91,10,190,cyan,true);
+  ellipse(c,cx,cy,147,hub);
+  const bool tuned=v.tuned>=0&&v.tuned<8&&v.slots[v.tuned].available;
+  if(tuned){
+    label(c,safe(v.slots[v.tuned].name),cx,cy+30,25,244,white,true);
+    label(c,safe(v.title),cx,cy-7,17,247,white,true);
+    label(c,safe(v.artist),cx,cy-30,14,238,neutral);
+    if(v.hover==-1){
+      // Keep now-playing metadata while previewing Off. The cyan power
+      // symbol and hub outline replace the old instructional footer.
+      stroke(c,cyan);CGContextSetLineWidth(c,2.25);
+      CGContextStrokeEllipseInRect(c,CGRectMake(cx-147,cy-147,294,294));
+      const double oy=cy-63;
+      CGContextSetLineCap(c,kCGLineCapRound);
+      CGContextBeginPath(c);CGContextAddArc(c,cx,oy,6,pi*.72,pi*2.28,0);
+      CGContextStrokePath(c);CGContextMoveToPoint(c,cx,oy+8);CGContextAddLineToPoint(c,cx,oy+1);
+      CGContextStrokePath(c);
+    }
+  }else{
+    label(c,"Radio off",cx,cy-9,25,244,white,true);
+  }
   auto image=CGBitmapContextCreateImage(c);CGContextRelease(c);return image;
 }
 struct Snapshot {

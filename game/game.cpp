@@ -12,6 +12,7 @@
 #include "radio_pad.hpp"
 #include "radio_hud.hpp"
 #include "radio_wheel.hpp"
+#include "radio_focus.hpp"
 namespace {
 using namespace vice::runtime::module;
 #include "foot_bindings.hpp"
@@ -489,15 +490,22 @@ public:
                               attachment.attached ? car : player, attachment.attached != 0, dt),
             session);
     const auto* track_before=sound_.track();
-    radio_.poll(crashout_radio_native::poll(),attachment.attached!=0,sound_);
     sound_.update(c,id(1),car,locomotion,attachment.attached != 0,dt);
     if(track_before!=sound_.track())radio_.announce(c,sound_);
     crowd_.update(c,player,dt);
     checked(c, c.set_component(id(2), condition), session);
     (void)c.set_component(id(5), session);
   }
-  void on_frame(Context &, Frame &f) override {
-    crashout_radio_native::present(radio_.view(sound_));
+  void on_frame(Context &c, Frame &f) override {
+    // Pad input must run at normal frame cadence, not slowed simulation time.
+    CharacterAttachmentSnapshot seat{};
+    const bool in_car=c.read_character_attachment(id(1),seat)==Result::success&&seat.attached;
+    const int previous=sound_.tuned();
+    radio_.poll(crashout_radio_native::poll(),in_car,sound_);
+    if(previous!=sound_.tuned())radio_.announce(c,sound_);
+    const auto wheel=radio_.view(sound_);
+    crashout_radio::request_focus(f,wheel.visible&&in_car);
+    crashout_radio_native::present(wheel);
     f.clear_color = {.3F, .57F, .72F, 1};
   }
   void on_stop(Context &) override { crashout_radio_native::shutdown(); }

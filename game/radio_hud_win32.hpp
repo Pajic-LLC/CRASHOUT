@@ -61,7 +61,8 @@ inline void label(gp::Graphics&g,const char* s,float x,float y,float size,float 
   gp::Font font(L"Segoe UI",size,bold?gp::FontStyleBold:gp::FontStyleRegular,gp::UnitPixel);
   gp::StringFormat fmt;fmt.SetAlignment(gp::StringAlignmentCenter);fmt.SetLineAlignment(gp::StringAlignmentCenter);
   fmt.SetFormatFlags(gp::StringFormatFlagsNoWrap);fmt.SetTrimming(gp::StringTrimmingEllipsisCharacter);
-  gp::SolidBrush b(color);
+  gp::SolidBrush b(color),shadow(gp::Color(190,0,0,0));
+  g.DrawString(w.data(),static_cast<INT>(w.size()),&font,gp::RectF(x-width/2,y-size+1,width,size*2),&fmt,&shadow);
   g.DrawString(w.data(),static_cast<INT>(w.size()),&font,gp::RectF(x-width/2,y-size,width,size*2),&fmt,&b);
 }
 inline bool logo(gp::Graphics&g,const Slot&s,float x,float y,bool full){
@@ -74,7 +75,7 @@ inline bool logo(gp::Graphics&g,const Slot&s,float x,float y,bool full){
     gp::Bitmap im(stream);
     const auto w=im.GetWidth(),h=im.GetHeight();
     if(im.GetLastStatus()==gp::Ok&&w&&h&&w<=4096&&h<=4096){
-      float scale=(std::min)(77.f/w,58.f/h);
+      float scale=(std::min)(77.f/w,58.f/h)*(full?1.11f:1.f);
       gp::RectF out(x-w*scale/2,y-h*scale/2,w*scale,h*scale);
       gp::ImageAttributes attr;
       gp::ColorMatrix grayscale={{{.2126f,.2126f,.2126f,0.f,0.f},{.7152f,.7152f,.7152f,0.f,0.f},
@@ -86,35 +87,40 @@ inline bool logo(gp::Graphics&g,const Slot&s,float x,float y,bool full){
 }
 inline void paint(gp::Graphics&g,const View&v,int px){
   using gp::Color;
-  const Color white(255,251,250,255),neutral(255,176,176,186),pink(255,255,84,171),cyan(255,110,252,237),dark(245,14,16,21);
+  const Color white(255,251,250,255),neutral(255,176,176,186),pink(255,255,110,189),cyan(255,110,252,237),ring(117,12,13,19),hub(179,9,10,15);
   g.Clear(Color(0,0,0,0));g.SetSmoothingMode(gp::SmoothingModeAntiAlias);
   // Grayscale (not subpixel ClearType) text on the per-pixel-alpha surface.
   g.SetTextRenderingHint(gp::TextRenderingHintAntiAliasGridFit);g.SetInterpolationMode(gp::InterpolationModeHighQualityBicubic);
   g.ScaleTransform(px/640.f,px/640.f);
-  ellipse(g,320,320,304,Color(87,3,3,6));
+  ellipse(g,320,320,304,Color(26,3,3,6));
   for(int i=0;i<8;++i){
-    bool available=v.slots[i].available,active=available&&v.tuned==i,hover=available&&v.hover==i;
+    bool available=v.slots[i].available,active=available&&v.tuned==i,hover=available&&!active&&v.hover==i;
     float degrees=-90.f+45.f*i,start=degrees-21.87f,sweep=43.74f;
     gp::GraphicsPath path;path.AddArc(21.f,21.f,598.f,598.f,start,sweep);
     path.AddArc(167.f,167.f,306.f,306.f,start+sweep,-sweep);path.CloseFigure();
-    gp::SolidBrush b(!available?Color(128,11,13,17):active?Color(247,43,26,43):dark);
-    gp::Pen pen(hover?cyan:active?pink:Color(available?51:26,184,191,212),hover?3.f:active?2.25f:1.f);
+    gp::SolidBrush b(!available?Color(56,11,13,17):active?Color(158,34,17,33):ring);
+    gp::Pen pen(active?pink:hover?cyan:Color(available?51:26,184,191,212),active?4.25f:hover?2.1f:1.f);
     g.FillPath(&b,&path);g.DrawPath(&pen,&path);
     if(!available)continue;
-    float a=degrees*3.14159265f/180.f,x=320+226*std::cos(a),y=320+226*std::sin(a);
+    float a=degrees*3.14159265f/180.f,r=active?230.f:226.f,x=320+r*std::cos(a),y=320+r*std::sin(a);
     bool img=logo(g,v.slots[i],x,y-9,active);
     label(g,v.slots[i].name,x,y+(img?31.f:0.f),13,126,active?white:neutral,true);
   }
-  ellipse(g,320,320,147,dark);
-  if(v.hover==-1){gp::Pen pen(cyan,2.25f);g.DrawEllipse(&pen,173.f,173.f,294.f,294.f);}
+  ellipse(g,320,320,147,hub);
   const bool tuned=v.tuned>=0&&v.tuned<8&&v.slots[v.tuned].available;
-  label(g,"CRASHOUT  /  FM",320,223,11,185,neutral,true);
-  ellipse(g,289,264,3,tuned?pink:neutral);label(g,tuned?"ON AIR":"OFF AIR",326,264,11,104,tuned?pink:neutral,true);
-  label(g,tuned?v.slots[v.tuned].name:"Radio off",320,294,25,244,white,true);
-  label(g,tuned?v.title:"",320,335,17,247,white,true);
-  label(g,tuned?v.artist:"",320,358,14,238,neutral,false);
-  bool hoverLive=v.hover>=0&&v.hover<8&&v.slots[v.hover].available;
-  label(g,v.hover==-1?"RELEASE  /  RADIO OFF":hoverLive?"RELEASE TO TUNE":"",320,408,10,190,cyan,true);
+  if(tuned){
+    label(g,v.slots[v.tuned].name,320,281,25,244,white,true);
+    label(g,v.title,320,321,17,247,white,true);
+    label(g,v.artist,320,345,14,238,neutral,false);
+    if(v.hover==-1){
+      gp::Pen outline(cyan,2.25f);g.DrawEllipse(&outline,173.f,173.f,294.f,294.f);
+      gp::Pen power(cyan,2.25f);power.SetStartCap(gp::LineCapRound);power.SetEndCap(gp::LineCapRound);
+      g.DrawArc(&power,314.f,377.f,12.f,12.f,-39.6f,280.8f);
+      g.DrawLine(&power,320.f,375.f,320.f,382.f);
+    }
+  }else{
+    label(g,"Radio off",320,320,25,244,white,true);
+  }
 }
 inline bool upload(HWND popup,const View& v,POINT where,int px){
   // A top-down premultiplied BGRA backing store for UpdateLayeredWindow.
