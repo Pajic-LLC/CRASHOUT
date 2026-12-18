@@ -1,0 +1,16 @@
+vice-render-material 4
+id f5000000-0000-4000-8000-000000000005
+shader "shaders/vice_gpu_pbr_surface.hlsl"
+vertex vice_gpu_pbr_vs
+fragment vice_gpu_pbr_fs
+base_color 1 1 1 1
+metallic 0
+roughness .91
+base_color_texture f5000000-0000-4000-8000-000000000001
+normal_texture f5000000-0000-4000-8000-000000000002
+orm_texture f5000000-0000-4000-8000-000000000003
+emissive_texture f5000000-0000-4000-8000-000000000001
+normal_scale 0
+emissive_color 0 0 0
+emissive_intensity 0
+sampler linear linear linear repeat repeat repeat 8

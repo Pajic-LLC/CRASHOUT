@@ -1,0 +1,31 @@
+{
+  "strip_rows": 13,
+  "stars": 50,
+  "size_m": [
+    2.12,
+    1.1157894736842107
+  ],
+  "skinned_vertices": 11668,
+  "max_rest_edge_m": 0.04275,
+  "front_triangles": 8263,
+  "back_triangles": 8263,
+  "joints": 95,
+  "wind_loop_seconds": 24,
+  "keys_per_channel": 385,
+  "hoist_motion_m": 0,
+  "fly_center_travel_z_m": 0.7428,
+  "interval_pose_closure": true,
+  "unrelated_game_files_read": false,
+  "native_renderer": "VICE/Metal",
+  "native_fully_pinned_hoist_vertices": 170,
+  "native_hoist_max_m": 0,
+  "native_sampled_fly_displacement_from_first_pose_m": 0.537058,
+  "native_full_loop_seam_m": 0,
+  "front_and_back_visual_verified": true,
+  "source_hook_pole_and_base_faces_preserved": 132,
+  "source_hook_rollback_original_faces": 1392,
+  "original_flag_mesh_sha256": "d2ec6dfd579f9ef7eb7be2f455e5fb30c42f7ef6672924fab2235b01b02edc94",
+  "blender_instanced_frame_1_vs_31_displacement_m": 0.36762,
+  "flag_in_packaged_brickell_app": false,
+  "weather_input": "continuous authored gust clip; not driven by a live scene weather field"
+}
