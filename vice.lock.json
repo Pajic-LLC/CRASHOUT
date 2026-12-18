@@ -1,10 +1,11 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "20342ac0ee8e2ac5c8c2125ed5ac4a742e5cdb68",
+  "revision": "5152f21bdce6751b6dc8f84b4857af2825f7a3f3",
   "baseline": "d238264712a999ecba573872b24ef45b62284865",
   "capability_pr": "https://github.com/Pajic-LLC/VICE/pull/435",
-  "status": "Brickell native profiles, point shadow reuse and experimental world radiance, production/native-telemetry",
+  "status": "Isolated paired continuous radio broadcast and offline focus candidate",
+  "radio_audio_program": "https://github.com/Pajic-LLC/VICE/commit/5152f21bdce6751b6dc8f84b4857af2825f7a3f3",
   "district_shaders": {
     "vice_surface_v3.hlsl": {
       "sha256": "60e49c28fb9e67b2fa7c995cedd24c06463a29522ee1b01a930a8ce28f3067c0",
