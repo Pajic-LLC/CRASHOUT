@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "da1abf294e375d3ed9c2b15a5be2b5cbb7ed172d",
+  "revision": "abfff788b77772423d2026f77e68000609979d22",
   "baseline": "d238264712a999ecba573872b24ef45b62284865",
-  "status": "candidate only: upstream main includes mobile spatial radio emitter; production game acceptance outstanding"
+  "status": "neutral CI receipt for upstream renderer review only; never a stable game pin"
 }
