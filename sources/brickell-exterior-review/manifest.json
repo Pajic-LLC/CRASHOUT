@@ -1,0 +1,372 @@
+{
+  "schema": 1,
+  "revision": "v34",
+  "packages": {
+    "v34": {
+      "name": "Brickell-EAST-hotel-v34-editable-and-checks.zip",
+      "size": 41366848,
+      "sha256": "60405ba43b6581e9c3f134499da0ec0be3fef1483a1fba4a4fcdc4dbf72e2374",
+      "scene": {
+        "name": "Brickell-private-exterior-v34-EAST-glass-and-inclined-crown.blend",
+        "sha256": "b2ba795ae1ca63d12c3e6b35e3d9f8639f434fe30c321dc834f6b33447210f45",
+        "size": 36064127
+      },
+      "parts": [
+        {
+          "size": 2097152,
+          "sha256": "ea37f7c3d8aac8f106f68280c0ccb5a8708fef0cfa9fc2afa790def2fa443d99",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-001"
+        },
+        {
+          "size": 2097152,
+          "sha256": "2a109942735a9b9cd5c0d7803511a87daf2d382fa630e6b002283a8315d84576",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-002"
+        },
+        {
+          "size": 2097152,
+          "sha256": "d7ae83e9f4c4253deaa843eecae2e0c803d40776dc9d5b30ee0548f3d9abae79",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-003"
+        },
+        {
+          "size": 2097152,
+          "sha256": "2bf7276a30aba17c85a4789a8d420f75ae5dd7d1250ed95f6f6280ea1564504d",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-004"
+        },
+        {
+          "size": 2097152,
+          "sha256": "a9149f8357047bcb78b9b9a5db6fb5e86fd39531bb602966e0329e0fcd2dfb7a",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-005"
+        },
+        {
+          "size": 2097152,
+          "sha256": "15a1ad049ddf97e33187b54d253e0d65f41fad1ecfe950e37a8dd7292cad9f86",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-006"
+        },
+        {
+          "size": 2097152,
+          "sha256": "7925f1dbae21b81ae5fb0e175a88a413886f232f185dbce16fb1a8a50502de46",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-007"
+        },
+        {
+          "size": 2097152,
+          "sha256": "444887910455466eacdaf035b42743785a7d7fb3e7a6c422cecfa4f26d9667ab",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-008"
+        },
+        {
+          "size": 2097152,
+          "sha256": "3ba3d3e939e78aeccba3bf5ae8797c8a9b7d61dc67fdb58b4b1a18912967fd41",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-009"
+        },
+        {
+          "size": 2097152,
+          "sha256": "0b5a141eca2e1b8544d9492bbe1c253a451da750882980e5a54200acf9a8a293",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-010"
+        },
+        {
+          "size": 2097152,
+          "sha256": "5d6ea4ac5d9d38550a81f6bfb0917b20a32548ebffa8168a7ac0db782eb67d9f",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-011"
+        },
+        {
+          "size": 2097152,
+          "sha256": "0548b45918d49757341a6e894e764084a5c26889346294d125a175ab67728803",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-012"
+        },
+        {
+          "size": 2097152,
+          "sha256": "fd0987fe426728253357b6b981e0fad09c4c7c4a143c3e43a3f2038f3fb3037d",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-013"
+        },
+        {
+          "size": 2097152,
+          "sha256": "c23df16edcb1dbaeb3d01292ed9dc0360a4a4a54c098fa0d26bd368dacc21918",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-014"
+        },
+        {
+          "size": 2097152,
+          "sha256": "9681ab93845b072d7688dd0caf238e0ab8d5fec7320a7f7624556dc00307ef88",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-015"
+        },
+        {
+          "size": 2097152,
+          "sha256": "1ee1437295136fdebe728476d84c34bb70cf80764eaf3f694a2c50edacbf9c33",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-016"
+        },
+        {
+          "size": 2097152,
+          "sha256": "c7f53d1c350453bcdedc462171eea8175f400ffaa484738aba58a63632706829",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-017"
+        },
+        {
+          "size": 2097152,
+          "sha256": "014617a39f93a1c0b012a767bfbd446c6b531174d1f6076a836abdce97749bab",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-018"
+        },
+        {
+          "size": 2097152,
+          "sha256": "6f8549da4026763c9f80a5a924416b8c4afb05208387fe328fa816f913badcd8",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-019"
+        },
+        {
+          "size": 1520960,
+          "sha256": "112897457a9a0ac13516d5c827748236ee15cebdd41951dbf8ee228a1d971bf2",
+          "path": "latest/Brickell-EAST-hotel-v34-editable-and-checks.zip.part-020"
+        }
+      ]
+    },
+    "v32": {
+      "name": "Brickell-v32-private-blue-hour-optional-lighting.zip",
+      "size": 35627448,
+      "sha256": "b7c0ba9717ad0f89505f33b20dcb86f781909c6d1d271c556489f718065f7108",
+      "scene": {
+        "name": "Brickell-private-exterior-v32-localized-blue-hour-art.blend",
+        "sha256": "4b543d280cd285b89ffdbf4e586b79356fcab55da0ca1af93eb1504033b4a94e",
+        "size": 36032196
+      },
+      "parts": [
+        {
+          "size": 2097152,
+          "sha256": "ec0e7d0b13c69878797cd28d4fa31818b02cabcd10920a9dbc327ac647a77a2d",
+          "path": "alternates/Brickell-v32-private-blue-hour-optional-lighting.zip.part-001"
+        },
+        {
+          "size": 2097152,
+          "sha256": "b27331ba1715b118af0038cda45ac31c82860defbe6df8eacb2842be1d4fdaef",
+          "path": "alternates/Brickell-v32-private-blue-hour-optional-lighting.zip.part-002"
+        },
+        {
+          "size": 2097152,
+          "sha256": "fd186472429e3a0ba29138b99cd545c773a608d539b5dee8ac8ef8288ea249d1",
+          "path": "alternates/Brickell-v32-private-blue-hour-optional-lighting.zip.part-003"
+        },
+        {
+          "size": 2097152,
+          "sha256": "fa7c82ceeeb4a1c1f46ca3b40ccbee24a6cf3bef7fa74696bc039dc4b6ce199b",
+          "path": "alternates/Brickell-v32-private-blue-hour-optional-lighting.zip.part-004"
+        },
+        {
+          "size": 2097152,
+          "sha256": "83e7896a202d8d0469a3200fc4bd2a2cc48a20ef1f066ee4d2fa6960e0771ff5",
+          "path": "alternates/Brickell-v32-private-blue-hour-optional-lighting.zip.part-005"
+        },
+        {
+          "size": 2097152,
+          "sha256": "51cd96a2432c16ef19d095b24ca49a7ebfd7cc1182cdf463411109e55aa92c8d",
+          "path": "alternates/Brickell-v32-private-blue-hour-optional-lighting.zip.part-006"
+        },
+        {
+          "size": 2097152,
+          "sha256": "c181eea9c007f91f638c0d425f6bd7c6d923a5a730b2802c8eb27b64fc1fb132",
+          "path": "alternates/Brickell-v32-private-blue-hour-optional-lighting.zip.part-007"
+        },
+        {
+          "size": 2097152,
+          "sha256": "692d015ef8ba5b02502362b32790ff27ff478ab0b06a1af363a785f36b3649d3",
+          "path": "alternates/Brickell-v32-private-blue-hour-optional-lighting.zip.part-008"
+        },
+        {
+          "size": 2097152,
+          "sha256": "892a0d3a78b5cde8f5f1844d681c6b8f26961d0fbb1620eaa23258bb61582d53",
+          "path": "alternates/Brickell-v32-private-blue-hour-optional-lighting.zip.part-009"
+        },
+        {
+          "size": 2097152,
+          "sha256": "cccfdf5254a5f066d81d3287c7d39466d4f52eea7b7cf9a4aa8fb7ee0f47f396",
+          "path": "alternates/Brickell-v32-private-blue-hour-optional-lighting.zip.part-010"
+        },
+        {
+          "size": 2097152,
+          "sha256": "bd1e55ec268078271e77aa0fe3bfd186eefd532385f1e9fff681b823be95d237",
+          "path": "alternates/Brickell-v32-private-blue-hour-optional-lighting.zip.part-011"
+        },
+        {
+          "size": 2097152,
+          "sha256": "55d5abdf149c8310a37416010aa58a9499cc77ec7496301184b7d383197d1a06",
+          "path": "alternates/Brickell-v32-private-blue-hour-optional-lighting.zip.part-012"
+        },
+        {
+          "size": 2097152,
+          "sha256": "eafef0354526ed41ebec0636748effa03466e9dd2981632e7c93ab31e9049cff",
+          "path": "alternates/Brickell-v32-private-blue-hour-optional-lighting.zip.part-013"
+        },
+        {
+          "size": 2097152,
+          "sha256": "3990b67fce9a0a0bf832dbb3cb2efc53d521dc23e8e2fea9710320ba4ceb89e2",
+          "path": "alternates/Brickell-v32-private-blue-hour-optional-lighting.zip.part-014"
+        },
+        {
+          "size": 2097152,
+          "sha256": "62687030292a4b2c71c609a03fbfe4d6f6f6fdca925cbfc7646a6cd5ee972dcc",
+          "path": "alternates/Brickell-v32-private-blue-hour-optional-lighting.zip.part-015"
+        },
+        {
+          "size": 2097152,
+          "sha256": "df3d29e1a8a75d90681b93f34a4b6f782fba490af6799792296fbba49ab3ac19",
+          "path": "alternates/Brickell-v32-private-blue-hour-optional-lighting.zip.part-016"
+        },
+        {
+          "size": 2073016,
+          "sha256": "ac0413c4710ef22c7593e1bb7adaa4baca9332f3a87e664b5348e70eafdb90f9",
+          "path": "alternates/Brickell-v32-private-blue-hour-optional-lighting.zip.part-017"
+        }
+      ]
+    },
+    "v31": {
+      "name": "Brickell-v31-private-editable-exterior-review.zip",
+      "size": 35624211,
+      "sha256": "c9ad88616e0506cc77979d9fd0a441d06ea2d7404f90335a35a2b7acbd07db04",
+      "scene": {
+        "name": "Brickell-private-exterior-v31-coherent-street-and-gallery-review.blend",
+        "sha256": "0b4e31fd466205b15ea07b4555e91e9be5d3d126961133208c9f4f5bab9d945c",
+        "size": 36026523
+      },
+      "parts": [
+        {
+          "size": 2097152,
+          "sha256": "72d0092cd99798eecd320f32d71b1aaecb7140a5213e94bac338d61ca4e59eb0",
+          "path": "baseline/Brickell-v31-private-editable-exterior-review.zip.part-001"
+        },
+        {
+          "size": 2097152,
+          "sha256": "792ddf8b8915b7be771f522f27ec74e6b7a8e4d3ec0a7d2bbef8dcf0fab8154f",
+          "path": "baseline/Brickell-v31-private-editable-exterior-review.zip.part-002"
+        },
+        {
+          "size": 2097152,
+          "sha256": "6fd325ba3ee3fdf45432045efbd1dad1b34922365d2fdd2a55e01385dc13d3f8",
+          "path": "baseline/Brickell-v31-private-editable-exterior-review.zip.part-003"
+        },
+        {
+          "size": 2097152,
+          "sha256": "8bd931f1584b6310bcd92243c0d72a865d67d2d1281f31a4be9a9f90787e8329",
+          "path": "baseline/Brickell-v31-private-editable-exterior-review.zip.part-004"
+        },
+        {
+          "size": 2097152,
+          "sha256": "1fb9087b3c06ac8559ac56a34dd45c93cce7aae65217dd941e47bec88fc16ee4",
+          "path": "baseline/Brickell-v31-private-editable-exterior-review.zip.part-005"
+        },
+        {
+          "size": 2097152,
+          "sha256": "eb7552da17a5bd2ead225480f307e1394ceefaa2658143f0f2663b8cb5d6da21",
+          "path": "baseline/Brickell-v31-private-editable-exterior-review.zip.part-006"
+        },
+        {
+          "size": 2097152,
+          "sha256": "e22fc47f114e3c71e0b8d389e08a9b6b6e56e37c03689ec877deff8fd1de9081",
+          "path": "baseline/Brickell-v31-private-editable-exterior-review.zip.part-007"
+        },
+        {
+          "size": 2097152,
+          "sha256": "7362d291c3e7dd7c79a12aefa17c8236bc71c39d8087561901502a5025f9d84d",
+          "path": "baseline/Brickell-v31-private-editable-exterior-review.zip.part-008"
+        },
+        {
+          "size": 2097152,
+          "sha256": "7817ed48491151703f980796a6839cb09a6a809c1bf04a5740af5eefa7cec0f8",
+          "path": "baseline/Brickell-v31-private-editable-exterior-review.zip.part-009"
+        },
+        {
+          "size": 2097152,
+          "sha256": "18534ab1912c253396ecc383865c842c2a8fa6ed3264f58c663b67dafa849006",
+          "path": "baseline/Brickell-v31-private-editable-exterior-review.zip.part-010"
+        },
+        {
+          "size": 2097152,
+          "sha256": "66abd32a2bf682b9368bdab03b72cb98b5ad000ab8c43628c154c5344a24abc1",
+          "path": "baseline/Brickell-v31-private-editable-exterior-review.zip.part-011"
+        },
+        {
+          "size": 2097152,
+          "sha256": "64dc37d1eccbf652fafc361f8b20e043e775b59820f034bdf2040a03bd717a14",
+          "path": "baseline/Brickell-v31-private-editable-exterior-review.zip.part-012"
+        },
+        {
+          "size": 2097152,
+          "sha256": "428c4a00795996a5c1be1af1941b078b59e40087fbb1b912a171160f3c81b6a5",
+          "path": "baseline/Brickell-v31-private-editable-exterior-review.zip.part-013"
+        },
+        {
+          "size": 2097152,
+          "sha256": "70cbfda3916e14a9d457e68ab269074c5577afa1846747f8d2064ea0b1aaafac",
+          "path": "baseline/Brickell-v31-private-editable-exterior-review.zip.part-014"
+        },
+        {
+          "size": 2097152,
+          "sha256": "85ee4f67dff70b7d96a536840650fb7b135697941cf7240391447c934fa9376b",
+          "path": "baseline/Brickell-v31-private-editable-exterior-review.zip.part-015"
+        },
+        {
+          "size": 2097152,
+          "sha256": "0cd8caaeb66bd898b228cda2e39169fdfbcf305e5a9add9167806f98b9a40d62",
+          "path": "baseline/Brickell-v31-private-editable-exterior-review.zip.part-016"
+        },
+        {
+          "size": 2069779,
+          "sha256": "a0a321177c927d5c5bf3af47cd6edce3ed3454e6bb6735308a34af6c77e9facf",
+          "path": "baseline/Brickell-v31-private-editable-exterior-review.zip.part-017"
+        }
+      ]
+    },
+    "recipe": {
+      "name": "VICE-private-reflection-validation-handoff.zip",
+      "size": 619703,
+      "sha256": "eb0e26f907860fc7feabcd8b7ec934f5d38dbda841469764f7682f706a95071e",
+      "parts": [
+        {
+          "size": 619703,
+          "sha256": "eb0e26f907860fc7feabcd8b7ec934f5d38dbda841469764f7682f706a95071e",
+          "path": "verification/VICE-private-reflection-validation-handoff.zip"
+        }
+      ]
+    },
+    "angles": {
+      "name": "VICE-private-v31-East-reflection-mask-addendum.zip",
+      "size": 9208,
+      "sha256": "517ccd1e3c6b16b5d883e661238604ffd0614583e6c2c5387d40761d9e12937a",
+      "parts": [
+        {
+          "size": 9208,
+          "sha256": "517ccd1e3c6b16b5d883e661238604ffd0614583e6c2c5387d40761d9e12937a",
+          "path": "verification/VICE-private-v31-East-reflection-mask-addendum.zip"
+        }
+      ]
+    },
+    "sheet": {
+      "name": "Brickell-EAST-hotel-glass-and-crown-v34.jpg",
+      "size": 1086045,
+      "sha256": "6d7777c459ea6b4770e3af71d737a71d82fbfb8e993ff4c1d3f5127268a1d28d",
+      "parts": [
+        {
+          "size": 1086045,
+          "sha256": "6d7777c459ea6b4770e3af71d737a71d82fbfb8e993ff4c1d3f5127268a1d28d",
+          "path": "previews/Brickell-EAST-hotel-glass-and-crown-v34.jpg"
+        }
+      ]
+    },
+    "sheet31": {
+      "name": "Brickell-v31-private-street-gallery-wide-review.jpg",
+      "size": 975739,
+      "sha256": "d61a141b1d68b0a8f04c29fd7dbfb197fa6ca5c1c0f01a3a1f5efda469c263cf",
+      "parts": [
+        {
+          "size": 975739,
+          "sha256": "d61a141b1d68b0a8f04c29fd7dbfb197fa6ca5c1c0f01a3a1f5efda469c263cf",
+          "path": "previews/Brickell-v31-private-street-gallery-wide-review.jpg"
+        }
+      ]
+    },
+    "sheet32": {
+      "name": "Brickell-v32-blue-hour-matched-original-practicals.jpg",
+      "size": 431109,
+      "sha256": "eb6c03bc3cd862dc81b4453bca4efef3c24fb9bd58458a038705e94aaa88d004",
+      "parts": [
+        {
+          "size": 431109,
+          "sha256": "eb6c03bc3cd862dc81b4453bca4efef3c24fb9bd58458a038705e94aaa88d004",
+          "path": "previews/Brickell-v32-blue-hour-matched-original-practicals.jpg"
+        }
+      ]
+    }
+  }
+}
