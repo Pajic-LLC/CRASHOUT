@@ -163,6 +163,13 @@
     "game/foot_bindings.hpp",
     "game/game.cpp",
     "game/locomotion.hpp",
+    "game/radio_catalog.generated.hpp",
+    "game/radio_controls.hpp",
+    "game/radio_hud.hpp",
+    "game/radio_hud_types.hpp",
+    "game/radio_hud_win32.hpp",
+    "game/radio_pad.hpp",
+    "game/radio_wheel.hpp",
     "game/secondary_bindings.hpp"
   ]
 }

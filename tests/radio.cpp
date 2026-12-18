@@ -3,6 +3,7 @@
 #include <string_view>
 #include "../game/game.cpp"
 
+namespace {
 static AudioSnapshot speakers[4];
 static unsigned count;
 static std::string_view label;
@@ -13,7 +14,7 @@ static unsigned index_of(EntityId entity) {
     return 4;
 }
 
-int main() {
+void verify_tuner() {
     HostApi api;
     api.log = [](void*,LogLevel,const char* message) noexcept {label=message;};
     api.read_audio = [](void*,EntityId entity,AudioSnapshot* out) noexcept {
@@ -69,3 +70,5 @@ int main() {
         settle(4,false);
     }
 }
+}
+int main(){verify_tuner();}
