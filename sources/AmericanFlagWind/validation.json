@@ -27,5 +27,12 @@
   "original_flag_mesh_sha256": "d2ec6dfd579f9ef7eb7be2f455e5fb30c42f7ef6672924fab2235b01b02edc94",
   "blender_instanced_frame_1_vs_31_displacement_m": 0.36762,
   "flag_in_packaged_brickell_app": false,
-  "weather_input": "continuous authored gust clip; not driven by a live scene weather field"
+  "weather_input": "continuous authored gust clip; not driven by a live scene weather field",
+  "game_build_hooks_active": true,
+  "full_level_was_built": false,
+  "legacy_static_prop_triangles": 1392,
+  "remaining_original_static_triangles": 132,
+  "remaining_base_and_pole_mesh_bytes_identical": true,
+  "replacement_native_rig_instances": 1,
+  "isolated_native_hook_metal_frames": 5
 }

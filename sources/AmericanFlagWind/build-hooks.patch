@@ -1,0 +1,36 @@
+--- a/tools/bcc/export.py
++++ b/tools/bcc/export.py
+@@ -9,2 +9,10 @@
+ from finish import SURFACES
++
++# Only the fingerprinted foreground flag uses the skinned-prop path.
++_flag_kit = Path(__file__).resolve().parents[2] / "sources/AmericanFlagWind"
++_flag_wind = None
++_flag_specs = []
++if (_flag_kit / "authoring/flag_wind_build.py").is_file():
++    sys.path.insert(0, str(_flag_kit / "authoring"))
++    import flag_wind_build as _flag_wind
+ 
+@@ -123,2 +131,3 @@
+         continue
++    _flag_spec = _flag_wind.flag_spec(o, _flag_specs) if _flag_wind else None
+     obj = o.evaluated_get(deps)
+@@ -133,2 +142,4 @@
+     for t in m.loop_triangles:
++        if _flag_spec is not None and _flag_wind.skip_face(_flag_spec, m.polygons[t.polygon_index].material_index):
++            continue
+         if t.area < 1e-9:
+@@ -290,2 +301,2 @@
+ print(counts)
+-(out / "scene.json").write_text(json.dumps(dict(meshes=records, counts=counts)))
++(out / "scene.json").write_text(json.dumps(dict(meshes=records, counts=counts, **({"wind_flag": _flag_specs[0]} if _flag_specs else {}))))
+--- a/tools/bcc/stage.py
++++ b/tools/bcc/stage.py
+@@ -496,2 +496,7 @@
+ ).encode()
++if scene.get("wind_flag") is not None:
++    _flag_kit = root / "sources/AmericanFlagWind"
++    sys.path.insert(0, str(_flag_kit / "authoring"))
++    import flag_wind_build
++    flag_wind_build.install_native_bindings(_flag_kit, scene["wind_flag"], inputs, resources, rows)
+ rows[1:1] = ["resource " + r for r in sorted(resources)]
