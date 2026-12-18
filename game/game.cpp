@@ -102,6 +102,16 @@ class Crashout final : public Game {
   Locomotion gait_;
   ArcadeAudio sound_;
   RadioControls radio_;
+  // Use a separate schema, so pre-radio eight-field SessionState checkpoints
+  // still load. AudioEmitter state holds the station clock, not the tuned slot.
+  static constexpr unsigned radio_state_id=4400;
+  int persisted_radio_=-2;
+  void write_radio_selection(Context &c) {
+    if(persisted_radio_==sound_.tuned())return;
+    auto radio=data(radio_state_id,{ComponentKind::integer});
+    field(radio,1).integer=sound_.tuned();
+    if(c.set_component(id(5),radio)==Result::success)persisted_radio_=sound_.tuned();
+  }
   ArcadeCrowd crowd_;
   bool checked(Context &c, Result r, ComponentData &session, std::source_location site=std::source_location::current()) {
     if (r == Result::success)
@@ -187,7 +197,6 @@ public:
         c.read_character_attachment(id(1), carrier) != Result::success)
       return false;
     camera_.restore(c, id(4), initial_camera, carrier.attached ? initial_car : initial_player);
-    sound_.initialize(c,id(1));
 #if __has_include("brickell_lighting_bindings.hpp")
     crowd_.initialize(c, brickell_lighting::transit);
 #else
@@ -212,7 +221,8 @@ public:
         !schema(c, 4200, "ContactState",
                 {{"trust", K::real}, {"conversations", K::integer}}) ||
         !schema(c, 4300, "FirstBlockFact",
-                {{"kind", K::integer}, {"amount", K::real}}))
+                {{"kind", K::integer}, {"amount", K::real}}) ||
+        !schema(c, radio_state_id, "RadioState", {{"tuned_slot", K::integer}}))
       return false;
     ComponentData session;
     auto result = c.read_component(id(5), id(4000), session);
@@ -264,6 +274,21 @@ public:
     ++field(session, 1).integer;
     if (!fact(c, 1, id(5), session))
       return false;
+    sound_.initialize(c,id(1));
+    ComponentData radio_state;
+    persisted_radio_=-2;
+    if(c.read_component(id(5),id(radio_state_id),radio_state)==Result::success
+       && radio_state.field_count==1 && radio_state.fields[0].id==1
+       && radio_state.fields[0].kind==ComponentKind::integer){
+      const auto slot=field(radio_state,1).integer;
+      if(slot>=-1 && slot<8){
+        sound_.select(-1);
+        sound_.select(static_cast<int>(slot));
+        persisted_radio_=static_cast<int>(slot);
+      }
+    }
+    sound_.refresh_program(c);
+    write_radio_selection(c);
     c.log(LogLevel::info,
           "CRASHOUT First Block: WASD/arrows move or drive, E enter/exit, F "
           "talk, Space brake. Prototype content.");
@@ -271,7 +296,14 @@ public:
   }
   void on_event(Context &c, const Event &e) override {
     const int tuned_before=sound_.tuned();
-    if (radio_.event(c,e,sound_)){if(tuned_before!=sound_.tuned())radio_.announce(c,sound_);return;}
+    if(radio_.event(c,e,sound_)){
+      if(tuned_before!=sound_.tuned()){
+        sound_.refresh_program(c);
+        write_radio_selection(c);
+        radio_.announce(c,sound_);
+      }
+      return;
+    }
     if (e.kind == EventKind::window_focus_changed && !(e.flags & 1U))
       forward_ = back_ = left_ = right_ = brake_ = orbit_ = false;
     if (e.kind == EventKind::mouse_button && e.code == 1U)
@@ -492,6 +524,7 @@ public:
     const auto* track_before=sound_.track();
     sound_.update(c,id(1),car,locomotion,attachment.attached != 0,dt);
     if(track_before!=sound_.track())radio_.announce(c,sound_);
+    write_radio_selection(c);
     crowd_.update(c,player,dt);
     checked(c, c.set_component(id(2), condition), session);
     (void)c.set_component(id(5), session);
@@ -501,8 +534,10 @@ public:
     CharacterAttachmentSnapshot seat{};
     const bool in_car=c.read_character_attachment(id(1),seat)==Result::success&&seat.attached;
     const int previous=sound_.tuned();
+    const auto* previous_track=sound_.track();
     radio_.poll(crashout_radio_native::poll(),in_car,sound_);
-    if(previous!=sound_.tuned())radio_.announce(c,sound_);
+    sound_.refresh_program(c);
+    if(previous!=sound_.tuned()||previous_track!=sound_.track())radio_.announce(c,sound_);
     const auto wheel=radio_.view(sound_);
     crashout_radio::request_focus(f,wheel.visible&&in_car);
     crashout_radio_native::present(wheel);
