@@ -25,6 +25,8 @@ def build(vice, smoke=False, initial_phase=0):
         if path.is_symlink() or not path.is_file() or '..' in Path(name).parts:
             raise ValueError(f'Invalid build input: {name}')
         inputs[name] = path.read_bytes()
+    from vehicle_radio import apply as apply_radio
+    apply_radio(ROOT, inputs)
     lock = (ROOT / 'vice.lock.json').read_bytes()
     # CMake module builds record absolute SDK source paths. Never share their
     # build tree across engine installations, even at the same locked revision.
