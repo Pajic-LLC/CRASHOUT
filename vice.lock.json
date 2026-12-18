@@ -1,8 +1,7 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "d238264712a999ecba573872b24ef45b62284865",
-  "baseline": "eea1edb6a580815af6646713780c1e35f27483ee",
-  "capability_pr": "https://github.com/Pajic-LLC/VICE/pull/435",
-  "status": "integrated on VICE main; showcase, character fidelity and contact realism remain below acceptance"
+  "revision": "da1abf294e375d3ed9c2b15a5be2b5cbb7ed172d",
+  "baseline": "d238264712a999ecba573872b24ef45b62284865",
+  "status": "candidate only: upstream main includes mobile spatial radio emitter; production game acceptance outstanding"
 }
