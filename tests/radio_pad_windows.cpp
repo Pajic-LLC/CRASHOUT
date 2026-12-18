@@ -30,12 +30,14 @@ int main() {
     p=device.sample();
     CHECK(p.connected && p.hold && !p.cancel && p.x==1 && p.y==-1);
     controls[2].wButtons|=XINPUT_GAMEPAD_B;
-    CHECK(device.sample().cancel);
+    CHECK(device.sample().cancel && !device.sample().off);
+    controls[2].wButtons|=XINPUT_GAMEPAD_X;
+    CHECK(device.sample().off);
     controls[2].wButtons=0;
     controls[2].sThumbRX=-32768;
     controls[2].sThumbRY=32767;
     p=device.sample();
-    CHECK(p.connected && !p.hold && !p.cancel && p.x==-1 && p.y==1);
+    CHECK(p.connected && !p.hold && !p.cancel && !p.off && p.x==-1 && p.y==1);
     controls[2].wButtons=XINPUT_GAMEPAD_DPAD_LEFT;
     CHECK(device.sample().hold);
     present[2]=false;

@@ -21,6 +21,7 @@ namespace crashout_radio_native {
 struct Pad {
     bool connected = false, hold = false, cancel = false;
     float x = 0, y = 0; // right stick: right/up positive
+    bool off = false; // west face button / Xbox X, explicit OFF while holding
 };
 
 #if defined(__APPLE__)
@@ -40,7 +41,7 @@ struct Apple {
     SEL sel(const char* name) const { return selector ? selector(name) : nullptr; }
     SEL controllers=sel("controllers"), count=sel("count"), at=sel("objectAtIndex:"),
         profile=sel("extendedGamepad"), dpad=sel("dpad"), left=sel("left"),
-        b=sel("buttonB"), right=sel("rightThumbstick"), xx=sel("xAxis"), yy=sel("yAxis"),
+        b=sel("buttonB"), off=sel("buttonX"), right=sel("rightThumbstick"), xx=sel("xAxis"), yy=sel("yAxis"),
         value=sel("value"), pressed=sel("isPressed"), fresh=sel("new"), drain=sel("drain"),
         retain=sel("retain"), release=sel("release");
 
@@ -54,7 +55,8 @@ struct Apple {
         id stick = message<id>(pad,right);
         return {true, message<BOOL>(message<id>(message<id>(pad,dpad),left),pressed) != NO,
                 message<BOOL>(message<id>(pad,b),pressed) != NO,
-                message<float>(message<id>(stick,xx),value),message<float>(message<id>(stick,yy),value)};
+                message<float>(message<id>(stick,xx),value),message<float>(message<id>(stick,yy),value),
+                message<BOOL>(message<id>(pad,off),pressed) != NO};
     }
 
     id bound = nullptr;
@@ -116,7 +118,7 @@ struct Windows {
     static float axis(SHORT v) { return v < 0 ? static_cast<float>(v)/32768.f : static_cast<float>(v)/32767.f; }
     static Pad read(const XINPUT_GAMEPAD& g) {
         return {true,(g.wButtons & XINPUT_GAMEPAD_DPAD_LEFT)!=0,(g.wButtons & XINPUT_GAMEPAD_B)!=0,
-                axis(g.sThumbRX),axis(g.sThumbRY)};
+                axis(g.sThumbRX),axis(g.sThumbRY),(g.wButtons & XINPUT_GAMEPAD_X)!=0};
     }
     Pad sample() {
         if (!state) return {};
