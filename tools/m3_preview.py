@@ -8,7 +8,7 @@ from brickell import ident
 SHA = "21e329cb71cd9d57b90000950464dce403893146796e18f5b405f7089b0943cb"
 
 
-def install(inputs, path):
+def install(inputs, path, *, layered=False):
     inputs["game/m3_preview.hpp"] = b"// M3 preview seating and carrier orientation.\n"
     blob = path.read_bytes()
     if hashlib.sha256(blob).hexdigest() != SHA:
@@ -36,6 +36,9 @@ def install(inputs, path):
     # One indexed surface per rigid part. Keep the livery at its native resolution.
     atlas = Image.new("RGB", (2048, 2048))
     orm = Image.new("RGB", atlas.size)
+    if layered:
+        detail = Image.new("RGB", atlas.size, (128, 128, 255))
+        coat = Image.new("RGB", atlas.size, (0, 255, 0))
     tiles = []
     slot = 0
     for i, mat in enumerate(g["materials"]):
@@ -64,6 +67,25 @@ def install(inputs, path):
             )
         mr[:, :, 1] = np.clip(mr[:, :, 1] * p.get("roughnessFactor", 1), 0.19, 0.91)
         mr[:, :, 2] *= p.get("metallicFactor", 1)
+        if layered:
+            if "normalTexture" in mat:
+                detail.paste(bitmap(mat["normalTexture"]).resize((w, w)), (x, y))
+            if "occlusionTexture" in mat:
+                ao = bitmap(mat["occlusionTexture"]).resize((w, w))
+                mr[:, :, 0] = np.asarray(ao)[:, :, 0] / 255
+            if i == 2:
+                # Pigmented base with a separately sampled dielectric topcoat.
+                mr[:, :, 1] = 0.265 + 0.082 * (1 - mr[:, :, 2])
+                mr[:, :, 2] *= 0.8
+                coat.paste((255, 21, 0), (x, y, x + w, y + w))
+            elif i in (3, 9, 12):
+                mr[:, :, 1] = 0.078 if i == 3 else 0.111
+                mr[:, :, 2] = 0
+            elif i == 13:
+                mr[:, :, 1] = 0.76
+                mr[:, :, 2] = 0
+            elif i == 10:
+                coat.paste((173, 39, 0), (x, y, x + w, y + w))
         orm.paste(Image.fromarray((mr * 255).astype("uint8")), (x, y))
     meshes = [[], []]
 
@@ -126,10 +148,18 @@ def install(inputs, path):
         .replace("metallic 0.35", "metallic 1")
         .replace("roughness 0.22", "roughness 1")
     )
-    for img, slot, color, key in [
+    textures = [
         (atlas, "white", "srgb", 45000),
         (orm, "orm", "linear", 45003),
-    ]:
+    ]
+    if layered:
+        source = source.replace(
+            "fragment vice_surface_fs", "fragment vice_automotive_fs"
+        )
+        textures.extend(
+            [(detail, "detail", "linear", 45002), (coat, "coat", "linear", 45001)]
+        )
+    for img, slot, color, key in textures:
         buf = io.BytesIO()
         img.save(buf, "PPM")
         inputs[f"assets/images/m3-{slot}.ppm"] = buf.getvalue()

@@ -246,14 +246,13 @@ def construct(label, dest):
     a = Batch(
         "Concourse | limestone, slot drains, expansion channels and crossing soffits"
     )
-    for x0, x1, y0, y1 in [
-        (-3.5, 64.7, 27.15, 49.54),
-        (87.86, 123.5, 27.15, 49.54),
-        (108.1, 123.49, 49.54, 78.91),
-        (108, 134, 100.71, 172),
-    ]:
+    import concourse
+
+    for x0, x1, y0, y1 in concourse.SLABS:
         a.box(
-            "gallery", ((x0 + x1) / 2, (y0 + y1) / 2, -0.041), (x1 - x0, y1 - y0, 0.097)
+            "gallery",
+            ((x0 + x1) / 2, (y0 + y1) / 2, concourse.CENTRE),
+            (x1 - x0, y1 - y0, concourse.THICKNESS),
         )
         for t in (3.67, -3.67):
             across = y1 - y0 < 25

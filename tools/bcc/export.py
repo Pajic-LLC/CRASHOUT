@@ -60,6 +60,8 @@ def classify(m):
     metal = bs.inputs["Metallic"].default_value if bs else m.metallic
     trans = bs.inputs["Transmission Weight"].default_value if bs else 0
     rough = bs.inputs["Roughness"].default_value if bs else m.roughness
+    if name.endswith("• paint"):
+        return "marking", (1, 1, 1)
     if name.endswith("• street") or "asphalt" in name:
         return "road", (1, 1, 1)
     if name.endswith(("• paving", "• pearl", "• sand")) or "limestone edge" in name:
@@ -126,6 +128,7 @@ for o in bpy.context.scene.objects:
     N = M.to_3x3().inverted().transposed()
     co = [M @ v.co for v in m.vertices]
     slots = [classify(mat) if mat else ("matte", (0.38,) * 3) for mat in m.materials]
+    smooth_blades = o.name.startswith(("Avenue | gumbo", "Paseo | strelitzia"))
     prev = -1
     for t in m.loop_triangles:
         if t.area < 1e-9:
@@ -269,7 +272,12 @@ for o in bpy.context.scene.objects:
                     if abs(nz) > 0.55
                     else ((x if abs(ny) > 0.5 else y) / uw, -z / vh)
                 )
-            vertex = (x, z, -y, *col, nx, nz, -ny, *uv)
+            if smooth_blades and key == "leaf":
+                # Each blade owns its vertices. Interpolate across the folded faces.
+                a, b, c = (N @ m.vertices[idx].normal).normalized()
+                vertex = (x, z, -y, *col, a, c, -b, *uv)
+            else:
+                vertex = (x, z, -y, *col, nx, nz, -ny, *uv)
             tri.append(verts.setdefault(vertex, len(verts)))
         if len(set(tri)) == 3:
             tris.append(tuple(tri))

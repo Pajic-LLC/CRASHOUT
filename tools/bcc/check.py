@@ -24,6 +24,12 @@ def camera(eye, at, fov):
 
 
 views = {
+    "terracedining": ((126.1, 1.62, 21.32), (111.8, 1.59, 28.99), 61),
+    "sushi": ((124.88, 1.62, 31.6), (111.6, 1.4, 33.51), 67),
+    "paint": ((74.5, 1.19, 11.43), (78.34, 0.79, 14.71), 44),
+    "driver": ((74.01, 1.44, 10.93), (74.18, 1.41, 13.47), 33),
+    "paving": ((69.83, 0.61, 8.46), (77.7, 0.33, 13.28), 48),
+    "reflect": ((80.74, 1.37, 18.36), (78.29, 0.71, 14.47), 45),
     "turn": ((112.1, 1.69, -43.31), (119.7, 2.7, -51.6), 63),
     "court": ((154.2, 7.04, -30.5), (168.1, 8.21, -47), 69),
     "oculus": ((256.1, 199, -58.5), (314, 113, -191), 55),
@@ -53,6 +59,21 @@ for name in sys.argv[4:]:
     events = f"0 key {key} 1\n1 key {key} 0\n"
     if view in views:
         env["VICE_REFERENCE_FIXED_CAMERA"] = camera(*views[view])
+    if view == "dinner":
+        # Clear the parked vehicle, turn east on 8th, then turn south
+        # through the gap on the restaurant's north elevation.
+        events += "2 key 38 1\n3 key 5 1\n116 key 38 0\n"
+        for start in (140, 1720):
+            for i in range(6):
+                tick = start + 9 * i
+                events += f"{tick} key 32 1\n{tick+2} key 32 0\n"
+            events += (
+                "200 key 38 1\n1698 key 38 0\n"
+                if start == 140
+                else "1780 key 38 1\n2530 key 38 0\n2531 key 5 0\n"
+            )
+        frames = 28
+        stride = 96
     if view == "walk":
         events += "2 key 38 1\n3 key 5 1\n1250 key 38 0\n1251 key 5 0\n"
         frames = 60
@@ -126,7 +147,7 @@ for name in sys.argv[4:]:
                 )
                 + ".png"
             )
-            im.save(path)
+            im.save(path, compress_level=2)
             if i == frames - 1:
                 im.resize((960, 540)).save(dest / (name + ".jpg"), quality=91)
     print(name, flush=True)

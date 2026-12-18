@@ -113,13 +113,14 @@ a = Batch("Street | slab joints, curb cuts and striping")
 b = a.box
 b("paving", (51, 39, -0.264), (427, 393, 0.38))
 for x, y, w, d in [
-    (76, 17, 11, 51),
+    (76, 19.5, 11, 58),
     (76, 67, 11, 38),
-    (76, -45, 10, 45),
+    (76, -67.9, 11, 96.2),
     (76, 90, 231, 10.6),
+    (76, 105, 11, 20.4),
     (76, -14.6, 237, 11),
 ]:
-    b("street", (x, y, -0.097 + R(0, 0.0008)), (w, d, 0.081))
+    b("street", (x, y, -0.0885 + (0 if y == 105 else R(0, 0.00045))), (w, d, 0.081))
 for x0, x1 in [(63.9, 70.48), (81.52, 88.35)]:
     for j in range(59):
         y = -7.3 + 1.54 * j
@@ -138,22 +139,22 @@ for x in (69.75, 82.28):
             b("nickel", (x, y - 0.29 + k * 0.058, 0.014), (0.338, 0.026, 0.012))
 for y in (-6.35, -22, 82, 97):
     for j in range(11):
-        b("paint", (71 + j, y, -0.03), (0.45, 2.65, 0.013))
+        b("paint", (71 + j, y, -0.047), (0.45, 2.65, 0.003))
 for x in (67.5, 84.6):
     for j in range(11):
-        b("paint", (x, -9.5 - j, -0.029), (2.48, 0.42, 0.012))
+        b("paint", (x, -9.5 - j, -0.047), (2.48, 0.42, 0.003))
 for x in (74.22, 77.83):
     for j in range(10):
-        b("paint", (x, -0.5 + 8.57 * j, -0.025), (0.105, 2.93, 0.012))
+        b("paint", (x, -0.5 + 8.57 * j, -0.047), (0.105, 2.93, 0.003))
         for k in (-1, 1):
-            b("chalk", (x + k * 0.14, 1.4 + 8.57 * j, -0.017), (0.09, 0.11, 0.022))
+            b("chalk", (x + k * 0.14, 1.4 + 8.57 * j, -0.038), (0.09, 0.11, 0.022))
 for y in (-12.7, -16.4):
     for j in range(-5, 21):
         if 63 < j * 9 < 88:
             continue
-        b("paint", (j * 9, y, -0.023), (3.12, 0.115, 0.012))
+        b("paint", (j * 9, y, -0.047), (3.12, 0.115, 0.003))
 for x in (70.74, 81.26):
-    b("paint", (x, 38, -0.021), (0.111, 84, 0.012))
+    b("paint", (x, 38, -0.047), (0.111, 84, 0.003))
 a.finish()
 # Twin return fronts, upper decks and re-entrant shop bays
 a = Batch("Galleries | retail, railings, luminous slots and columns")
@@ -632,11 +633,36 @@ def bed(x, y, z, w, d, h):
         m = q + e * 0.47 + V((0, 0, R(0.146, 0.36)))
         tip = q + e + V((0, 0, R(0.02, 0.41)))
         k = rng.choice(["lime", "grass", "olive", "jade", "grass"])
-        a.add(
-            k,
-            [q, m + side, m + V((0, 0, 0.026)), m - side, tip],
-            [(0, 1, 2), (2, 1, 4), (0, 2, 3), (3, 2, 4)],
-        )
+        # Keep the bed footprint. Sweep a rolled blade along the midrib.
+        if z < 1:
+            vtx = [q]
+            for t in (0.2, 0.42, 0.67, 0.86):
+                center = (
+                    q * (1 - t) ** 2
+                    + (m * 2 - (q + tip) * 0.5) * (2 * t * (1 - t))
+                    + tip * t * t
+                )
+                width = sin(t * pi) ** 0.71
+                lip = V((0, 0, 0.025 * width))
+                twist = V((0, 0, 0.028 * sin(i * 3.715) * t))
+                vtx.extend(
+                    [
+                        center + side * width + twist,
+                        center + lip,
+                        center - side * width - twist,
+                    ]
+                )
+            vtx.append(tip)
+            faces = [(0, 1, 2), (0, 2, 3), (10, 13, 11), (11, 13, 12)]
+            for j in (1, 4, 7):
+                faces.extend([(j, j + 3, j + 4, j + 1), (j + 1, j + 4, j + 5, j + 2)])
+            a.add(k, vtx, faces)
+        else:
+            a.add(
+                k,
+                [q, m + side, m + V((0, 0, 0.026)), m - side, tip],
+                [(0, 1, 2), (2, 1, 4), (0, 2, 3), (3, 2, 4)],
+            )
 
 
 for x in (68.63, 83.45):
@@ -727,6 +753,9 @@ inside.build(label, db)
 import retail, finish
 
 retail.construct(label, out.parent)
+import eighth
+
+eighth.build(original[22], original[164], label)
 finish.install(out.parent / "maps", palette, material)
 label("SW 7 ST", (81.68, 79.815, 6), 0.49)
 controls = bpy.data.collections.new(

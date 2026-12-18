@@ -22,6 +22,7 @@ for name, expected in [
     ("arrival-night", 6),
     ("arcade", 120),
     ("stairs", 48),
+    ("dinner", 28),
     ("promenade", 240),
 ]:
     data = rows(name)
@@ -32,7 +33,11 @@ for name, expected in [
         return [float(r[k]) for k in ("camera_x", "camera_y", "camera_z")]
 
     start, last = xyz(data[0]), xyz(data[-1])
-    selected = folder / (name + (f"-{expected-1:02d}" if expected > 6 else "") + ".png")
+    selected = folder / (
+        name
+        + (f"-{expected-1:02d}" if expected > 6 and name != "dinner" else "")
+        + ".png"
+    )
     with Image.open(selected) as image:
         if image.size != (1920, 1080):
             raise ValueError(selected)
@@ -45,8 +50,22 @@ for name, expected in [
             and 1 < last[1] < 2.2
         ):
             raise ValueError("East route did not reach the north palm court")
+    elif name == "dinner":
+        # The view must cross from outside to the inner side of the glass
+        # in the entry bay. Earlier samples must have passed the terrace.
+        if not (
+            start[0] < 77
+            and 123.2 < last[0] < 126.7
+            and 30.2 < last[2] < 36.8
+            and any(123.1 < xyz(r)[0] < 126.9 and 24 < xyz(r)[2] < 28.8 for r in data)
+        ):
+            raise ValueError("Gekkō entrance route obstructed")
     elif expected > 6 and not (start[2] > 15 and last[2] < -35 and last[0] < 55):
         raise ValueError("Route failed " + name)
+    # The two level-one walks finish on the shared concourse slab.
+    # Check eye height as well as plan position to catch buried feet.
+    if name in ("promenade", "arcade") and abs(last[1] - 1.526) > 0.015:
+        raise ValueError("Player did not reach the finished gallery floor")
     if name == "stairs" and last[1] < 6.6:
         raise ValueError("Did not reach upper gallery height")
     summary[name] = dict(

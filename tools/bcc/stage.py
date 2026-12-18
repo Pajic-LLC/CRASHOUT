@@ -5,7 +5,7 @@ from pathlib import Path
 from uuid import uuid5, NAMESPACE_URL
 import numpy as np
 from PIL import Image
-from scipy.ndimage import map_coordinates
+import pavement
 
 root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root / "tools"))
@@ -38,7 +38,10 @@ inputs = {
     for k in json.loads((root / "build-inputs.json").read_text())["files"]
 }
 centre.install(inputs, w / "tyler", ("hair", "studs"))
-m3_preview.install(inputs, m3)
+m3_preview.install(inputs, m3, layered=True)
+import tailoring
+
+tailoring.install(inputs, ident)
 proj = inputs["crashout.viceproj"].decode().splitlines()
 proj[1:4] = [
     "id " + ident(9334),
@@ -80,6 +83,12 @@ for line in inputs.pop(FIRST_BLOCK).decode().splitlines():
             t[7:7] = "transform 0 .707106781 0 .707106781 1 1 1".split()
             if num == 2:
                 t.extend(f"audio_emitter {ident(8405)} 0 .08 1 2 38 1 1".split())
+            else:
+                # The inherited bumper has an omnidirectional bulb below
+                # the grille. Preserve the breakaway part and constraint.
+                idx = t.index("light")
+                assert t[idx + 1] == "point" and t[idx + 7] == "enabled"
+                del t[idx : idx + 8]
         if num in [3, 203]:
             t[3:6] = "66.3 .012 -24.9".split()
         line = " ".join(t)
@@ -139,50 +148,6 @@ inputs["game/arcade_crowd.hpp"] = (
 )
 
 
-# Irradiance and background are separate from local scene probes.
-def skyhdr(dark):
-    h = 512
-    w = h * 2
-    lat, lon = np.mgrid[0:h, 0:w]
-    alt = (0.5 - (lat + 0.5) / h) * np.pi
-    azi = ((lon + 0.5) / w - 0.5) * 2 * np.pi
-    u = np.sin(alt).clip(0, 1)
-    a = np.array([0.046, 0.067, 0.128] if dark else [1.14, 1.28, 1.48])
-    b = np.array([0.002, 0.006, 0.022] if dark else [0.157, 0.371, 0.762])
-    rgb = a + (b - a) * u[:, :, None] ** 0.53
-    rng = np.random.default_rng(67)
-    cx = np.cos(azi) * np.cos(alt) / (u + 0.12)
-    cy = np.sin(azi) * np.cos(alt) / (u + 0.12)
-    noise = sum(
-        map_coordinates(
-            rng.normal(size=(128, 128)),
-            [cx * 2**i, cy * 2**i],
-            order=1,
-            mode="grid-wrap",
-        )
-        / (1.8**i)
-        for i in range(6)
-    )
-    rgb += (
-        np.clip(noise - 0.22, 0, 1)[:, :, None]
-        * (0.019 if dark else 1.04)
-        * np.clip(u * 6, 0, 1)[:, :, None]
-    )
-    rgb[alt < 0] *= 0.36 if dark else 0.58
-    exponent = np.frexp(rgb.max(axis=2))[1]
-    raw = np.dstack((np.ldexp(rgb, 8 - exponent[:, :, None]), exponent + 128)).astype(
-        "uint8"
-    )
-    buf = io.BytesIO()
-    buf.write(f"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y {h} +X {w}\n".encode())
-    for row in raw:
-        buf.write(bytes([2, 2, 4, 0]))
-        for ch in row.T:
-            for pack in ch.reshape(-1, 64):
-                buf.write(bytes([64]) + pack.tobytes())
-    return buf.getvalue()
-
-
 def env(key, identifier, local, bright):
     resources.add(identifier)
     put(
@@ -195,7 +160,7 @@ scope {"local" if local else "global"}
 intensity {bright}
 rotation_degrees 0
 irradiance_size 32 16
-specular_size 512 256
+specular_size {"1024 512" if key.startswith("eighth") else "512 256"}
 specular_mips 8
 brdf_lut_size 64
 samples 24
@@ -203,22 +168,28 @@ samples 24
     )
     put(
         "assets/images/" + key + ".hdr",
-        (maps / (key + ".hdr")).read_bytes() if local else skyhdr(identifier == night),
+        (
+            (maps / (key + ".hdr")).read_bytes()
+            if local
+            else (w / (key + ".hdr")).read_bytes()
+        ),
     )
 
 
 for time, sk in [("day", day), ("night", night)]:
     env(time, sk, False, 0.85 if time == "day" else 2.21)
     for name, x, y, z, ext in [
+        ("dining", 113, -33.14, 1.58, "19 3.1 6.8"),
+        ("eighth", 78.3, -14.68, 1.16, "16 12 15"),
         ("crossing", 76, 12, 5, "23 17 29"),
         ("seventh", 117.1, 89.6, 4.8, "34 18 32"),
         ("west", 65.8, 38.2, 2.4, "32 17 25"),
         ("atrium", 121, 38, 7, "34 18 23"),
         ("north", 121, 132, 7, "24 18 34"),
-        ("skyline", 78, -17, 46, "120 111 125"),
+        ("skyline", 78, -17, 64, "120 46 125"),
     ]:
         k = name + ("-night" if sk == night else "")
-        env(k, uid(k), True, 1.32)
+        env(k, uid(k), True, 1.0)
         rows.append(
             f'entity {uid("probe"+k)} spatial {x} {z} {-y} 1 transform 0 0 0 1 1 1 1 reflection_probe {ext} 3 0 enabled resource reflection_environment {uid(k)} resource sky_environment {sk}'
         )
@@ -294,18 +265,25 @@ for key in sorted(set(item[1] for item in scene["meshes"])):
     if key == "signal":
         strength = 2.4
         emit = ident(45000)
-    if key in SURFACES or key == "road":
-        prefix = "asphalt_02" if key == "road" else SURFACES[key][0]
+    if key in SURFACES or key in ("road", "marking"):
+        prefix = "asphalt_02" if key in ("road", "marking") else SURFACES[key][0]
 
         def img(k):
             return Image.open(maps / (prefix + "-" + k + ".jpg")).convert("RGB")
 
-        color = tex(key, img("Diffuse"), True)
-        normal = tex(key + "n", img("nor_gl"), False)
+        diff = img("Diffuse")
+        tangent = img("nor_gl")
+        normal = tex(key + "n", tangent, False)
         g = img("Rough").getchannel("R")
         white = Image.new("L", g.size, 255)
-        orm = tex(key + "orm", Image.merge("RGB", (white, g, white)), False)
-        rough, normalScale = (0.94, 0.71) if key == "road" else SURFACES[key][3:]
+        ao = white
+        if key in ("road", "marking"):
+            diff, ao, g = pavement.maps(diff, tangent, g, key == "marking")
+            rough, normalScale = (0.96, 0.61) if key == "road" else (0.95, 0.45)
+        else:
+            rough, normalScale = SURFACES[key][3:]
+        color = tex(key, diff, True)
+        orm = tex(key + "orm", Image.merge("RGB", (ao, g, white)), False)
     mat = uid("mat" + key)
     resources.add(mat)
     put(
@@ -358,7 +336,9 @@ for rect in [
     (134, 191, 100.9, 186),
     (108, 134, 171.94, 186),
     (-54, 64, -113, -70),
-    (89, 152, -113, -28),
+    (89, 152, -113, -40),
+    (89, 95, -40, -30),
+    (131, 152, -40, -28),
     (-68, -6, -68, -29),
     (51, 67, -67, -41),
     (-55, -54, -115, 117),
@@ -367,6 +347,32 @@ for rect in [
     (-55, 86, 115, 116),
 ]:
     box(*rect)
+
+
+# Gekkō north glazing follows the local 1.87 degree podium skew.
+def restaurant(u, v):
+    return 94.97 + u * 0.99947 - v * 0.03255, -29.63 + u * 0.03255 + v * 0.99947
+
+
+def booth(u, v, w, d, height=1.3):
+    x, y = restaurant(u, v)
+    box(x - w / 2, x + w / 2, y - d / 2, y + d / 2, -0.16, height)
+
+
+for i in range(24):
+    if i not in (19, 20):
+        booth((i + 0.5) * 1.5, 0, 1.51, 0.15, 2.46)
+for u in (0, 36):
+    booth(u, -5.29, 0.43, 10.6, 3.5)
+booth(18, -10.51, 36, 1.23, 3.4)
+for j in range(12):
+    booth(1.5 + j * 2.26, 1.54, 1.47, 1.38)
+for u in (3, 6, 10, 13, 16, 19, 22, 25, 33.8):
+    for v in (-2.3, -5.42):
+        if u >= 8 or v > -3:
+            booth(u, v, 1.52, 1.51)
+for u, span, v in [(4.1, 7.3, -6.94), (18, 14, -8.38), (33, 4.7, -8.36)]:
+    booth(u, v + 0.39, span, 1.76)
 # Collision derived from the same coordinates as the glazing. Use one
 # continuous box for adjacent frontages on a shared line.
 runs = {}
@@ -436,12 +442,20 @@ for x, y in [(63.14, 37.64), (91.3, 38.1), (44, 37.6), (33, 38)]:
     box(x - 2.5, x + 2.5, y - 0.98, y + 0.98, -0.1, 0.6)
 
 
-def light(x, y, z, sun=False):
+# The generic street collider is 55.5 mm lower than the retail slabs.
+# Append these shapes to preserve the IDs of all existing collision bodies.
+import concourse
+
+for limits in concourse.SLABS:
+    box(*limits, base=-0.2, top=concourse.FINISH)
+
+
+def light(x, y, z, sun=False, watts=41):
     rot = (
         [-0.407987148, -0.343347788, -0.168993831, 0.828914881] if sun else [0, 0, 0, 1]
     )
     color = [1, 0.97, 0.918] if sun else [1, 0.765, 0.513]
-    intensity = 3.3 if sun else 41
+    intensity = 4.7 if sun else watts
     entity = uid("light" + str(len(lights)))
     lights.append(
         dict(
@@ -459,10 +473,12 @@ def light(x, y, z, sun=False):
         + " "
         + " ".join(map(str, color))
     )
-    rows.append(row + (" 3.3" if sun else " 7.38 9") + " enabled")
+    rows.append(row + (" 4.7" if sun else f" {watts*.18:.4f} 9") + " enabled")
 
 
 light(0, 0, 32, True)
+for u in (4, 11, 18, 24, 32):
+    light(*restaurant(u, -4.21), 2.68, watts=18)
 for x in [66, 86]:
     for y in (2, 16, 29, 43, 57, 73):
         light(x, y, 3.86)
