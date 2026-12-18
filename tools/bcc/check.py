@@ -24,6 +24,10 @@ def camera(eye, at, fov):
 
 
 views = {
+    "turn": ((112.1, 1.69, -43.31), (119.7, 2.7, -51.6), 63),
+    "court": ((154.2, 7.04, -30.5), (168.1, 8.21, -47), 69),
+    "oculus": ((256.1, 199, -58.5), (314, 113, -191), 55),
+    "tailor": ((52.54, 1.69, -43.07), (58.1, 2.09, -48.5), 63),
     "atrium": ((132.45, 7, -31.08), (109, 10.2, -43.3), 71),
     "north": ((118.6, 1.74, -113), (120, 7, -151), 66),
     "westinside": ((61.7, 1.69, -43), (43.4, 3.08, -46), 61),
@@ -53,6 +57,19 @@ for name in sys.argv[4:]:
         events += "2 key 38 1\n3 key 5 1\n1250 key 38 0\n1251 key 5 0\n"
         frames = 60
         stride = 22
+    if view == "promenade":
+        events += "2 key 38 1\n3 key 5 1\n1653 key 38 0\n"
+        for start, keycode in ((1655, 32), (3096, 33)):
+            for i in range(6):
+                tick = start + 9 * i
+                events += f"{tick} key {keycode} 1\n{tick+2} key {keycode} 0\n"
+            events += (
+                "1715 key 38 1\n3037 key 38 0\n"
+                if start == 1655
+                else "3155 key 38 1\n5630 key 38 0\n5631 key 5 0\n"
+            )
+        frames = 240
+        stride = 24
     if view in ("arcade", "stairs"):
         events += "2 key 38 1\n3 key 5 1\n1653 key 38 0\n"
         for i in range(6):
@@ -95,12 +112,18 @@ for name in sys.argv[4:]:
         )
         shutil.copyfile(scratch / "frames.csv", dest / (name + ".csv"))
         for i in (
-            range(frames) if view in ("walk", "arcade", "stairs") else [frames - 1]
+            range(frames)
+            if view in ("walk", "arcade", "stairs", "promenade")
+            else [frames - 1]
         ):
             im = Image.open(scratch / f"{i}-display.ppm")
             path = dest / (
                 name
-                + (f"-{i:02d}" if view in ("walk", "arcade", "stairs") else "")
+                + (
+                    f"-{i:02d}"
+                    if view in ("walk", "arcade", "stairs", "promenade")
+                    else ""
+                )
                 + ".png"
             )
             im.save(path)

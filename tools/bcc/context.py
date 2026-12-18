@@ -15,6 +15,10 @@ def build(db):
     material("canopy shadow", (0.016, 0.051, 0.009))
     material("sea", (0.035, 0.175, 0.204), 0.18, 0.4)
     material("tarmac", (0.064, 0.064, 0.065), 0.85)
+    material("azure", (0.063, 0.143, 0.205), 0.19, 0.38)
+    material("manganese", (0.13, 0.113, 0.081), 0.32, 0.54)
+    material("ceramic", (0.597, 0.62, 0.63), 0.39)
+    material("screen", (0.634, 0.054, 0.033), 0.42, 0.25)
     for rec in db["buildings"]:
         h = rec["height"]
         i = rec["way"]
@@ -27,22 +31,48 @@ def build(db):
                 if len(pts) < 5
                 else a.add("flint", [pts[j] for j in face], [(0, 1, 2)])
             )
-        count = max(2, round(h / (3.28 if h > 90 else 3.98)))
+        office = rec["use"] == "commercial" or i in (919062007, 483321588)
+        bal = rec["use"] in ("apartments", "residential") or i in (300204846, 296968437)
+        count = rec["levels"] or max(2, round(h / (3.21 if bal else 3.83)))
         step = h / count
-        bal = any(
-            k in name
-            for k in (
-                "River",
-                "Tower",
-                "Plaza",
-                "Residences",
-                "Mint",
-                "Wind",
-                "Ivy",
-                "Camden",
-                "1050",
+        parapet = "silver" if office else "chalk"
+        band = {
+            300486578: "azure",
+            919062007: "carbon",
+            300193839: "stone",
+            300463901: "nickel",
+            299469143: "manganese",
+            475530378: "chalk",
+            296968437: "sea",
+            995059089: "azure",
+        }.get(i, "shell" if bal else "flint")
+        if i == 300221115:
+            # 500 Brickell. Fit an annular canopy to the shared podium perimeter.
+            center = sum(pts, V((0, 0, 0))) / len(pts)
+
+            def rim(p, z):
+                v = p - center
+                return (p.x, p.y, z), (
+                    center.x + v.x * 11.76 / v.length,
+                    center.y + v.y * 11.76 / v.length,
+                    z,
+                )
+
+            for p, q in zip(pts, pts[1:] + pts[:1]):
+                for j in range(24):
+                    x, y = p.lerp(q, j / 24), p.lerp(q, (j + 1) / 24)
+                    p0, r0 = rim(x, 127.74)
+                    p1, r1 = rim(y, 127.74)
+                    p2, r2 = rim(y, 130.13)
+                    p3, r3 = rim(x, 130.13)
+                    a.quad("ceramic", p0, p1, p2, p3)
+                    a.quad("chalk", p3, p2, r2, r3)
+                    a.quad("shell", p1, p0, r0, r1)
+                    a.quad("chalk", r1, r0, r3, r2)
+            a.tube("chalk", center, center + V((0, 0, 0.21)), 11.87, 72)
+            a.tube(
+                "pool", center + V((0, 0, 0.21)), center + V((0, 0, 0.223)), 10.89, 72
             )
-        )
         for p, q in zip(pts, pts[1:] + pts[:1]):
             delta = q - p
             w = delta.length
@@ -68,14 +98,53 @@ def build(db):
             if w < 1.2:
                 plane("shell", 0, 0, -0.18, w, h + 0.18)
                 continue
-            n = max(1, round(w / (4.85 if h > 30 else 2.9)))
+            n = max(1, round(w / (2.01 if office else 3.21 if bal else 3.05)))
+            if i == 300221115 and w > 24:
+                # Grated podium screens. Keep the discs flush with each edge.
+                plane("chalk", 0, 0, 0, w, h)
+                for row in range(7):
+                    for col in range(7):
+                        u, z = (col + 0.5) * w / 7, (row + 0.5) * h / 7
+                        r = min(w, h) / 17
+                        a.tube("iron", at(u, 0.01, z), at(u, 0.046, z), r, 20)
+                        for slit in range(-5, 6):
+                            half = r * math.sqrt(1 - (slit / 6) ** 2)
+                            plane(
+                                ["screen", "azure", "silver"][(row + col * 2) % 3],
+                                u - half,
+                                0.056,
+                                z + slit * r / 6,
+                                2 * half,
+                                0.139,
+                            )
+                continue
             pane = w / n
             for j in range(count):
                 bottom = j * step
                 sep = step * (0.13 if bal else 0.21)
-                plane("shell" if bal else "flint", 0, 0.018, bottom, w, sep)
+                plane(band, 0, 0.018, bottom, w, sep)
+                if office:
+                    plane("silver", 0, 0.023, bottom + sep - 0.061, w, 0.079)
+                    if i == 300486578 or i == 300463901:
+                        plane("nickel", 0, 0.025, bottom + 0.112, w, 0.083)
+                if bal and j % 5 == 2 and w > 7:
+                    for pos in range(1, n, 3):
+                        a.quad(
+                            "basalt",
+                            at(pane * pos, 0, bottom),
+                            at(pane * pos, 0.95, bottom),
+                            at(pane * pos, 0.95, bottom + step),
+                            at(pane * pos, 0, bottom + step),
+                        )
                 for k in range(n):
-                    plane("room", pane * k, 0, bottom + sep, pane, step - sep)
+                    plane(
+                        "room" if step - sep < 6.4 else "azure",
+                        pane * k,
+                        0,
+                        bottom + sep,
+                        pane,
+                        step - sep,
+                    )
                 if bal:
                     a.quad(
                         "shell",
@@ -85,7 +154,23 @@ def build(db):
                         at(w, 0, bottom),
                     )
                     plane("chalk", 0, 1.06, bottom, w, 0.183)
-                    plane("sea", 0, 1.05, bottom + 0.183, w, 0.81)
+                    plane(
+                        (
+                            "glass"
+                            if i in (300211766, 300211767, 995059089, 465518927)
+                            else "sea"
+                        ),
+                        0,
+                        1.05,
+                        bottom + 0.183,
+                        w,
+                        0.81,
+                    )
+                    if w > 6:
+                        for pos in range(1, n):
+                            plane(
+                                "nickel", pane * pos, 1.062, bottom + 0.184, 0.048, 0.81
+                            )
                     plane("nickel", 0, 1.05, bottom + 0.994, w, 0.057)
             for k in range(n):
                 plane(
@@ -96,13 +181,18 @@ def build(db):
                     0.184 if k % 4 == 0 else 0.075,
                     h,
                 )
-            a.box("shell", at(0.5 * w, 0, h + 0.19), (w, 0.32, 0.42), ang)
+            if office and w > 10:
+                for j in range(0, n, 5):
+                    a.box("nickel", at(pane * j, 0.112, h / 2), (0.109, 0.397, h), ang)
+            a.box(parapet, at(0.5 * w, 0, h + 0.19), (w, 0.32, 0.42), ang)
             if h < 20:
                 a.box("iron", at(0.5 * w, 0.47, 3.47), (w, 1.15, 0.25), ang)
                 for k in range(n):
                     a.box("bronze", at(pane * k, 0.21, 1.73), (0.17, 0.46, 3.45), ang)
         obj = a.finish()
         obj["osm_way"] = i
+        obj["use_office"] = office
+        obj["storeys"] = count
     a = Batch("Downtown | mapped streets and elevated guideways")
     a.box("grout", (30, 85, -0.39), (1320, 1450, 0.47))
     for r in db["links"]:
@@ -170,13 +260,13 @@ def build(db):
             knee = top.lerp(core, 0.55) - V((0, 0, R(0.18, 0.6)))
             a.tube("bark", top, knee, 0.067, 5, 0.04)
             a.tube("bark", knee, core, 0.047, 5, 0.018)
-            for n in range(5):
+            for n in range(7):
                 pt = core + V((R(-0.13, 0.13), R(-0.13, 0.13), R(-0.094, 0.094))) * h
                 a.tube("bark", core, pt, 0.016, 4, 0.009)
                 for k in range((48 if 79 < y < 100 else 25) if h > 6 else 15):
                     q = pt + V((R(-0.55, 0.55), R(-0.55, 0.55), R(-0.42, 0.42)))
                     c = R(0, 2 * pi)
-                    size = R(0.095, 0.251)
+                    size = R(0.08, 0.181)
                     e = V((cos(c), sin(c), R(-0.82, 0.82))) * size
                     u = V((-sin(c), cos(c), R(-0.35, 0.38))) * size * 0.61
                     col = rng.choice(
@@ -184,7 +274,17 @@ def build(db):
                         if q.z > core.z
                         else ["canopy", "moss", "canopy shadow"]
                     )
-                    a.quad(col, q - e, q + u, q + e, q - u)
+                    a.add(
+                        col,
+                        [
+                            q - e,
+                            q + u * 0.73,
+                            q + e,
+                            q - u * 0.73,
+                            q + V((0, 0, size * 0.196)),
+                        ],
+                        [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)],
+                    )
 
     for x in [68.7, 83.4]:
         for y in [27.4, 46.95, 61.7, 76.4, 103, 119, 131, 145]:
@@ -195,8 +295,8 @@ def build(db):
     for x in (62, 98, 118, 133, 156, 173):
         for y in (-5.8, -25.5):
             tree(x, y, R(6.6, 9.2))
-    for y in (31.31, 43.86):
-        for x in (62.4, 46.5, 35, 22, 11, -6, 93.3, 110, 127, 140):
+    for y in (32.24, 44.62):
+        for x in (32.81, 14.37, 98.7):
             tree(x, y, R(4.3, 6.13))
     for x in (67, 84):
         for y in (92, 137, 155, 176, 192):
@@ -204,25 +304,61 @@ def build(db):
     a.finish()
     a = Batch("Approach | planters, travelling trunks and street hardware")
     for x, y in [
-        (64, 38),
+        (63.14, 37.64),
         (91.3, 38.1),
         (44, 37.6),
         (33, 38),
-        (114, 38.2),
-        (128, 38.74),
     ]:
-        a.box("shell", (x, y, 0.29), (5.43, 2.17, 0.54), 0.28)
-        a.box("soil", (x, y, 0.56), (5.17, 1.99, 0.023), 0.28)
-        for j in range(32):
-            q = V((x + R(-2, 2), y + R(-0.49, 0.49), 0.58))
-            for k in range(15):
-                t = R(0, 6.28)
-                l = R(0.26, 0.98)
-                end = q + V((l * cos(t), l * sin(t), R(0.15, 1.18)))
-                u = V((-sin(t), cos(t), 0)) * 0.089
-                m = q.lerp(end, 0.57) + V((0, 0, 0.26))
-                a.quad(
-                    rng.choice(["grass", "lime", "jade", "olive"]), q, m - u, end, m + u
+        # Angled stone return on the west entry bed.
+        corners = [(-2.77, -0.76), (1.71, -1.02), (2.71, 0.23), (-1.72, 1.01)]
+
+        def at(u, v, z):
+            return V((x + u * 0.94 - v * 0.34, y + u * 0.34 + v * 0.94, z))
+
+        def lip(u, v):
+            return 0.49 + 0.05 * u + 0.104 * v
+
+        soil = [at(u, v, 0.37) for u, v in corners]
+        a.quad("soil", *soil)
+        for (u, v), (m, n) in zip(corners, corners[1:] + corners[:1]):
+            a.quad(
+                "stone",
+                at(u, v, 0.019),
+                at(m, n, 0.019),
+                at(m, n, lip(m, n)),
+                at(u, v, lip(u, v)),
+            )
+            a.quad(
+                "vein",
+                at(u, v, lip(u, v)),
+                at(m, n, lip(m, n)),
+                at(m * 0.93, n * 0.88, lip(m, n)),
+                at(u * 0.93, v * 0.88, lip(u, v)),
+            )
+        for j in range(165):
+            q = at(R(-1.87, 1.89), R(-0.53, 0.53), 0.365)
+            h = R(0.24, 0.48) if j > 9 else R(0.74, 1.26)
+            for k in range(10):
+                t = R(0, 2 * pi)
+                f = R(0.71, 1.18)
+                side = V((-sin(t), cos(t), 0)) * R(0.031, 0.083)
+                out = V((cos(t), sin(t), 0)) * R(0.16, 0.55)
+                nodes = [q]
+                for step in [0.32, 0.66]:
+                    pt = q + out * step + V((0, 0, h * f * math.sin(step * 2.13)))
+                    nodes.extend([pt - side, pt + V((0, 0, 0.021)), pt + side])
+                nodes.append(q + out + V((0, 0, h * f * 0.76)))
+                a.add(
+                    rng.choice(["grass", "olive", "jade", "lemon", "canopy"]),
+                    nodes,
+                    [
+                        (0, 1, 2),
+                        (0, 2, 3),
+                        (1, 4, 5, 2),
+                        (2, 5, 6, 3),
+                        (4, 7, 5),
+                        (5, 7, 6),
+                    ],
                 )
     for x, y in [(66, 28), (86, 28), (65, 45), (86, 45), (55, 42), (59, 33)]:
         a.box("iron", (x, y, 0.26), (0.61, 2.68, 0.41))

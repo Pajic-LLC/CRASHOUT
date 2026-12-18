@@ -169,7 +169,18 @@ for i, p, t in items:
         continue
     q = orient(q)
     db["buildings"].append(
-        dict(way=i, name=t.get("name"), height=h, pts=path(q.exterior))
+        dict(
+            way=i,
+            name=t.get("name"),
+            height=h,
+            levels=(
+                int(t["building:levels"])
+                if t.get("building:levels", "").isdigit()
+                else None
+            ),
+            use=t.get("building", t.get("building:part")),
+            pts=path(q.exterior),
+        )
     )
 Path(sys.argv[2]).write_text(json.dumps(db, indent=1))
 print(err, len(db["buildings"]), len(db["links"]))

@@ -941,6 +941,8 @@
    "way": 231873520,
    "name": "Brickell on the River North Tower",
    "height": 147.0,
+   "levels": 42,
+   "use": "apartments",
    "pts": [
     [
      214.158,
@@ -972,6 +974,8 @@
    "way": 283161396,
    "name": "1050 Brickell Avenue",
    "height": 126.8,
+   "levels": 35,
+   "use": "residential",
    "pts": [
     [
      150.041,
@@ -1031,6 +1035,8 @@
    "way": 296968437,
    "name": "W Miami",
    "height": 142.0,
+   "levels": 50,
+   "use": "yes",
    "pts": [
     [
      440.789,
@@ -1074,6 +1080,8 @@
    "way": 299469143,
    "name": "One Brickell Square",
    "height": 190.5,
+   "levels": 28,
+   "use": "commercial",
    "pts": [
     [
      352.073,
@@ -1225,6 +1233,8 @@
    "way": 300193839,
    "name": "701 Brickell Avenue",
    "height": 150.0,
+   "levels": 34,
+   "use": "commercial",
    "pts": [
     [
      413.198,
@@ -1288,6 +1298,8 @@
    "way": 300204846,
    "name": "Tower 3",
    "height": 64.2,
+   "levels": 20,
+   "use": "yes",
    "pts": [
     [
      471.647,
@@ -1339,6 +1351,8 @@
    "way": 300204848,
    "name": "Tower 1",
    "height": 64.2,
+   "levels": 20,
+   "use": "apartments",
    "pts": [
     [
      450.822,
@@ -1390,6 +1404,8 @@
    "way": 300211766,
    "name": "Plaza on Brickell Tower I",
    "height": 190.5,
+   "levels": 56,
+   "use": "apartments",
    "pts": [
     [
      359.316,
@@ -1533,6 +1549,8 @@
    "way": 300211767,
    "name": "Plaza on Brickell Tower II",
    "height": 143.0,
+   "levels": 48,
+   "use": "apartments",
    "pts": [
     [
      310.174,
@@ -1636,6 +1654,8 @@
    "way": 300221113,
    "name": "500 Brickell East Tower",
    "height": 130.0,
+   "levels": 42,
+   "use": "apartments",
    "pts": [
     [
      332.302,
@@ -1671,6 +1691,8 @@
    "way": 300221114,
    "name": "500 Brickell West Tower",
    "height": 130.0,
+   "levels": 42,
+   "use": "apartments",
    "pts": [
     [
      303.316,
@@ -1702,6 +1724,8 @@
    "way": 300221115,
    "name": "500 Brickell",
    "height": 32.1,
+   "levels": 10,
+   "use": "yes",
    "pts": [
     [
      303.316,
@@ -1729,6 +1753,8 @@
    "way": 300225950,
    "name": null,
    "height": 59.1,
+   "levels": null,
+   "use": "commercial",
    "pts": [
     [
      248.57,
@@ -1800,6 +1826,8 @@
    "way": 300463901,
    "name": "Brickell Bay Office Tower",
    "height": 102.72,
+   "levels": 32,
+   "use": "commercial",
    "pts": [
     [
      424.223,
@@ -1899,6 +1927,8 @@
    "way": 300465823,
    "name": "Camden Brickell",
    "height": 48.15,
+   "levels": 15,
+   "use": "apartments",
    "pts": [
     [
      -67.864,
@@ -1942,6 +1972,8 @@
    "way": 300486578,
    "name": "Brickell World Plaza",
    "height": 160.0,
+   "levels": 40,
+   "use": "commercial",
    "pts": [
     [
      338.768,
@@ -2001,6 +2033,8 @@
    "way": 300491446,
    "name": "Brickell on the River South Tower",
    "height": 129.0,
+   "levels": 46,
+   "use": "apartments",
    "pts": [
     [
      219.68,
@@ -2032,6 +2066,8 @@
    "way": 337798930,
    "name": "River Park Hotel & Suites Downtown/Convention Center",
    "height": 48.15,
+   "levels": 15,
+   "use": "yes",
    "pts": [
     [
      232.437,
@@ -2155,6 +2191,8 @@
    "way": 429421646,
    "name": "Ivy",
    "height": 144.0,
+   "levels": 45,
+   "use": "apartments",
    "pts": [
     [
      -65.795,
@@ -2282,6 +2320,8 @@
    "way": 435234045,
    "name": null,
    "height": 87.6,
+   "levels": null,
+   "use": "yes",
    "pts": [
     [
      247.977,
@@ -2309,6 +2349,8 @@
    "way": 435374802,
    "name": null,
    "height": 10.1,
+   "levels": null,
+   "use": "yes",
    "pts": [
     [
      59.795,
@@ -2352,6 +2394,8 @@
    "way": 435388983,
    "name": null,
    "height": 7.4,
+   "levels": null,
+   "use": "yes",
    "pts": [
     [
      38.945,
@@ -2383,6 +2427,8 @@
    "way": 435519709,
    "name": null,
    "height": 76.3,
+   "levels": null,
+   "use": "yes",
    "pts": [
     [
      -184.32,
@@ -2494,6 +2540,8 @@
    "way": 435747917,
    "name": "Casa Grande Towers Condominium",
    "height": 43.6,
+   "levels": 14,
+   "use": "apartments",
    "pts": [
     [
      -179.685,
@@ -2525,6 +2573,8 @@
    "way": 435844851,
    "name": null,
    "height": 45.3,
+   "levels": null,
+   "use": "yes",
    "pts": [
     [
      134.924,
@@ -2696,6 +2746,8 @@
    "way": 436107605,
    "name": null,
    "height": 98.5,
+   "levels": null,
+   "use": "yes",
    "pts": [
     [
      -252.544,
@@ -2723,6 +2775,8 @@
    "way": 465518927,
    "name": "Mint",
    "height": 192.3,
+   "levels": 55,
+   "use": "residential",
    "pts": [
     [
      -136.412,
@@ -2778,6 +2832,8 @@
    "way": 475530378,
    "name": "999 Brickell",
    "height": 51.5,
+   "levels": 12,
+   "use": "commercial",
    "pts": [
     [
      356.465,
@@ -3001,6 +3057,8 @@
    "way": 483321588,
    "name": "7th Coast Guard District",
    "height": 54.3,
+   "levels": null,
+   "use": "yes",
    "pts": [
     [
      231.741,
@@ -3044,6 +3102,8 @@
    "way": 483446239,
    "name": null,
    "height": 31.7,
+   "levels": null,
+   "use": "train_station",
    "pts": [
     [
      174.954,
@@ -3119,6 +3179,8 @@
    "way": 812639516,
    "name": "City Heights",
    "height": 73.83,
+   "levels": 23,
+   "use": "apartments",
    "pts": [
     [
      -281.454,
@@ -3178,6 +3240,8 @@
    "way": 919062007,
    "name": "Wells Fargo Center",
    "height": 197.0,
+   "levels": 47,
+   "use": "yes",
    "pts": [
     [
      433.234,
@@ -3245,6 +3309,8 @@
    "way": 992921592,
    "name": null,
    "height": 67.41,
+   "levels": 21,
+   "use": "yes",
    "pts": [
     [
      396.335,
@@ -3300,6 +3366,8 @@
    "way": 993169131,
    "name": null,
    "height": 64.2,
+   "levels": 20,
+   "use": "yes",
    "pts": [
     [
      496.596,
@@ -3351,6 +3419,8 @@
    "way": 995059089,
    "name": "Epic Residences & Hotel",
    "height": 183.0,
+   "levels": 54,
+   "use": "apartments",
    "pts": [
     [
      519.479,
@@ -3446,6 +3516,8 @@
    "way": 995059976,
    "name": "Wind",
    "height": 125.7,
+   "levels": 41,
+   "use": "apartments",
    "pts": [
     [
      48.128,
@@ -3565,6 +3637,8 @@
    "way": 1574909985,
    "name": null,
    "height": 65.8,
+   "levels": 15,
+   "use": "yes",
    "pts": [
     [
      245.682,

@@ -1,0 +1,83 @@
+"""Check shop placement consistency independently of Blender's generation code."""
+
+from pathlib import Path
+from collections import Counter
+from shapely.geometry import LineString, Point
+from PIL import Image
+import json, sys, hashlib
+
+w = Path(sys.argv[1])
+data = json.loads((w / "tenants.json").read_text())["fronts"]
+
+
+def line(front):
+    return LineString([front[k][:2] for k in ["start", "end"]])
+
+
+def verify(front):
+    seg = line(front)
+    assert (
+        front["start"][2]
+        == front["end"][2]
+        == [0, 5.42, 10.71, 15.97][front["level"] - 1]
+    )
+    assert seg.length > 3 and seg.is_valid
+    assert front["name"] and 12 <= front["interior"] <= 19
+    # Door and display lines can meet a perpendicular return within its jamb.
+    for other in data:
+        if front is other or front["level"] != other["level"]:
+            continue
+        segment = line(other)
+        p = seg.intersection(segment)
+        if p.is_empty:
+            continue
+        assert (
+            p.geom_type == "Point"
+            and min(p.distance(Point(q)) for q in [*seg.coords, *segment.coords]) < 0.12
+        )
+
+
+for front in data:
+    verify(front)
+anchors = [
+    ("BOSS", "West N", 1),
+    ("lululemon", "West S", 1),
+    ("LACOSTE", "North E", 1),
+    ("CHANEL", "Miami bridge", 2),
+    ("M·A·C", "Seventh bridge", 2),
+    ("ZARA", "East NE", 3),
+]
+for name, run, level in anchors:
+    assert any(
+        (r["name"], r["run"], r["level"]) == (name, run, level) for r in data
+    ), name
+hashes = {}
+for i in range(23):
+    path = w / "maps" / f"room{i}.png"
+    with Image.open(path) as im:
+        assert im.size == ((1536, 768) if i < 12 else (2048, 1024))
+        im.verify()
+    hashes[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+assert len(set(hashes.values())) == 23
+scene = json.loads((w / "mesh/scene.json").read_text())
+keys = {row[1] for row in scene["meshes"]}
+assert {
+    "gallery",
+    "paving",
+    "basalt",
+    "stone",
+    "vein",
+    "cement",
+    "walnut",
+    "showglass",
+} <= keys
+assert all("room" + str(i) in keys for i in range(23))
+summary = dict(
+    fronts=len(data),
+    names=len({r["name"] for r in data}),
+    by_level=Counter(r["level"] for r in data),
+    runtime_geometry=scene["counts"],
+    rooms=hashes,
+)
+(w / "checks.json").write_text(json.dumps(summary, indent=2))
+print("Frontage, anchor and texture checks passed", len(data), summary["by_level"])

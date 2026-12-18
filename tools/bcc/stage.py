@@ -9,6 +9,8 @@ from scipy.ndimage import map_coordinates
 
 root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root / "tools"))
+sys.path.insert(0, str(Path(__file__).parent))
+from finish import SURFACES
 from brickell import ident, lighting_bindings, FIRST_BLOCK
 from arcade_population import world_rows
 import centre, m3_preview
@@ -234,6 +236,21 @@ def tex(k, img, srgb):
 
 
 scene = json.loads((w / "mesh/scene.json").read_text())
+
+
+def shop_seed(index):
+    # Same uint32 hash as vice_window_room_radiance for pane code 1.
+    # VICE applies the pane filter to non-white charts. Select a lit, open
+    # display instead of the occasional apartment shade or unlit room.
+    seed = 71 + index * 347
+    while True:
+        h = ((seed ^ 0x27D4EB2D ^ 0x9E3779B9) * 0x85EBCA6B) & 0xFFFFFFFF
+        h ^= h >> 13
+        if ((h >> 8) & 3) != 0 and ((h >> 6) & 3) == 0:
+            return seed
+        seed += 1
+
+
 for key in sorted(set(item[1] for item in scene["meshes"])):
     color, normal, orm, emit = [ident(i) for i in [45000, 45002, 45003, 45001]]
     alpha = 1
@@ -246,25 +263,25 @@ for key in sorted(set(item[1] for item in scene["meshes"])):
     vs = "vice_gpu_pbr_vs"
     fs = "vice_gpu_pbr_fs"
     shader = "vice_gpu_pbr_surface.hlsl"
-    if key in ("glass", "leaf") or key.startswith("room"):
+    if key in ("glass", "showglass", "leaf") or key.startswith("room"):
         version = 5
         vs = "vice_surface_vs"
         shader = "vice_surface_v3.hlsl"
         if key == "leaf":
             fs = "vice_thin_foliage_fs"
             rough = 0.59
-        elif key == "glass":
+        elif key in ("glass", "showglass"):
             fs = "vice_architectural_glass_fs"
             rough = 0.09
-            alpha = 0.134
+            alpha = 0.105 if key == "glass" else 0.202
         else:
             fs = "vice_window_room_fs"
             rough = 0.092
             alpha = 0.161
-            i = int(key[-1])
+            i = int(key[4:])
             emit = tex(key, Image.open(maps / (key + ".png")), True)
-            strength = [0.45, 0.49, 0.64, 0.84][i]
-            extra = f"window_room_depth_ratio {1.55 if i<2 else 1.22}\nwindow_room_seed {71+i*347}\n"
+            strength = 0.67 if i >= 12 else 0.36 if i < 8 else 0.29
+            extra = f"window_room_depth_ratio {1.47 if i<12 else 1.08}\nwindow_room_seed {shop_seed(i) if i>=12 else 71+i*347}\n"
     if key == "polish":
         metal = 0.5
         rough = 0.174
@@ -277,8 +294,8 @@ for key in sorted(set(item[1] for item in scene["meshes"])):
     if key == "signal":
         strength = 2.4
         emit = ident(45000)
-    if key in ("stone", "road"):
-        prefix = "asphalt_02" if key == "road" else "white_plaster_02"
+    if key in SURFACES or key == "road":
+        prefix = "asphalt_02" if key == "road" else SURFACES[key][0]
 
         def img(k):
             return Image.open(maps / (prefix + "-" + k + ".jpg")).convert("RGB")
@@ -288,8 +305,7 @@ for key in sorted(set(item[1] for item in scene["meshes"])):
         g = img("Rough").getchannel("R")
         white = Image.new("L", g.size, 255)
         orm = tex(key + "orm", Image.merge("RGB", (white, g, white)), False)
-        rough = 0.94
-        normalScale = 0.71 if key == "road" else 0.26
+        rough, normalScale = (0.94, 0.71) if key == "road" else SURFACES[key][3:]
     mat = uid("mat" + key)
     resources.add(mat)
     put(
@@ -333,10 +349,10 @@ box(-125, 220, -142, 198, -1, -0.048)
 for x1, x2 in [(64, 70.5), (81.5, 88)]:
     box(x1, x2, -8, 84, -0.2, 0)
 for rect in [
-    (-84, 64, -2, 27.27),
-    (-84, 64, 49.35, 79),
-    (88, 191, -2, 27.3),
-    (88, 109, 49.44, 79),
+    (-84, 63.72, -2, 27.27),
+    (-84, 63.69, 49.35, 79),
+    (88.75, 191, -0.67, 27.3),
+    (88.79, 109, 49.44, 79),
     (123, 191, 49.44, 79),
     (86.5, 108, 100.9, 186),
     (134, 191, 100.9, 186),
@@ -351,6 +367,28 @@ for rect in [
     (-55, 86, 115, 116),
 ]:
     box(*rect)
+# Collision derived from the same coordinates as the glazing. Use one
+# continuous box for adjacent frontages on a shared line.
+runs = {}
+for f in json.loads((w / "tenants.json").read_text())["fronts"]:
+    x, y, z = f["start"]
+    u, v, _ = f["end"]
+    runs.setdefault((f["run"], z), []).extend([(x, y), (u, v)])
+for (_, z), points in runs.items():
+    xs, ys = zip(*points)
+    box(
+        min(xs) - 0.07,
+        max(xs) + 0.07,
+        min(ys) - 0.07,
+        max(ys) + 0.07,
+        z - 0.08,
+        z + 4.42,
+    )
+box(122.96, 191, 27, 50)
+box(57.84, 58.75, 39.35, 40.92)
+box(58.39, 61.38, 31.28, 45.37, 4.69, 5.42)
+box(67.315, 85.415, 32.11, 44.97, 4.46, 10.71)
+box(114.43, 127.44, 82, 97.42, 4.46, 10.71)
 for x in (68.63, 83.45):
     for y in (3, 11.43, 17.5, 26, 44.63, 54.74, 66.3, 73.53):
         box(x - 0.82, x + 0.82, y - 1.71, y + 1.71, -0.1, 1.15)
@@ -376,7 +414,7 @@ for z in (5.42, 10.71, 15.97):
 for x, y, base, top, sign in [
     (38, 38.2, 5.42, 10.71, 1),
     (55, 38.2, 10.71, 15.97, -1),
-    (134, 38.1, 0, 5.42, -1),
+    (113.8, 38.1, 0, 5.42, -1),
     (112, 38.1, 5.42, 10.71, 1),
 ]:
     for j in range(38):
@@ -394,7 +432,7 @@ for x in (116.18, 125.83):
 for y, z in [(115, 5.42), (150, 10.71)]:
     box(111.95, 130.05, y - 1.75, y + 1.75, z - 0.56, z)
 box(-3.66, -3.26, 27, 50, -0.1, 20)
-for x, y in [(64, 38), (91.3, 38.1), (44, 37.6), (33, 38), (114, 38.2), (128, 38.74)]:
+for x, y in [(63.14, 37.64), (91.3, 38.1), (44, 37.6), (33, 38)]:
     box(x - 2.5, x + 2.5, y - 0.98, y + 0.98, -0.1, 0.6)
 
 

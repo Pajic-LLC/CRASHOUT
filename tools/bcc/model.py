@@ -20,12 +20,14 @@ for i, o in enumerate(original):
     if (
         60 <= i < 133
         or i in (24, 25, 26, 31, 35, 160, 205, 206, 207, 208, 209, 189)
+        or i in (179, 214, 218, 219)
         or o.hide_render
     ):
         bpy.data.objects.remove(o, do_unlink=True)
     else:
         o["checkpoint"] = i
 inside.open_north(original)
+inside.setbacks(original)
 for i, name in {
     133: "EAST Miami",
     134: "Solitair",
@@ -68,6 +70,12 @@ material("green", (0.04, 1, 0.43), emit=4)
 material("red", (1, 0.01, 0.003), emit=4)
 material("room", (0.089, 0.181, 0.228), 0.115, 0.68)
 material("awning", (0.91, 0.88, 0.76), 0.48)
+import finish
+
+for k in finish.SURFACES:
+    if k not in palette:
+        material(k, (0.79, 0.78, 0.77))
+
 for name in (
     "asphalt_02-Diffuse.jpg",
     "asphalt_02-nor_gl.jpg",
@@ -97,6 +105,7 @@ def label(string, p, h, angle=0, mat="LED", width=None):
     if width:
         bpy.context.view_layer.update()
         o.scale.x = width / max(o.dimensions.x, 0.001)
+    return o
 
 
 # The Miami Avenue approach. Keep the west podium gap at the avenue to the west.
@@ -185,7 +194,7 @@ def gallery(x, y, ang, length, levels=3):
             if j:
                 xx, yy, _ = p(u, -4.04, z)
                 landings = {
-                    1: [45, 36.55, 121.66, 110.55],
+                    1: [45, 36.55, 101.46, 110.55, 59.87],
                     2: [50.34, 56.45, 124.34],
                     3: [42.66],
                 }
@@ -201,33 +210,42 @@ def gallery(x, y, ang, length, levels=3):
                     slab("nickel", u - w / 2, -4.06, z + 0.56, 0.04, 0.045, 1.16)
                 slab("iron", u, -2.7, z - 0.691, 0.23, 0.23, 0.045)
                 slab("backlit", u, -2.7, z - 0.72, 0.137, 0.137, 0.021)
-            slab("iron", u, 0.14, z + 2.31, w, 0.18, 4.65)
-            a.quad(
-                "room",
-                p(u - w * 0.49, -0.012, z + 0.1),
-                p(u + w * 0.49, -0.012, z + 0.1),
-                p(u + w * 0.49, -0.012, z + 3.57),
-                p(u - w * 0.49, -0.012, z + 3.57),
-            )
-            for dx in (-w / 2, 0):
-                slab("nickel", u + dx, -0.047, z + 1.85, 0.055, 0.102, 3.71)
-            slab(
-                "bronze" if i % 4 == 0 else "nickel", u, -0.09, z + 3.64, w, 0.16, 0.084
-            )
-            slab("backlit", u, -0.104, z + 3.51, w - 0.08, 0.08, 0.026)
-            if i % 3 == 1:
-                for dx in (-0.14, 0.14):
-                    slab("bronze", u + dx, -0.14, z + 1.15, 0.035, 0.079, 0.81)
-            if i % 3 == 0:
-                slab("shell", u - w / 2, -0.17, z + 2.34, 0.41, 0.53, 4.68)
-                if j < 2:
-                    a.tube(
-                        "chalk",
-                        p(u - w / 2, -3.09, z),
-                        p(u - w / 2, -3.09, z + 4.88),
-                        0.235,
-                        16,
-                    )
+            if i % 4 == 0 and j < 2 and not (x < 0 and 53 < p(u - w / 2, 0, 0)[0] < 62):
+                slab("basalt", u - w / 2, -2.99, z + 2.354, 0.34, 0.395, 4.69)
+                slab("nickel", u - w / 2, -2.99, z + 0.079, 0.35, 0.415, 0.158)
+            if j:
+                slab("nickel", u, -3.62, z + 0.009, w, 0.091, 0.018)
+                for t in [-0.025, 0.025]:
+                    slab("iron", u, -3.62 + t, z + 0.018, w, 0.012, 0.005)
+        if j:
+            slab("gallery", length / 2, -1.76, z - 0.008, length, 4.58, 0.039)
+            for s in range(4):
+                slab(
+                    "silver",
+                    length / 2,
+                    -4.165,
+                    z - 0.111 - s * 0.239,
+                    length,
+                    0.119,
+                    0.224,
+                )
+            for s in range(round(length / 3.26)):
+                slab("iron", (s + 0.5) * 3.26, -4.231, z - 0.469, 0.014, 0.012, 0.908)
+        if j + 1 < levels:
+            for s in range(24):
+                slab(
+                    "teak",
+                    length / 2,
+                    -0.13 - s * 0.161,
+                    z + 4.464,
+                    length,
+                    0.154,
+                    0.051,
+                )
+            for s in range(round(length / 1.71)):
+                for t in [-1.42, -3.48]:
+                    slab("iron", s * 1.71 + 0.74, t, z + 4.43, 0.184, 0.178, 0.025)
+                    slab("backlit", s * 1.71 + 0.74, t, z + 4.407, 0.114, 0.11, 0.026)
     slab("silver", length / 2, -0.58, 15.2, length, 2.42, 0.41)
 
 
@@ -241,15 +259,15 @@ gallery(133.84, 172, -pi / 2, 71.2, 4)
 gallery(108, 171.94, 0, 26, 4)
 gallery(-3.4, 27.2, pi / 2, 22.18, 4)
 for y, length in [(49.62, 29.4), (100.2, 65)]:
-    gallery(88.1, y + length, -pi / 2, length)
-gallery(64.0, 49.5, pi / 2, 29.1)
-gallery(64.02, -1.35, pi / 2, 10.27)
-gallery(18.4, -1.4, 0, 45.56)
+    gallery(90.33 if y < 80 else 88.1, y + length, -pi / 2, length)
+gallery(62.17, 49.5, pi / 2, 29.1)
+gallery(62.17, -1.35, pi / 2, 10.27)
+gallery(18.4, -1.4, 0, 45.29)
 gallery(123.1, 78.78, -pi / 2, 29.54)
 gallery(108.73, 49.5, pi / 2, 29.26)
 # Deck carries the truss while keeping views between the upper railings open.
 for z in (5.42, 10.71):
-    b("chalk", (76, 29.56, z - 0.29), (25.2, 5.12, 0.58))
+    b("gallery", (76, 29.56, z - 0.29), (25.2, 5.12, 0.58))
     b("nickel", (76, 26.96, z - 0.39), (25.2, 0.126, 0.115))
     b("silver", (76, 32.16, z - 0.25), (25.2, 0.074, 0.33))
     for y in (26.93, 32.11):
@@ -409,9 +427,9 @@ a = Batch(
 b = a.box
 for x1, x2, y, zmax in [
     (-83, -19, -2.42, 34),
-    (18.42, 64, -1.92, 31.4),
+    (18.42, 63.72, -1.92, 31.4),
     (89.6, 190, -1.31, 30.25),
-    (89, 108, 78.94, 30.2),
+    (88.8, 108, 78.94, 30.2),
     (134.4, 189.2, 100.03, 36.6),
 ]:
     angle = pi if y == 78.94 else 0
@@ -463,17 +481,16 @@ for x1, x2, y, zmax in [
 # Complete the glazed SW return with a set-back entrance and a folded aluminium head.
 for j in range(7):
     y = -1.91 + (j + 0.5) * 1.485
-    b("iron", (63.55, y, 2.08), (0.23, 1.48, 4.17))
+    b("iron", (62.23, y, 2.08), (0.23, 1.48, 4.17))
     a.quad(
         "room",
-        (63.702, y - 0.71, 0.093),
-        (63.702, y + 0.71, 0.093),
-        (63.702, y + 0.71, 3.58),
-        (63.702, y - 0.71, 3.58),
+        (62.4, y - 0.71, 0.093),
+        (62.4, y + 0.71, 0.093),
+        (62.4, y + 0.71, 3.58),
+        (62.4, y - 0.71, 3.58),
     )
-    b("nickel", (63.76, y - 0.722, 1.877), (0.179, 0.056, 3.77))
-    b("backlit", (63.803, y, 3.64), (0.045, 1.48, 0.047))
-    for k in range(5):
+    # Leave the two-storey avenue entry clear below the upper apron.
+    for k in range(1, 5):
         b("silver", (63.63, y, 6.84 + k * 5.45), (0.43, 1.48, 5.41))
         for f in range(7):
             b("nickel", (63.91, y, 4.51 + k * 5.45 + 0.768 * f), (0.137, 1.48, 0.085))
@@ -509,6 +526,9 @@ for x, y, w, d, h in [
             b("silver", (x, face, z + h / 16 - 0.43), (w, 0.72, 0.81))
     for side in (-1, 1):
         for i in range(8):
+            if x > 90 and side == -1 and i == 0:
+                b("nickel", (x - w / 2, 71.57, 1.88), (0.14, 14.55, 3.75))
+                continue
             b(
                 "nickel",
                 (x + side * w / 2, y, (i + 0.5) * h / 8),
@@ -595,14 +615,6 @@ for x in (69.73, 82.27):
     ):
         a.tube("nickel", (x, y, 0), (x, y, 0.834), 0.087, 12)
         a.tube("iron", (x, y, 0.702), (x, y, 0.762), 0.089, 12)
-for x, y, ang, title in [
-    (87.72, 10, -pi / 2, "Quinto"),
-    (87.72, 17, -pi / 2, "VALENTINO"),
-    (64.64, 15, pi / 2, "Apple"),
-]:
-    high = 8.25 if title == "Apple" else 3.57
-    b("carbon", (x, y, high), (5.62, 0.17, 0.885), ang)
-    label(title, (x + 0.116 * sin(ang), y - 0.116 * cos(ang), high), 0.516, ang)
 a.finish()
 # Ground and bridge planting, including the square planters at the gallery entrances.
 a = Batch("Paseo | strelitzia, trailing beds and circular tree wells")
@@ -632,6 +644,8 @@ for x in (68.63, 83.45):
         bed(x, y, 0, 1.64, 3.42, 0.28)
     for y in (32.8, 34.05, 35.3, 39.72, 40.97, 42.22):
         bed(x, y, 0, 0.92, 0.9, 0.46)
+for y in (83.35, 88.39, 94.22):
+    bed(111.15, y, 10.71, 1.98, 4.95, 0.51)
 for x in (67, 71, 80, 84):
     bed(x, 27.62, 10.71, 3.4, 1.15, 0.5)
 for x in range(-8, 180, 13):
@@ -648,6 +662,10 @@ for x, y, z, h in [
     (68.6, 11.43, 0, 7.45),
     (83.45, 11.4, 0, 10.15),
     (68.6, 17.4, 0, 10.54),
+    (68.7, 21.6, 0, 8.41),
+    (83.1, 22.1, 0, 9.62),
+    (68.1, 24.5, 0, 6.62),
+    (83.6, 24.3, 0, 7.74),
     (83.44, 17.52, 0, 8.72),
     (68.62, 44.6, 0, 9.52),
     (83.44, 44.6, 0, 8.21),
@@ -658,6 +676,9 @@ for x, y, z, h in [
     (68.6, 73.53, 0, 8.2),
     (83.45, 73.5, 0, 7.6),
     (71, 27.62, 10.71, 5.36),
+    (111.54, 83.35, 10.71, 5.52),
+    (110.68, 88.39, 10.71, 4.38),
+    (111.45, 94.22, 10.71, 4.97),
     (80, 27.62, 10.71, 4.18),
     (60, 94.6, 0, 8.5),
     (84.8, 96, 0, 7.88),
@@ -694,7 +715,7 @@ for y in (36.3, 38.4):
         a.tube("iron", *line(1), 0.069)
         a.tube("backlit", *line(0.186), 0.035)
         a.quad("glass", line(-0.16)[0], line(-0.16)[1], line(1)[1], line(1)[0])
-a.box("shell", (45.04, 37.32, 5.14), (5, 15.28, 0.57))
+a.box("gallery", (45.04, 37.32, 5.14), (5, 15.28, 0.57))
 a.finish()
 import context, json
 
@@ -703,6 +724,10 @@ import balconies
 
 balconies.fit(original)
 inside.build(label, db)
+import retail, finish
+
+retail.construct(label, out.parent)
+finish.install(out.parent / "maps", palette, material)
 label("SW 7 ST", (81.68, 79.815, 6), 0.49)
 controls = bpy.data.collections.new(
     "Plan controls | OSM contributors • ODbL • reference only"

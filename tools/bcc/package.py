@@ -15,3 +15,4 @@ package(meta["data"], app)
 resources = app / "Contents/Resources"
 shutil.copyfile(here / "credits.md", resources / "SceneCredits.md")
 shutil.copyfile(w / "survey.json", resources / "survey.json")
+shutil.copyfile(w / "tenants.json", resources / "tenants.json")

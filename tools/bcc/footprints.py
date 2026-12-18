@@ -25,7 +25,11 @@ if "bpy" in sys.modules or "--" in sys.argv:
     for label, i, ids, z in sections:
         pts = set()
         for ob in bpy.context.scene.objects:
-            extra = ob.name.startswith("Street elevations") and label in (
+            extra = (
+                ob.name.startswith("Street elevations")
+                or ob.get("retail_run")
+                in ("Miami W", "Miami NW", "Miami E", "Miami NE")
+            ) and label in (
                 "BCC west podium",
                 "BCC east podium",
             )

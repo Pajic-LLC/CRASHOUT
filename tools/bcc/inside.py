@@ -91,7 +91,7 @@ def build(label, db):
     for x, y, base, top, sign in [
         (38, 38.2, 5.42, 10.71, 1),
         (55, 38.2, 10.71, 15.97, -1),
-        (134, 38.1, 0, 5.42, -1),
+        (113.8, 38.1, 0, 5.42, -1),
         (112, 38.1, 5.42, 10.71, 1),
     ]:
         for lane in (-0.94, 0.94):
@@ -125,30 +125,18 @@ def build(label, db):
                 ]:
                     a.tube(m, V(q) + V((0, 0, h)), V(p) + V((0, 0, h)), w, 9)
                 a.quad("glass", q, p, V(p) + V((0, 0, 0.98)), V(q) + V((0, 0, 0.98)))
-        b("pearl", (x + sign * 12.34, y, top - 0.276), (3.22, 15.28, 0.56))
+        b("gallery", (x + sign * 12.34, y, top - 0.276), (3.22, 15.28, 0.56))
         if base:
-            b("pearl", (x - 1.45 * sign, y, base - 0.276), (3.19, 15.28, 0.56))
+            b("gallery", (x - 1.45 * sign, y, base - 0.276), (3.19, 15.28, 0.56))
     for y in (29.45, 47.15):
         b("sand", (31.5, y, 15.65), (71, 5.31, 0.64))
     b("pearl", (1.7, 38.3, 15.65), (10.44, 14, 0.64))
     for z in (0, 5.42, 10.71, 15.97):
-        for x1, x2 in [(4, 61.5), (90, 187)]:
+        for x1, x2 in [(4, 56.5), (90, 120 if not z else 187)]:
             if z > 11 and x1 > 80:
                 continue
-            for y in (28.3, 48.15):
-                for j in range(7):
-                    b(
-                        "teak",
-                        ((x1 + x2) * 0.5, y + j * 0.158, z + 4.565),
-                        (x2 - x1, 0.152, 0.075),
-                    )
-                b(
-                    "iron",
-                    ((x1 + x2) * 0.5, y + 0.564, z + 4.53),
-                    (x2 - x1, 0.106, 0.083),
-                )
             for x in range(x1, int(x2), 15):
-                for y in (30.33, 46.32):
+                for y in ((30.33,) if x % 2 else (46.32,)):
                     b("chalk", (x, y, z + 0.24), (2.81, 0.604, 0.47))
                     for j in range(7):
                         b(
@@ -159,151 +147,14 @@ def build(label, db):
     for y in (31.11, 45.45):
         for x in (17.5, 39, 53, 96, 140, 162, 181):
             b("nickel", (x, y, 5.431), (20.5, 0.105, 0.021))
-    for x, y in [(64.3, 35.6), (91.42, 41.7), (117, 51.4)]:
+    for x, y in [(91.42, 41.7), (117, 51.4)]:
         b("iron", (x, y, 1.33), (0.31, 1.11, 2.66))
         b("bronze", (x + 0.177, y, 1.46), (0.065, 0.95, 1.98))
         for n in range(11):
             b("carbon", (x + 0.215, y, 2.21 - 0.138 * n), (0.035, 0.69, 0.064))
-    # Display glazing faces the mall. Model the fixtures and goods on the public side
-    # of the sealed shell so the view changes correctly through shop glass.
-    material("suede", (0.264, 0.066, 0.033))
-    material("porcelain", (0.825, 0.826, 0.818), 0.26)
-    material("indigo", (0.014, 0.029, 0.062))
-    material("rosé", (0.607, 0.288, 0.216))
-    material("taupe", (0.346, 0.219, 0.123))
+    # Northern palm court.
     rng = random.Random(405)
-    for x, y, z, d, title in [
-        (59, 49.38, 0, -1, "BOSS"),
-        (48, 49.38, 0, -1, "MARC JACOBS"),
-        (36, 49.38, 0, -1, "120% LINO"),
-        (57, 27.2, 0, 1, "LACOSTE"),
-        (40, 27.2, 0, 1, "CASA TUA"),
-        (53, 27.2, 5.42, 1, "Apple"),
-        (38, 27.2, 5.42, 1, "ALLSAINTS"),
-        (45, 49.38, 5.42, -1, "alo"),
-        (55.4, 49.38, 10.71, -1, "ADDICT"),
-        (37, 27.2, 10.71, 1, "Abercrombie & Fitch"),
-        (24, 27.2, 15.97, 1, "CMX CINEMAS"),
-        (49, 49.38, 15.97, -1, "MOTEK"),
-        (96, 49.38, 0, -1, "BLUE NILE"),
-        (101, 27.2, 0, 1, "ACQUA DI PARMA"),
-        (143, 27.2, 0, 1, "AGENT PROVOCATEUR"),
-        (140, 49.38, 5.42, -1, "PANDORA"),
-        (161, 49.38, 5.42, -1, "ZARA"),
-        (172, 27.2, 10.71, 1, "ZARA"),
-    ]:
-        angle = pi if d > 0 else 0
-        color = rng.choice(["indigo", "teak", "carbon"])
-        b(color, (x, y + d * 0.676, z + 3.88), (8.9, 1.17, 0.88))
-        label(title, (x, y + d * 1.28, z + 3.89), 0.56, angle)
-        for side in (-1, 1):
-            x0 = x + side * 2.85
-            b("pearl", (x0, y + d * 0.69, z + 0.119), (3.17, 1.27, 0.24))
-            b("glass", (x0, y + d * 1.315, z + 1.847), (3.11, 0.036, 3.285))
-            for edge in (-1, 1):
-                b(
-                    "nickel",
-                    (x0 + edge * 1.56, y + d * 1.34, z + 1.84),
-                    (0.046, 0.079, 3.3),
-                )
-            for j in range(3):
-                h = 0.42 + j * 0.76
-                b("bronze", (x0, y + d * 0.88, z + h), (2.82, 0.54, 0.046))
-                b("backlit", (x0, y + d * 0.96, z + h - 0.029), (2.64, 0.056, 0.014))
-                for k in range(4):
-                    xx = x0 - 0.965 + k * 0.647
-                    yy = y + d * 0.862
-                    c = rng.choice(["suede", "porcelain", "indigo", "rosé", "taupe"])
-                    wh = rng.uniform(0.235, 0.392)
-                    if title == "Apple":
-                        b("iron", (xx, yy, z + h + 0.17), (0.243, 0.063, 0.317))
-                        b(
-                            "sea",
-                            (xx, yy + d * 0.038, z + h + 0.17),
-                            (0.21, 0.012, 0.28),
-                        )
-                    elif title in ("BLUE NILE", "ACQUA DI PARMA", "PANDORA"):
-                        a.tube(
-                            c,
-                            (xx, yy, z + h + 0.03),
-                            (xx, yy, z + h + 0.24),
-                            0.091,
-                            10,
-                            0.077,
-                        )
-                        a.tube(
-                            "bronze",
-                            (xx, yy, z + h + 0.24),
-                            (xx, yy, z + h + 0.31),
-                            0.048,
-                        )
-                    else:
-                        b(
-                            c,
-                            (xx, yy, z + h + 0.174),
-                            (wh, 0.185, 0.281),
-                            rng.uniform(-0.18, 0.18),
-                        )
-                        for n in range(7):
-
-                            def point(j):
-                                return (
-                                    xx + 0.096 * cos(j * pi / 7),
-                                    yy,
-                                    z + h + 0.297 + 0.122 * sin(j * pi / 7),
-                                )
-
-                            a.tube("bronze", point(n), point(n + 1), 0.011, 4)
-    # Northern palm court. Side seating leaves a continuous clear path in the middle.
     for x, side in [(108.18, 1), (133.83, -1)]:
-        for z in (0, 5.42, 10.71):
-            for j in range(5):
-                y = 108.2 + 13.16 * j
-                b("teak", (x + side * 0.33, y, z + 3.94), (0.67, 9.8, 0.93))
-                for h in range(7):
-                    b(
-                        "bronze",
-                        (x + side * 0.675, y, z + 3.56 + h * 0.124),
-                        (0.045, 9.8, 0.016),
-                    )
-                b("backlit", (x + side * 0.54, y, z + 3.46), (0.12, 9.77, 0.034))
-                if z == 0:
-                    for k in (-1, 1):
-                        b(
-                            "bronze",
-                            (x + side * 0.47, y + 3.22 * k, 1.64),
-                            (0.79, 0.13, 3.45),
-                        )
-                        b(
-                            "glass",
-                            (x + side * 0.85, y + 2.24 * k, 1.7),
-                            (0.041, 1.85, 3.28),
-                        )
-                        for m in range(4):
-                            b(
-                                "teak",
-                                (x + side * 0.5, y + 2.24 * k, 0.36 + m * 0.61),
-                                (0.61, 1.79, 0.062),
-                            )
-                            for l in range(3):
-                                a.tube(
-                                    rng.choice(
-                                        ["suede", "taupe", "porcelain", "indigo"]
-                                    ),
-                                    (
-                                        x + side * 0.51,
-                                        y + 2.24 * k + 0.51 * (l - 1),
-                                        0.39 + m * 0.61,
-                                    ),
-                                    (
-                                        x + side * 0.51,
-                                        y + 2.24 * k + 0.51 * (l - 1),
-                                        0.72 + m * 0.61,
-                                    ),
-                                    0.153,
-                                    10,
-                                    0.077,
-                                )
         for j, y in enumerate([110, 125, 140, 155, 165]):
             xx = x + side * 8
             for h, r, k in [
@@ -315,16 +166,47 @@ def build(label, db):
                 a.tube(
                     k, (xx, y, h), (xx, y, h + (0.34 if k == "shell" else 0.115)), r, 28
                 )
-            for n in range(34):
-                ang = n * 2 * pi / 34
+            # A curved, folded leaf with a raised central rib. Vary the growth
+            # directions and tip heights instead of repeating a planar radial fan.
+            for n in range(362):
+                ang = rng.uniform(0, 2 * pi)
                 d = V((cos(ang), sin(ang), 0))
-                p = V((xx, y, 0.59)) + d * 0.91
-                a.quad(
-                    "grass",
-                    p,
-                    p + d * 0.33 + V((0, 0, 0.42)),
-                    p + d * 0.53 + V((0, 0, 0.54)),
-                    p + d * 0.31 + V((0.13, 0.053, 0.32)),
+                p = V((xx, y, 0.593)) + d * rng.uniform(0.21, 1.04)
+                ang += rng.uniform(-1.27, 1.27)
+                d = V((cos(ang), sin(ang), 0))
+                tangent = V((-d.y, d.x, 0)) * rng.uniform(0.021, 0.061)
+                h = rng.uniform(0.24, 0.77)
+                length = rng.uniform(0.148, 0.46)
+
+                def blade(t):
+                    return (
+                        p
+                        + d * length * t
+                        + V((0, 0, h * (1.58 * t - 0.87 * t * t * t)))
+                    )
+
+                u, v = blade(0.38), blade(0.71)
+                rib = V((0, 0, 0.015))
+                a.add(
+                    rng.choice(["grass", "canopy", "olive", "moss", "lemon", "jade"]),
+                    [
+                        p,
+                        u - tangent,
+                        u + rib,
+                        u + tangent,
+                        v - tangent * 0.88,
+                        v + rib,
+                        v + tangent * 0.88,
+                        blade(1),
+                    ],
+                    [
+                        (0, 1, 2),
+                        (0, 2, 3),
+                        (1, 4, 5, 2),
+                        (2, 5, 6, 3),
+                        (4, 7, 5),
+                        (5, 7, 6),
+                    ],
                 )
             for yy in (y - 3.7, y + 3.7):
                 a.tube("iron", (xx, yy, 0), (xx, yy, 0.81), 0.066)
@@ -366,15 +248,32 @@ def build(label, db):
             b("glass", (121, y + s * 1.71, z + 0.57), (17.8, 0.043, 1.14))
             b("nickel", (121, y + s * 1.71, z + 1.14), (17.8, 0.074, 0.063))
             b("backlit", (121, y + s * 1.75, z - 0.4), (17.8, 0.048, 0.045))
-    # Anchor stores at the two gallery ends.
-    for x, y, z, angle, title in [
-        (0, 38, 8, pi / 2, "Saks Fifth Avenue"),
-        (121, 171.7, 9, 0, "H&M"),
-        (121, 171.7, 17, 0, "PUTTSHACK"),
-    ]:
-        b("carbon", (x, y, z), (17, 0.37, 3.28), angle)
-        label(title, (x + 0.22 * sin(angle), y - 0.22 * cos(angle), z), 1.42, angle)
-    for x, y, z in [(103, 47, 7.9), (139, 31, 7.9), (24, 46, 7.9)]:
-        b("iron", (x, y, z), (4.7, 0.14, 0.631))
-        label("SHOPS     /     DINING", (x, y - 0.089, z), 0.229)
     a.finish()
+
+
+def setbacks(original):
+    """Recess legacy backing to leave room for the new avenue shop windows.
+    The original shell and deep silver fascia return above the transition."""
+    for i in (6, 7, 165, 166, 167, 177, 178):
+        o = original[i]
+        mesh = bmesh.new()
+        mesh.from_mesh(o.data)
+        mesh.transform(o.matrix_world)
+        high = 4.57 if i == 167 else 10.03
+        for z in (high, high + 0.61):
+            bmesh.ops.bisect_plane(
+                mesh,
+                geom=list(mesh.verts) + list(mesh.edges) + list(mesh.faces),
+                dist=0.0001,
+                plane_co=(0, 0, z),
+                plane_no=(0, 0, 1),
+            )
+        east = i in (7, 165, 178)
+        for v in mesh.verts:
+            x, y, z = v.co
+            blend = max(0, min(1, (high + 0.61 - z) / 0.61))
+            lateral = max(0, min(1, (95 - x) / 5.62 if east else (x - 58) / 5.61))
+            v.co.x += blend * lateral * (2.17 if east else -2.031)
+        mesh.transform(o.matrix_world.inverted())
+        mesh.to_mesh(o.data)
+        mesh.free()

@@ -5,6 +5,9 @@ from pathlib import Path
 from uuid import uuid5, NAMESPACE_URL
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).parent))
+from finish import SURFACES
+
 out = Path(sys.argv[-1])
 out.mkdir(exist_ok=True)
 
@@ -40,6 +43,14 @@ def flush(key):
 
 def classify(m):
     name = m.name.lower()
+    if "surface" in m:
+        return m["surface"], tuple(m["tint"])
+    if name.endswith("• underlight"):
+        return "lit", (0.55, 0.42, 0.26)
+    if name.endswith("• signwhite"):
+        return "lit", (0.86, 0.87, 0.86)
+    if name.endswith("• vitrine"):
+        return "showglass", (0.91, 0.943, 0.99)
     bs = (
         next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
         if m.use_nodes
@@ -139,10 +150,77 @@ for o in bpy.context.scene.objects:
                     w = max(u) - u0
                     h = top - min(z)
                     if 0.59 < w < 9 and 1.08 < h < 6.4:
-                        seed = round(u0 * 11) + round(top * 19) + round(coords[0].x * 5)
-                        key = "room" + str((seed % 2 if top > 32 else 2 + seed % 2))
-                        v = 0.42 + 0.5 * ((seed * 349) % 13) / 12
-                        col = (v * 0.78, v * 0.916, v)
+                        # Both triangles of a split quad must see the same room.
+                        seed = (
+                            round(u0 * 7) * 73856093
+                            ^ round(top * 9) * 19349663
+                            ^ round((nx * coords[0].x + ny * coords[0].y) * 6)
+                            * 83492791
+                        ) & 0xFFFFFFFF
+                        seed = ((seed ^ (seed >> 16)) * 0x45D9F3B) & 0xFFFFFFFF
+                        seed = ((seed ^ (seed >> 16)) * 0x45D9F3B) & 0xFFFFFFFF
+                        seed ^= seed >> 16
+                        choice = o.get("interior_id")
+                        if choice == 12:
+                            # The display program is clothing. Separate the backgrounds
+                            # by collection rather than reusing a single garment wall.
+                            shop = o.name.split(" | ")[-1].split(".00")[0]
+                            if shop in (
+                                "BOSS",
+                                "KITON",
+                                "SUITSUPPLY",
+                                "INDOCHINO",
+                                "JOHN VARVATOS",
+                                "REISS",
+                                "BOGGI MILANO",
+                                "LUCA FALONI",
+                            ):
+                                choice = 20
+                            elif shop in (
+                                "lululemon",
+                                "Vuori",
+                                "alo",
+                                "FP Movement",
+                                "melin",
+                                "R H O N E",
+                                "LACOSTE",
+                                "ORLEBAR BROWN",
+                                "H&M",
+                            ):
+                                choice = 21
+                            elif shop in (
+                                "ZARA",
+                                "Aritzia",
+                                "Saks Fifth Avenue",
+                                "maje",
+                                "SANDRO",
+                                "120% LINO",
+                                "MANGO",
+                                "VICTORIA’S SECRET",
+                                "intimissimi",
+                            ):
+                                choice = 22
+                        if choice is None:
+                            if top < 4.4:
+                                pool = (12, 13, 14, 15, 16, 17, 18, 19)
+                            elif o.get("checkpoint") in [136, 199, 27] or o.get(
+                                "use_office"
+                            ):
+                                pool = (8, 9, 10, 11, 3)
+                            elif o.get("checkpoint") == 133:
+                                pool = (0, 4, 7, 1, 11)
+                            elif top < 20:
+                                pool = (3, 5, 6, 8, 9, 10, 11, 16, 18)
+                            else:
+                                pool = (0, 1, 2, 3, 4, 5, 6, 7, 11)
+                            choice = pool[seed % len(pool)]
+                        key = "room" + str(choice)
+                        v = 0.34 + 0.62 * ((seed >> 8) % 127) / 126
+                        col = (
+                            (0.876, 0.952, 254 / 255)
+                            if choice >= 12
+                            else (v * 0.82, v * 0.917, v)
+                        )
                         counts["pane_faces"] += 1
             zone = "district"
             if key.startswith("room") or key in (
@@ -169,6 +247,10 @@ for o in bpy.context.scene.objects:
                     zone = "waterfront"
                 elif y > 180:
                     zone = "river"
+            if key.startswith("room") and zone in ("river", "waterfront", "district"):
+                zone = "outer"
+            if key == "showglass":
+                zone = "show" + zone
             if key == "glass" and o.name.startswith("Galleries") and p.area < 0.12:
                 key = "metal"
         if n.length < 0.5:
@@ -181,11 +263,11 @@ for o in bpy.context.scene.objects:
             if key.startswith("room"):
                 uv = ((-ny * x + nx * y - u0) / w, (top - z) / h)
             else:
-                scale = 1 / (4.1 if key == "road" else 2.31)
+                _, uw, vh, _, _ = SURFACES.get(key, ("", 4.1, 4.1, 0, 0))
                 uv = (
-                    (x * scale, -y * scale)
+                    (x / uw, -y / vh)
                     if abs(nz) > 0.55
-                    else ((x if abs(ny) > 0.5 else y) * scale, -z * scale)
+                    else ((x if abs(ny) > 0.5 else y) / uw, -z / vh)
                 )
             vertex = (x, z, -y, *col, nx, nz, -ny, *uv)
             tri.append(verts.setdefault(vertex, len(verts)))

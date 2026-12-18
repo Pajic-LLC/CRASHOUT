@@ -22,6 +22,7 @@ for name, expected in [
     ("arrival-night", 6),
     ("arcade", 120),
     ("stairs", 48),
+    ("promenade", 240),
 ]:
     data = rows(name)
     if len(data) != expected:
@@ -36,7 +37,15 @@ for name, expected in [
         if image.size != (1920, 1080):
             raise ValueError(selected)
         image.verify()
-    if expected > 6 and not (start[2] > 15 and last[2] < -35 and last[0] < 55):
+    if name == "promenade":
+        if not (
+            start[2] > 15
+            and 113 < last[0] < 123
+            and last[2] < -115
+            and 1 < last[1] < 2.2
+        ):
+            raise ValueError("East route did not reach the north palm court")
+    elif expected > 6 and not (start[2] > 15 and last[2] < -35 and last[0] < 55):
         raise ValueError("Route failed " + name)
     if name == "stairs" and last[1] < 6.6:
         raise ValueError("Did not reach upper gallery height")
