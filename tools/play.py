@@ -28,12 +28,13 @@ def launch(vice,stage,resume=None,storage=None):
     storage.mkdir(parents=True,exist_ok=True)
     exe=Path(stage['game_executable'])
     lock=json.loads((ROOT/'vice.lock.json').read_text())
+    lock['project_id']=stage['project_id']
     # Isolate mutable launch state. Authoring source and cached build remain immutable.
     directory=Path(tempfile.mkdtemp(prefix='crashout-play-'))
     copied=directory/'stage';shutil.copytree(exe.parent,copied)
     if resume:
         metadata=json.loads((storage/(slot_name(resume)+'.json')).read_text())
-        if metadata['engine_revision']!=lock['revision'] or metadata['project_id']!='c9000000-0000-4000-8000-000000002328':
+        if metadata['engine_revision']!=lock['revision'] or metadata['project_id']!=lock['project_id']:
             raise ValueError('Save belongs to a different engine/project revision; explicit migration required')
         source=storage/metadata['checkpoint']
         if source.parent!=storage or source.is_symlink() or hashlib.sha256(source.read_bytes()).hexdigest()!=metadata['sha256']:
@@ -53,7 +54,7 @@ def save(vice,session,storage,lock,slot):
     checkpoint=storage/(slot+'-'+uuid.uuid4().hex+'.vworldc')
     command(vice,'runtime','checkpoint',session,checkpoint)
     command(vice,'world','validate',checkpoint)
-    pointer={'version':1,'project_id':'c9000000-0000-4000-8000-000000002328','engine_revision':lock['revision'],'checkpoint':checkpoint.name,'sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest()}
+    pointer={'version':1,'project_id':lock['project_id'],'engine_revision':lock['revision'],'checkpoint':checkpoint.name,'sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest()}
     temp=storage/(slot+'.'+uuid.uuid4().hex+'.tmp')
     temp.write_text(json.dumps(pointer,indent=2)+'\n')
     os.replace(temp,storage/(slot+'.json'))
@@ -70,8 +71,9 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--vice',type=Path,required=True)
     p.add_argument('--resume',type=slot_name)
+    p.add_argument('--brickell-bundle',type=Path)
     a=p.parse_args();vice=a.vice.resolve()
-    staged=build(vice)
+    staged=build(vice, brickell_bundle=a.brickell_bundle)
     process,log,session,directory,storage,lock=launch(vice,staged,a.resume)
     print('Native game launched. Console commands: save SLOT, quit. Saves: '+str(storage))
     print('Runtime log: '+str(directory/'runtime.log'))

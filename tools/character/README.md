@@ -1,5 +1,49 @@
 # Protagonist authoring
 
+## East Promenade Tyler
+
+Open `sources/Tyler-East-Promenade.blend` for the restored pre-swap Tyler.
+The body, supplied face and rig use the Review 2 runtime assets. Generate the
+separate scalp and wave groups from `sources/Tyler-pass2.blend` with
+`style_groom.py -- --blend <output.blend> --runtime <staging-directory>`.
+The eight rebuilt wave groups retain their original physical rig bindings.
+The Arcade pedestrians use their own human-base assets.
+
+## Exact Human Base assembly
+
+Open `sources/Tyler-review3.blend` for the exact `GEO-body_male_realistic` body
+from the supplied Human Base Meshes v1.4.1 and the separate supplied `FBHead`.
+`assemble_exact_base.py` keeps vertex positions, edges and polygons for both
+source meshes. It fits the head with an object transform and uses reversible
+display masks for overlaps. A separate fitted surface bridges the neck.
+The source opens in the original A-pose with detachable clothing and groom.
+The archived Concourse review uses a body-specific skeleton authored over this rest mesh.
+Open the exact source in Blender and run `rig_exact_base.py` with
+`--runtime assets/character/human-base` to cook the Brickell bindings, meshes
+and idle, walk, jog, sprint and seated clips. This cook only changes the
+evaluated runtime copy, including its skin weights and groom density.
+
+`style_groom.py` generates detachable scalp and wave groups. Use
+`fit_bundle_bodies.py` to generate the Arcade pedestrian rigs from the supplied male
+and female base meshes. This tool does not modify Tyler.
+
+## Tyler gameplay sculpt
+
+Open `sources/Tyler-playable.blend`. The outliner has separate Body, Hair,
+Top, Shorts, Footwear and Jewelry collections. The body has a full Basis,
+a Default outfit clearance shape key and a Standard outfit coverage modifier.
+Switch off the mask and zero the shape key before fitting a different outfit.
+The current face has painted eye appearance and simple geometric eyelid relief.
+
+To regenerate the new skin geometry, open the archival `sources/protagonist.blend`
+in Blender and run `tools/character/sculpt_tyler.py`. Pass the new Blender asset
+path as `--blend`, a scratch folder as `--runtime`, and the supplied `h1.png`
+path as `--portrait`. The generator emits two independent skin meshes and their
+updated skin binding rows. Placement and animation use the existing rig.
+
+## Archival MPFB and FaceBuilder authoring
+
+
 Run in Blender 4.5.2 LTS with MPFB revision `6ff1eb358f6c1959ced77e79e6dd2406d9a71f49` and the CC0 MakeHuman core asset archive listed in the provenance document. The game has no runtime dependency on Blender or MPFB.
 
 Set `CRASHOUT_AUTHORING_ROOT` to a dedicated scratch directory. Place MPFB in `work/vendor/mpfb2`, extracted core assets in `work/vendor/system-assets`, and create `work/character-authoring`. Run `create_actor.py`, then `animate_export.py` with Blender's `--background --python-exit-code 1 --python` flags. Run `normalize_glb.py` with Python to normalize only tiny uniform-scale decomposition roundoff and establish idle/walk/ride ordering. Import the exported GLB with `vice rig import` into a new directory. The importer remaps nodes into hierarchy order; derive slot and foot-node metadata from the imported node names after each topology change.

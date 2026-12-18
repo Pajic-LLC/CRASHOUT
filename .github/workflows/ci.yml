@@ -5,6 +5,30 @@ on:
 permissions:
   contents: read
 jobs:
+  vice-published:
+    name: Verify engine is on VICE main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Test engine pin validation
+        run: python tests/engine_pin.py
+      - name: Require a published immutable engine pin
+        run: python tools/bootstrap.py --directory "$RUNNER_TEMP/vice-publication" --verify-published
+  presentation-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install Pillow
+      - name: Check the fixed gameplay route contract
+        run: python tools/presentation.py --check-spec
+      - name: Verify the glass review evidence contract
+        run: python tests/test_glass_review.py
   first-block:
     name: ${{ matrix.name }}
     strategy:
