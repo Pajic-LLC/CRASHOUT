@@ -10,7 +10,6 @@ import subprocess
 import sys
 
 from brickell import add_district
-from vehicle_radio import apply as apply_vehicle_radio
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -32,10 +31,11 @@ def build(vice, smoke=False, initial_phase=0, *, brickell_bundle=None):
         inputs[name] = path.read_bytes()
     if brickell_bundle:
         add_district(inputs, brickell_bundle)
-    apply_vehicle_radio(ROOT, inputs)
     lock = (ROOT / 'vice.lock.json').read_bytes()
     # CMake module builds record absolute SDK source paths. Never share their
     # build tree across engine installations, even at the same locked revision.
+    from vehicle_radio import apply as apply_vehicle_radio
+    apply_vehicle_radio(ROOT, inputs)
     digest = hashlib.sha256(lock + str(vice.resolve()).encode() +
                             json.dumps([smoke, initial_phase]).encode() + Path(__file__).read_bytes())
     for name, content in sorted(inputs.items()):

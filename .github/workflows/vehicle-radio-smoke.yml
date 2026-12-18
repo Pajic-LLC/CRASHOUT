@@ -4,6 +4,10 @@ on:
     paths: &radio_paths
       - 'game/radio_*'
       - 'radio/**'
+      - 'game/arcade_audio.hpp'
+      - 'game/game.cpp'
+      - 'tools/vehicle_radio.py'
+      - 'tools/build.py'
       - 'tests/radio_*'
       - '.github/workflows/vehicle-radio-smoke.yml'
   pull_request:
@@ -17,6 +21,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+      - name: Compile catalog and validate tagged and segmented WAV inputs
+        run: python tests/radio_catalog.py
       - name: Exercise native GDI+ artwork and XInput state
         shell: pwsh
         run: |

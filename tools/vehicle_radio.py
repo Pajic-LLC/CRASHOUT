@@ -40,7 +40,7 @@ def tags(buf):
 
 def local(root,key):
     p=Path(key)
-    if p.is_absolute() or '..' in p.parts or str(p)!=key: raise ValueError(f'Unsafe radio asset path: {key}')
+    if p.is_absolute() or '..' in p.parts or p.as_posix()!=key: raise ValueError(f'Unsafe radio asset path: {key}')
     file=root/p
     if any(x.is_symlink() for x in [file,*file.parents] if x==root or root in x.parents):
         raise ValueError(f'Radio sources cannot be symlinks: {key}')
