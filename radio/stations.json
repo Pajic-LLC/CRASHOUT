@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "slots": [
+    {"id": "drift", "name": "Drift FM", "logo": "radio/stations/drift/logo.png",
+     "tracks": [{"file": "assets/audio/radio-drift.wav", "title": "After the Drawbridge", "artist": "CRASHOUT Original Score"}]},
+    null,
+    {"id": "citrus", "name": "Citrus FM", "logo": "radio/stations/citrus/logo.png",
+     "tracks": [{"file": "assets/audio/radio-citrus.wav", "title": "Paper Parasol", "artist": "CRASHOUT Original Score"}]},
+    null,
+    {"id": "relay", "name": "Relay FM", "logo": "radio/stations/relay/logo.png",
+     "tracks": [{"file": "assets/audio/radio-relay.wav", "title": "Causeway Relay", "artist": "CRASHOUT Original Score"}]},
+    null,
+    {"id": "marea", "name": "Marea FM", "logo": "radio/stations/marea/logo.png",
+     "tracks": [{"file": "assets/audio/radio-marea.wav", "title": "Window Seat", "artist": "CRASHOUT Original Score"}]},
+    null
+  ]
+}

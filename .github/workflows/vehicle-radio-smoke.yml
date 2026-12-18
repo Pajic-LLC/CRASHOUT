@@ -1,0 +1,56 @@
+name: Vehicle radio HUD and controller
+on:
+  push:
+    paths: &radio_paths
+      - 'game/radio_*'
+      - 'radio/**'
+      - 'tests/radio_*'
+      - '.github/workflows/vehicle-radio-smoke.yml'
+  pull_request:
+    paths: *radio_paths
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-radio:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Exercise native GDI+ artwork and XInput state
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'Missing MSVC x64 build tools' }
+          $devcmd = Join-Path $vs 'Common7\Tools\VsDevCmd.bat'
+          $test = Join-Path $env:RUNNER_TEMP 'run-radio-win.cmd'
+          @"
+          @echo off
+          call "$devcmd" -no_logo -arch=x64 -host_arch=x64 || exit /b 1
+          cl /nologo /std:c++20 /EHsc /utf-8 tests\radio_hud_windows_smoke.cpp /Fe:radio_hud_test.exe || exit /b 1
+          radio_hud_test.exe || exit /b 1
+          cl /nologo /std:c++20 /EHsc /utf-8 tests\radio_pad_windows.cpp /Fe:radio_pad_test.exe || exit /b 1
+          radio_pad_test.exe || exit /b 1
+          "@ | Set-Content -LiteralPath $test -Encoding ascii
+          & $test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  macos-radio:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Exercise native Apple HUD and GameController state
+        shell: bash
+        run: |
+          set -eu
+          clang++ -std=c++20 tests/radio_hud_macos_smoke.mm -framework AppKit -framework QuartzCore -o "$RUNNER_TEMP/radio-hud"
+          "$RUNNER_TEMP/radio-hud" "$RUNNER_TEMP/radio-preview.png" radio/stations/{drift,citrus,relay,marea}/logo.png
+          clang++ -std=c++20 tests/radio_pad_mac.mm -framework Foundation -framework GameController -o "$RUNNER_TEMP/radio-pad"
+          "$RUNNER_TEMP/radio-pad"
+      - name: Preserve native HUD preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: vehicle-radio-wheel
+          path: ${{ runner.temp }}/radio-preview.png
+          retention-days: 7

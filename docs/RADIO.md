@@ -1,40 +1,36 @@
-# Brickell radio
+# Vehicle radio
 
-Press **T** to cycle through the available stations and off. The car carries
-the sound source even when Tyler steps outside. A saved world with only two
-emitters keeps the original tuning order. During an unfinished crossfade,
-reloading selects the louder playing emitter.
+This feature targets CRASHOUT's native VICE game module. Nothing in the engine, level art, geometry, camera rig, or existing authored audio is replaced.
 
-| Station | Instrumental | Tempo | Running time |
-| --- | --- | ---: | ---: |
-| Drift FM | After the Drawbridge | 96 BPM | 80.00 s |
-| Citrus FM | Paper Parasol | 108 BPM | 71.11 s |
-| Relay FM | Causeway Relay | 128 BPM | 60.00 s |
-| Marea FM | Window Seat | 116 BPM | 66.21 s |
+## Tune in the car
 
-Each station repeats one 32-bar composition. The melodies, chord voicings,
-rhythms and synthesis in `tools/radio_scores.py` were created for this
-project with Codex. The masters use no third-party recordings, samples,
-MIDI, voices or song arrangements. Keep this source with the masters for
-studio review. No commercial music catalog was acquired or cleared.
+* **Xbox-style gamepad:** hold D-pad Left. Aim the right stick toward a populated station. Release the D-pad to tune. While holding, **X** selects Radio Off; **B** cancels without changing the sound. A stick returning to neutral preserves the selection. Releasing over a blank slot does not tune that slot. Controller disconnect, lost window focus, and leaving the car dismiss the wheel without changing stations.
+* **Keyboard and mouse:** hold **T**, move the mouse from center or use arrow keys to move between populated stations, release **T** to tune. **0** selects Off, **Esc** cancels. An old build's single-key station cycle is superseded by the wheel.
+* Logos for untuned stations stay grayscale; the actual tuned station has its full-color original mark. The hover outline is separate from tuning. The title and artist shown belong to the track actually playing, not the cursor. Four of the eight wedges are deliberately empty. Audio is carried by the car; stepping outside attenuates it.
+* Options for this prototype: Drift FM (After the Drawbridge), Citrus FM (Paper Parasol), Relay FM (Causeway Relay), Marea FM (Window Seat). Each currently has one original instrumental, not two different songs. Their score credit is **CRASHOUT Original Score**. No commercial recordings or station branding are included.
 
-VICE loads all four as mono 48 kHz PCM, about 50.8 MiB decoded before any
-runtime copies. Longer schedules will require streaming. Each asset must
-stay below the cooker's 4,000,000-frame ceiling.
+## Drop in your own stations, songs and logos
 
-## Reproduction
+1. Open **`radio/stations.json`** in the game checkout. Exactly eight entries, clockwise from the top; `null` means empty/unselectable. Keep occupied slot order stable for consistent controls.
+2. Put the station's **square transparent PNG** (up to 256×256 pixels and 128 KiB; RGBA recommended) in **`radio/stations/<station-id>/logo.png`**. Optional editable SVGs are source art only. The build embeds the PNG in the game module; nothing is downloaded during play.
+3. Put cleared music in **`radio/stations/<station-id>/<filename>.wav`** and add a track entry. The existing four masters remain in **`assets/audio/radio-*.wav`** to preserve their VICE asset IDs and old saves. For new music, use uncompressed **48 kHz mono 16-bit PCM WAV**. Long songs are split automatically into sequential VICE-sized assets (up to 4,000,000 frames each) and keep the same title/artist across segments. This is a preloaded prototype, not sample-accurate streaming; a segment change can take a game update. The cook rejects unsupported files rather than quietly playing the wrong track. Maximum 16 entries per station and 15 minutes across a preloaded bank; do test memory use on target hardware.
+4. The build extracts **RIFF LIST/INFO INAM (title) and IART (artist)**. Optional `title`/`artist` in JSON override the tags; missing tags fall back to the filename stem and “Unknown artist.” MP3, AAC, ID3-only metadata and SVG-as-runtime-logo are not loaded directly. For a rights-cleared source, for example:
 
-Run from the game checkout with VICE pointing to the matching engine source.
+   ```sh
+   ffmpeg -i input.m4a -ar 48000 -ac 1 -c:a pcm_s16le -metadata title="Your Track" -metadata artist="Your Artist" radio/stations/drift/your-track.wav
+   ```
 
-```sh
-uv run --python 3.12 --with numpy==2.5.5 python tools/author_arcade_audio.py assets/audio
-uv run --python 3.12 --with numpy==2.5.5 python tests/radio_assets.py
-c++ -std=c++20 -I "$VICE/engine/runtime/include" tests/radio.cpp -o /tmp/crashout-radio-test
-/tmp/crashout-radio-test
-```
+5. Example populated slot (this example file is not shipped):
 
-The asset test reconstructs each master, checks PCM levels and verifies
-the composed world. The C++ test drives the game tuner through a mock
-VICE host. Verify physical playback and distance, crossfades, device
-underruns, and the balance against cabin and street noise in the game
-before presentation approval.
+   ```json
+   {"id":"drift","name":"Drift FM","logo":"radio/stations/drift/logo.png",
+    "tracks":[
+      {"file":"assets/audio/radio-drift.wav","title":"After the Drawbridge","artist":"CRASHOUT Original Score"},
+      {"file":"radio/stations/drift/your-track.wav"}
+    ]}
+   ```
+
+6. Run your **normal game build** (`python3 tools/build.py --vice /path/to/vice` or the same command with your existing district arguments). The build compiles catalog, logos, metadata, and audio and stages the radio-only emitter records. No engine pull, map regeneration, or hand-copying into an installed app is needed. Build scripts that bypass `tools/build.py` must **also run its radio staging step**; replacing only a header cannot cook a new song. The tracked `game/radio_catalog.generated.hpp` is a direct compilation/testing fallback; `python3 tools/vehicle_radio.py --emit-header game/radio_catalog.generated.hpp` refreshes it when editing the checked-in catalog.
+7. A station with multiple tracks advances in listed order and wraps; one-track stations loop. Runtime playback progress comes from the engine audio emitter. The station list exposes only tracks that exist in the loaded world. New sessions use the full catalog; old world checkpoints cannot gain absent emitters without rebuilding their world. The original four sound/entity identities remain stable.
+
+The original instrumental score and synthesized masters are reproducible with `tools/radio_scores.py` and `tools/author_arcade_audio.py`; no third-party recordings, MIDI or samples were used. Use only audio and logos you own or have permission to ship.

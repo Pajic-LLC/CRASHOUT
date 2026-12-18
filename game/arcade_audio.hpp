@@ -3,39 +3,47 @@
 class ArcadeAudio {
 public:
   void initialize(Context &context, EntityId player) {
-    AudioSnapshot existing;
-    station_ = 0;
-    gain_.fill(0);
-    available_.fill(false);
-    active_ = context.read_audio(player,existing)==Result::success;
-    if (!active_) return;
-    for (unsigned i=0;i<available_.size();++i) {
-      // Older districts only contain the first two emitters.
-      available_[i] = context.read_audio(id(8420+i),existing)==Result::success;
-      if (!available_[i] || !existing.playing) continue;
-      gain_[i] = existing.gain;
-      if (station_==0 || existing.gain>gain_[station_-1]) station_ = i+1;
+    AudioSnapshot existing{};
+    station_=-1; gain_.fill(0); found_.fill(false); cursor_.fill(0);
+    active_=context.read_audio(player,existing)==Result::success;
+    float loudest=-1;
+    for(int slot=0;slot<8;++slot){
+      const auto& st=crashout_radio_catalog::slots[slot];
+      for(unsigned j=0;j<st.count;++j){
+        auto i=st.first+j;
+        if(context.read_audio(id(crashout_radio_catalog::tracks[i].emitter),existing)!=Result::success)continue;
+        found_[i]=true;
+        if(existing.playing){gain_[i]=existing.gain;if(existing.gain>loudest){
+          loudest=existing.gain;station_=slot;cursor_[slot]=j;
+        }}
+      }
+      if(st.count && !found_[st.first+cursor_[slot]])for(unsigned j=0;j<st.count;++j)
+        if(found_[st.first+j]){cursor_[slot]=j;break;}
     }
   }
-
-  void next_station(Context &context) {
-    if (!active_) return;
-    do {
-      station_ = (station_+1)%stations_.size();
-    } while (station_ && !available_[station_-1]);
-    context.log(LogLevel::info,stations_[station_]);
+  int tuned()const{return station_;}
+  bool available(int s)const{
+    if(s<0||s>=8)return false;
+    const auto& st=crashout_radio_catalog::slots[s];
+    return st.count && found_[st.first+cursor_[s]];
   }
-
+  void select(int s){if(s==-1||available(s))station_=s;}
+  const crashout_radio_catalog::Track* track()const{
+    return available(station_)?&crashout_radio_catalog::tracks[crashout_radio_catalog::slots[station_].first+cursor_[station_]]:nullptr;
+  }
+  void next_station(Context &context){
+    for(int i=station_+1;i<8;++i)if(available(i)){select(i);context.log(LogLevel::info,crashout_radio_catalog::slots[i].name);return;}
+    select(-1);context.log(LogLevel::info,"Radio off");
+  }
   void reply(Context &context, EntityId contact) {
     if (active_) context.control_audio(contact,.8F,1.F,true,true);
   }
 
   void update(Context &context, EntityId player, const EntitySnapshot &car,
               const CharacterSnapshot &motion, bool seated, float dt) {
-    if (!active_) return;
     const float pace = std::hypot(motion.velocity.x-motion.ground_velocity.x,
                                  motion.velocity.z-motion.ground_velocity.z);
-    if (seated || pace < .18F || motion.ground_state != CharacterGroundState::grounded) {
+    if (!active_ || seated || pace < .18F || motion.ground_state != CharacterGroundState::grounded) {
       stride_ = 0;
     } else {
       const float step_length = std::clamp(.56F+.087F*pace,.57F,.96F);
@@ -56,26 +64,46 @@ public:
     pose.position[1] = car.position[1]+offset.y;
     pose.position[2] = car.position[2]+offset.z;
     std::copy_n(rotation,4,pose.rotation);
-    for (unsigned i=0;i<available_.size();++i) {
-      if (!available_[i]) continue;
-      const auto speaker = id(8420+i);
+    int selected=-1;
+    if(available(station_)){
+      const auto& st=crashout_radio_catalog::slots[station_];unsigned& cursor=cursor_[station_];
+      selected=static_cast<int>(st.first+cursor);
+      AudioSnapshot state{};
+      if(st.count>1 && context.read_audio(id(crashout_radio_catalog::tracks[selected].emitter),state)==Result::success &&
+         state.duration>0 && !state.looping && state.time>=state.duration-0.00005){
+        const float carry_gain=gain_[selected];
+        gain_[selected]=0;
+        context.control_audio(id(crashout_radio_catalog::tracks[selected].emitter),0,1,false,true);
+        for(unsigned next=1;next<=st.count;++next){
+          unsigned j=(cursor+next)%st.count;
+          if(found_[st.first+j]){cursor=j;break;}
+        }
+        selected=static_cast<int>(st.first+cursor);
+        gain_[selected]=carry_gain;
+        context.control_audio(id(crashout_radio_catalog::tracks[selected].emitter),carry_gain,1,true,true);
+      }
+    }
+    for (unsigned i=0;i<found_.size();++i) {
+      if (!found_[i]) continue;
+      if(static_cast<int>(i)!=selected && gain_[i]<=0)continue;
+      const auto speaker = id(crashout_radio_catalog::tracks[i].emitter);
       context.set_render_mesh_pose(speaker,pose);
-      const float desired = station_==i+1 ? (seated ? .85F : .22F) : 0.F;
+      const float desired = selected==static_cast<int>(i) ? (seated ? .85F : .22F) : 0.F;
       gain_[i] += (desired-gain_[i])*rate;
-      context.control_audio(speaker,gain_[i],1.F,gain_[i]>.004F);
+      if(desired==0 && gain_[i]<=.004F)gain_[i]=0;
+      context.control_audio(speaker,gain_[i],1.F,gain_[i]>0);
     }
     // Engine sound follows the authoritative car speed and changes pitch under load.
     const float velocity = std::hypot(car.linear_velocity.x,car.linear_velocity.z);
-    context.control_audio(id(2), seated ? .31F : .09F,
+    if(active_)context.control_audio(id(2), seated ? .31F : .09F,
                           std::clamp(.67F+velocity*.048F,.67F,1.48F),true);
   }
 
 private:
-  unsigned station_ = 0;
-  static constexpr std::array<const char*,5> stations_{
-    "Radio off", "Drift FM", "Citrus FM", "Relay FM", "Marea FM"};
-  std::array<float,stations_.size()-1> gain_{};
-  std::array<bool,stations_.size()-1> available_{};
+  int station_=-1;
+  std::array<unsigned,8> cursor_{};
+  std::array<float,crashout_radio_catalog::track_count> gain_{};
+  std::array<bool,crashout_radio_catalog::track_count> found_{};
   float stride_ = 0;
   bool active_ = false, left_ = false;
 };

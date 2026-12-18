@@ -8,6 +8,10 @@
 #include <limits>
 #include <utility>
 #include <vice/runtime/module_api.hpp>
+#include "radio_catalog.generated.hpp"
+#include "radio_pad.hpp"
+#include "radio_hud.hpp"
+#include "radio_wheel.hpp"
 namespace {
 using namespace vice::runtime::module;
 #include "foot_bindings.hpp"
@@ -62,6 +66,7 @@ constexpr RelationKey owns() { return {id(3), id(4101), id(2)}; }
 Quaternion multiply(Quaternion a,Quaternion b) {return {a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y,a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x,a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w,a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z};}
 Vector3 rotate(Quaternion q,Vector3 v) {auto p=multiply(multiply(q,{v.x,v.y,v.z,0}),{-q.x,-q.y,-q.z,q.w});return {p.x,p.y,p.z};}
 #include "arcade_audio.hpp"
+#include "radio_controls.hpp"
 #include "arcade_crowd.hpp"
 #if __has_include("brickell_lighting_bindings.hpp")
 #include "brickell_lighting_bindings.hpp"
@@ -95,6 +100,7 @@ class Crashout final : public Game {
   FollowCamera camera_;
   Locomotion gait_;
   ArcadeAudio sound_;
+  RadioControls radio_;
   ArcadeCrowd crowd_;
   bool checked(Context &c, Result r, ComponentData &session, std::source_location site=std::source_location::current()) {
     if (r == Result::success)
@@ -263,6 +269,8 @@ public:
     return c.set_component(id(5), session) == Result::success;
   }
   void on_event(Context &c, const Event &e) override {
+    const int tuned_before=sound_.tuned();
+    if (radio_.event(c,e,sound_)){if(tuned_before!=sound_.tuned())radio_.announce(c,sound_);return;}
     if (e.kind == EventKind::window_focus_changed && !(e.flags & 1U))
       forward_ = back_ = left_ = right_ = brake_ = orbit_ = false;
     if (e.kind == EventKind::mouse_button && e.code == 1U)
@@ -281,7 +289,6 @@ public:
       if(k==Key::r) camera_.orbit(.26179939F,0);
       if(k==Key::c) camera_.zoom();
       if(k==Key::g) gait_.toggle_jog();
-      if(k==Key::t) sound_.next_station(c);
       if(k==Key::b) camera_.shoulder();
       if(k==Key::z) camera_.change_fov(-.06981317F);
       if(k==Key::x) camera_.change_fov(.06981317F);
@@ -481,14 +488,19 @@ public:
     checked(c, camera_.update(c, id(4), attachment.attached ? id(2) : id(1),
                               attachment.attached ? car : player, attachment.attached != 0, dt),
             session);
+    const auto* track_before=sound_.track();
+    radio_.poll(crashout_radio_native::poll(),attachment.attached!=0,sound_);
     sound_.update(c,id(1),car,locomotion,attachment.attached != 0,dt);
+    if(track_before!=sound_.track())radio_.announce(c,sound_);
     crowd_.update(c,player,dt);
     checked(c, c.set_component(id(2), condition), session);
     (void)c.set_component(id(5), session);
   }
   void on_frame(Context &, Frame &f) override {
+    crashout_radio_native::present(radio_.view(sound_));
     f.clear_color = {.3F, .57F, .72F, 1};
   }
+  void on_stop(Context &) override { crashout_radio_native::shutdown(); }
 };
 } // namespace
 VICE_GAME_MODULE(Crashout)
