@@ -14,6 +14,7 @@
 #include <xinput.h>
 #include <initializer_list>
 #include <chrono>
+#include <bit>
 #endif
 
 namespace crashout_radio_native {
@@ -108,7 +109,7 @@ struct Windows {
         for (auto name : {L"xinput1_4.dll", L"xinput9_1_0.dll"}) {
             lib=LoadLibraryExW(name,nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32);
             if (!lib) continue;
-            state=reinterpret_cast<GetState>(GetProcAddress(lib,"XInputGetState"));
+            state=std::bit_cast<GetState>(GetProcAddress(lib,"XInputGetState"));
             if (state) break;
             FreeLibrary(lib);
             lib=nullptr;
