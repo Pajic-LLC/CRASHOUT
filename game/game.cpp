@@ -464,4 +464,6 @@ public:
   }
 };
 } // namespace
-VICE_GAME_MODULE(Crashout)
+#include "radio_module.hpp"
+using CrashoutWithRadio = crashout::radio::WithRadio<Crashout>;
+VICE_GAME_MODULE(CrashoutWithRadio)

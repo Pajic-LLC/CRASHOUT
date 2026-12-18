@@ -2,6 +2,14 @@
   "version": 1,
   "files": [
     "assets/PROVENANCE.md",
+    "assets/audio/radio-citrus.vsound",
+    "assets/audio/radio-citrus.wav",
+    "assets/audio/radio-drift.vsound",
+    "assets/audio/radio-drift.wav",
+    "assets/audio/radio-marea.vsound",
+    "assets/audio/radio-marea.wav",
+    "assets/audio/radio-relay.vsound",
+    "assets/audio/radio-relay.wav",
     "assets/character/character.vrig",
     "assets/character/node_11.vmesh",
     "assets/character/protagonist/character.vrig",
@@ -125,6 +133,16 @@
     "crashout.viceproj",
     "game/foot_bindings.hpp",
     "game/game.cpp",
+    "game/radio_catalog.generated.hpp",
+    "game/radio_controls.hpp",
+    "game/radio_emitter.hpp",
+    "game/radio_focus.hpp",
+    "game/radio_hud.hpp",
+    "game/radio_hud_types.hpp",
+    "game/radio_hud_win32.hpp",
+    "game/radio_module.hpp",
+    "game/radio_pad.hpp",
+    "game/radio_wheel.hpp",
     "game/secondary_bindings.hpp"
   ]
 }

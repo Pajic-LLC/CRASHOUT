@@ -125,16 +125,21 @@ def catalog(root,inputs):
 
 def apply(root,inputs):
     tracks=catalog(root,inputs)
+    # Independent radio marker. Do not assume a particular level provides a mesh.
+    marker_id = 'e2490000-0000-4000-8000-000000000001'
+    inputs['assets/meshes/radio-emitter-marker.vmesh']=('vice-mesh-source 2\nname radio_marker\nid '+marker_id+
+        '\nvertex 0 0 0 0 0 0 0 0 1 0 0\nvertex .01 0 0 0 0 0 0 0 1 1 0\nvertex 0 .01 0 0 0 0 0 0 1 0 1\ntriangle 0 1 2\n').encode()
     rows=inputs[WORLD].decode().splitlines()
     legacy={uid(e) for e,_ in LEGACY.values()}
     rows=[r for r in rows if not (r.startswith('entity ') and r.split()[1] in legacy)]
     known_entities={r.split()[1] for r in rows if r.startswith('entity ')}
     resources={r.split()[1] for r in rows if r.startswith('resource ')}
     extras=[]
+    if marker_id not in resources: extras.append('resource '+marker_id);resources.add(marker_id)
     for emitter,asset,loop in tracks:
         if uid(emitter) in known_entities: raise ValueError(f'Duplicate radio emitter: {uid(emitter)}')
         if uid(asset) not in resources: extras.append('resource '+uid(asset));resources.add(uid(asset))
-        rows.append(f'entity {uid(emitter)} spatial 4.68 .93 14.5 1 transform 0 0 0 1 .012 .012 .012 resource render_mesh {uid(1008)} audio_emitter {uid(asset)} 0 0 1 4 22 0 {int(loop)}')
+        rows.append(f'entity {uid(emitter)} spatial 4.68 .93 14.5 1 transform 0 0 0 1 .012 .012 .012 resource render_mesh {marker_id} audio_emitter {uid(asset)} 0 0 1 4 22 0 {int(loop)}')
     first=next((i for i,r in enumerate(rows) if r.startswith('entity ')),len(rows))
     rows[first:first]=extras
     inputs[WORLD]=('\n'.join(rows)+'\n').encode()
