@@ -32,8 +32,10 @@ material("lamp", (1, 0.77, 0.51), emit=5)
 material("panel", (0.63, 0.82, 1), emit=2)
 material("mirror", (0.69, 0.72, 0.77), 0.135, 0.94)
 # A different room and daylight exposure behind each glazing type.
-rooms = "king apartment dining study suite kitchen library twin conference studio office lounge couture bags fragrance footwear restaurant watches showroom technology tailoring active atelier".split()
+rooms = "king apartment dining study suite kitchen library twin conference studio office lounge couture bags fragrance footwear restaurant watches showroom technology tailoring active atelier anchor barista cosmetics optical cinema".split()
 for k, style in enumerate(rooms):
+    if "--gallery" in sys.argv and k not in (13, 17, 19, 23, 24, 25, 26, 27):
+        continue
     if "--apparel" in sys.argv and k not in (12, 20, 21, 22):
         continue
     if "--retail" in sys.argv and k < 12:
@@ -255,7 +257,11 @@ for k, style in enumerate(rooms):
             u = V((-sin(j), cos(j), 0)) * 0.079
             a.quad("sage", p, m + u, m + v * 0.22 + V((0, 0, 0.27)), m - u)
 
-    if k in (0, 4, 7):
+    if k in (13, 17, 19, 23, 24, 25, 26, 27):
+        from displays import furnish
+
+        furnish(k, a, r, pendant, plant, seat)
+    elif k in (0, 4, 7):
         b(timber, (0, 2.32, 0.72), (3, 0.14, 1.44))
         for j in range(23):
             b("gold", (-1.49 + j * 0.132, 2.23, 0.76), (0.015, 0.04, 1.34))

@@ -13,6 +13,8 @@ LINES = {
     "Saks": (-3.21, pi / 2, 28),
     "East S": (27.75, pi, 88.63),
     "East NW": (49.01, 0, 88.63),
+    "Garden anchor": (177.96, -pi / 2, 31.5),
+    "Garden cafe": (173.51, -pi / 2, 35.65),
     "East NE": (49.03, 0, 123.7),
     "East W": (108.86, pi / 2, 49.46),
     "East E": (122.94, -pi / 2, 49.46),
@@ -103,7 +105,7 @@ ROWS = {
             (145, "PORSCHE DESIGN", 18, "iron"),
             (156, "VILEBREQUIN", 12, "marine"),
             (170, "Bath & Body Works", 14, "chalk"),
-            (190, "ZARA", 12, "iron"),
+            (176.95, "ZARA", 12, "iron"),
         ],
         [
             (115, "VICTORIA’S SECRET", 12, "blush"),
@@ -114,14 +116,15 @@ ROWS = {
             (190, "ZARA", 12, "iron"),
         ],
     ],
+    "Garden anchor": [[], [(45.04, "ZARA", 12, "pearl")]],
+    "Garden cafe": [[], [], [(40.91, "PASIÓN DEL CIELO", 16, "walnut")]],
     "East NE": [
         [],
         [
             (136, "DIOR", 14, "vein"),
             (145, "SWAROVSKI", 17, "blush"),
             (156, "intimissimi", 12, "iron"),
-            (168, "PASIÓN DEL CIELO", 16, "walnut"),
-            (190, "ZARA", 12, "vein"),
+            (176.95, "ZARA", 12, "vein"),
         ],
         [
             (133, "SUNDEK", 12, "chalk"),
@@ -339,14 +342,22 @@ def construct(label, dest):
                 b("nickel", (j - 4) * 1.07, 1.06, 2.28, 0.023, 0.034, 4.56)
             a.finish()
             return
-        light = surround in ("stone", "chalk", "vein", "silver", "blush", "saffron")
+        light = surround in (
+            "stone",
+            "chalk",
+            "vein",
+            "pearl",
+            "silver",
+            "blush",
+            "saffron",
+        )
         ink = "iron" if light else "LED"
         trim = "bronze" if program in (13, 14, 16, 17) else "nickel"
         if name in ("CHANEL", "lululemon", "NIKE", "BOSS", "ZARA"):
             trim = "iron"
         side = (
             rng.choice([-0.21, 0, 0.21])
-            if width > 12 and name not in ("BOSS", "CHANEL", "Apple")
+            if width > 12 and name not in ("BOSS", "CHANEL", "Apple", "ZARA")
             else 0
         )
         gate = width * side
@@ -362,6 +373,11 @@ def construct(label, dest):
         b("backlit", 0, 0.83, h - 0.072, width, 0.056, 0.029)
         b("basalt", 0, 0.44, 0.047, width, 1.24, 0.092)
         b(trim, 0, 1.083, 0.087, width, 0.026, 0.059)
+        if line == "Garden anchor":
+            for j in range(-4, 5):
+                b("grout", j * 1.52, 1.123, (4.52 + h) / 2, 0.008, 0.004, 4.52 - h)
+            b("grout", 0, 1.123, 4.26, width, 0.004, 0.008)
+            ink = "LED"
         # Splayed door reveals and a pair of glass leaves set behind the display line.
         for s in (-1, 1):
             d = gate + s * radius

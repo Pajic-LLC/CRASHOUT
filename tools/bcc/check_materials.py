@@ -41,7 +41,9 @@ for key in [*SURFACES, "road", "marking"]:
     color = texture(mat, "base_color", key, "srgb")
     normal = texture(mat, "normal", key + "n", "linear")
     orm = texture(mat, "orm", key + "orm", "linear")
-    assert color.shape == normal.shape == orm.shape == (2048, 2048, 3)
+    # The verified Poly Haven rough_linen source is 2048 wide and 2052 high.
+    expected = (2052, 2048, 3) if key == "fabric" else (2048, 2048, 3)
+    assert color.shape == normal.shape == orm.shape == expected, key
     assert np.ptp(orm[..., 1]) > 8 and np.ptp(normal[..., 0]) > 8
     if key in ("road", "marking"):
         assert np.ptp(orm[..., 0]) > 16
@@ -81,11 +83,11 @@ for key in (
     if key != "face-skin":
         assert np.ptp(texture(mat, "normal", tex + "-normal", "linear")[..., 0]) > 20
 world = (assets / "worlds/first_block.vworld").read_text().splitlines()
-assert sum(" reflection_probe " in line for line in world) == 16
+assert sum(" reflection_probe " in line for line in world) == 18
 assert not any(
     " light point " in line and " rigid_box dynamic " in line for line in world
 )
 (build / "materials.json").write_text(json.dumps(stats, indent=2) + "\n")
 print(
-    "Verified 9 scanned and derived surfaces, automotive coat, actor materials and 16 probes"
+    f"Verified {len(stats)} scanned and derived surfaces, automotive coat, actor materials and 18 probes"
 )

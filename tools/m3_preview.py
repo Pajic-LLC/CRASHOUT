@@ -8,7 +8,7 @@ from brickell import ident
 SHA = "21e329cb71cd9d57b90000950464dce403893146796e18f5b405f7089b0943cb"
 
 
-def install(inputs, path, *, layered=False):
+def install(inputs, path, *, layered=False, split_cabin_glass=False):
     inputs["game/m3_preview.hpp"] = b"// M3 preview seating and carrier orientation.\n"
     blob = path.read_bytes()
     if hashlib.sha256(blob).hexdigest() != SHA:
@@ -88,6 +88,9 @@ def install(inputs, path, *, layered=False):
                 coat.paste((173, 39, 0), (x, y, x + w, y + w))
         orm.paste(Image.fromarray((mr * 255).astype("uint8")), (x, y))
     meshes = [[], []]
+    glass_groups = []
+    if split_cabin_glass and not layered:
+        raise ValueError("Separate M3 glazing requires the layered preview")
 
     def visit(i, parent):
         node = g["nodes"][i]
@@ -107,11 +110,15 @@ def install(inputs, path, *, layered=False):
                 else np.zeros((len(pos), 2))
             )
             x, y, w = tiles[prim["material"]]
+            original_uv = uv
             uv = (np.clip(uv, 0, 1) * (w - 3) + [x + 1.5, y + 1.5]) / 2048
             idx = accessor(prim["indices"]).astype("int64").reshape(-1, 3)
             if np.linalg.det(m[:3, :3]) < 0:
                 idx = idx[:, ::-1]
-            meshes["FrontKit" in node["name"]].append((pos, normals, uv, idx))
+            is_front = "FrontKit" in node["name"]
+            if split_cabin_glass and prim["material"] == 3:
+                glass_groups.append((is_front, len(meshes[is_front]), node["name"], original_uv))
+            meshes[is_front].append((pos, normals, uv, idx))
 
     for node in g["scenes"][g.get("scene", 0)]["nodes"]:
         visit(node, np.eye(4))
@@ -119,6 +126,9 @@ def install(inputs, path, *, layered=False):
     origin = (allpos.max(0) + allpos.min(0)) * 0.5
     origin[1] = allpos[:, 1].min()
     scale = 4.62 / np.ptp(allpos[:, 2])
+    if split_cabin_glass:
+        from m3_windows import extract
+        extract(inputs, g, glass_groups, meshes, origin, scale, bitmap, ident)
     for group, name, idnum, offset in zip(
         meshes, ["compact", "front-assembly"], [1100, 51001], [0, 1.88]
     ):

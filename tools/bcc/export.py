@@ -62,7 +62,7 @@ def classify(m):
     rough = bs.inputs["Roughness"].default_value if bs else m.roughness
     if name.endswith("• paint"):
         return "marking", (1, 1, 1)
-    if name.endswith("• street") or "asphalt" in name:
+    if name.endswith(("• street", "• tarmac")) or "asphalt" in name:
         return "road", (1, 1, 1)
     if name.endswith(("• paving", "• pearl", "• sand")) or "limestone edge" in name:
         return "stone", tuple(x * 1.54 for x in col)
@@ -128,7 +128,9 @@ for o in bpy.context.scene.objects:
     N = M.to_3x3().inverted().transposed()
     co = [M @ v.co for v in m.vertices]
     slots = [classify(mat) if mat else ("matte", (0.38,) * 3) for mat in m.materials]
-    smooth_blades = o.name.startswith(("Avenue | gumbo", "Paseo | strelitzia"))
+    smooth_blades = o.name.startswith(
+        ("Avenue | gumbo", "Paseo | strelitzia", "Garden |", "Paseo | east")
+    )
     prev = -1
     for t in m.loop_triangles:
         if t.area < 1e-9:
@@ -203,6 +205,22 @@ for o in bpy.context.scene.objects:
                                 "intimissimi",
                             ):
                                 choice = 22
+                        special = {
+                            "ZARA": 23,
+                            "PASIÓN DEL CIELO": 24,
+                            "STARBUCKS": 24,
+                            "NESPRESSO": 24,
+                            "JOE & THE JUICE": 24,
+                            "SEPHORA": 25,
+                            "M·A·C": 25,
+                            "WARBY PARKER": 26,
+                            "DESIGNER EYES": 26,
+                            "sunglass hut": 26,
+                            "CMX CINEMAS": 27,
+                            "CMX STONE": 27,
+                        }
+                        if o.get("store") in special:
+                            choice = special[o["store"]]
                         if choice is None:
                             if top < 4.4:
                                 pool = (12, 13, 14, 15, 16, 17, 18, 19)
@@ -227,6 +245,7 @@ for o in bpy.context.scene.objects:
                         counts["pane_faces"] += 1
             zone = "district"
             if key.startswith("room") or key in (
+                "showglass",
                 "glass",
                 "metal",
                 "polish",
@@ -240,7 +259,7 @@ for o in bpy.context.scene.objects:
                     zone = "west"
                 elif z < 18 and 85 < x < 145 and 62 <= y < 116:
                     zone = "seventh"
-                elif z < 18 and 95 < x < 185 and 25 < y < 60:
+                elif z < 18 and 95 < x < 191 and 25 < y < 60:
                     zone = "east"
                 elif z < 18 and 90 < x < 143 and 116 <= y < 171:
                     zone = "north"
@@ -272,6 +291,8 @@ for o in bpy.context.scene.objects:
                     if abs(nz) > 0.55
                     else ((x if abs(ny) > 0.5 else y) / uw, -z / vh)
                 )
+            if key == "deck":
+                uv = (y / uw, x / vh)
             if smooth_blades and key == "leaf":
                 # Each blade owns its vertices. Interpolate across the folded faces.
                 a, b, c = (N @ m.vertices[idx].normal).normalized()

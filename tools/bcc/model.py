@@ -70,6 +70,8 @@ material("green", (0.04, 1, 0.43), emit=4)
 material("red", (1, 0.01, 0.003), emit=4)
 material("room", (0.089, 0.181, 0.228), 0.115, 0.68)
 material("awning", (0.91, 0.88, 0.76), 0.48)
+material("ipe", (0.21, 0.11, 0.065))
+material("merbau", (0.29, 0.15, 0.083))
 import finish
 
 for k in finish.SURFACES:
@@ -205,7 +207,11 @@ def gallery(x, y, ang, length, levels=3):
                 gap |= (j == 1 and abs(yy - 115) < 1.8 + w * 0.5) or (
                     j == 2 and abs(yy - 150) < 1.8 + w * 0.5
                 )
-                if not gap:
+                if (
+                    not gap
+                    and not (j == 1 and 128.69 < xx < 190.21)
+                    and not (j == 2 and 172.12 < xx < 190.21)
+                ):
                     slab("glass", u, -4.04, z + 0.56, w - 0.028, 0.034, 1.1)
                     slab("nickel", u, -4.09, z + 1.14, w, 0.08, 0.035)
                     slab("nickel", u - w / 2, -4.06, z + 0.56, 0.04, 0.045, 1.16)
@@ -315,19 +321,50 @@ for ix, (start, end, mid, width, vert) in enumerate(
                 a.tube("silver", q(t, l), q(u, l), 0.046, 5)
                 a.tube("chalk", q(t, l), q(t, r), 0.091 if j % 4 == 0 else 0.044, 6)
 
-            def blade(v, d):
-                return p(
-                    t + d + 0.52 * sin(2.7 * v + t * 0.077),
-                    width * 0.493 * v,
-                    18.56
-                    + 0.688 * cos(2.4 * v + t * 0.128)
-                    + d * (0.84 + 0.36 * v)
-                    - 0.38 * v * v,
-                )
+            # Closed, swept three-chord membrane with a rounded leading edge.
+            # Keep the underside visible from both concourses through the twist.
+            def section(v):
+                u0 = t + 0.42 * sin(2.7 * v + t * 0.077)
+                h = 18.47 + 0.53 * cos(2.4 * v + t * 0.128) - 0.34 * v * v
+                theta = 0.78 + 0.34 * sin(t * 0.079 + 2.1 * v) + 0.24 * v
+                run = 0.83 + 0.19 * cos(1.7 * v - 0.083 * t)
 
-            a.quad("awning", blade(l, 0), blade(l, 0.42), blade(r, 0.42), blade(r, 0))
-            if j % 4 == 0:
-                a.tube("silver", blade(l, 0.4), q(t, l), 0.018, 5)
+                def pt(x, z):
+                    return p(
+                        u0 + run * x * cos(theta) - z * sin(theta),
+                        width * 0.493 * v,
+                        h + run * x * sin(theta) + z * cos(theta),
+                    )
+
+                return [
+                    pt(-0.46, -0.063),
+                    pt(0.49, -0.029),
+                    pt(0.51, 0.003),
+                    pt(0.476, 0.037),
+                    pt(-0.42, 0.12),
+                    pt(-0.505, 0.081),
+                    pt(-0.525, -0.018),
+                ]
+
+            left, right = section(l), section(r)
+            for i in range(len(left)):
+                prev = i - 1
+                a.quad(
+                    "awning" if i != 3 else "silver",
+                    left[i],
+                    left[prev],
+                    right[prev],
+                    right[i],
+                )
+            if k == 0:
+                a.add("chalk", left, [tuple(range(7))])
+            if k == 11:
+                a.add("chalk", right, [tuple(reversed(range(7)))])
+            if k % 3 == 0 or k == 11:
+                v, edge = (l, left) if k != 11 else (r, right)
+                for i in (4, 3):
+                    a.tube("silver", edge[i], q(t, v), 0.019, 5)
+                a.tube("nickel", edge[4], edge[3], 0.035, 6)
         if j % 7 == 0 and ix != 4 and not (vert and 78 < t < 101):
             for v in (-1, 1):
                 a.tube(
@@ -634,7 +671,7 @@ def bed(x, y, z, w, d, h):
         tip = q + e + V((0, 0, R(0.02, 0.41)))
         k = rng.choice(["lime", "grass", "olive", "jade", "grass"])
         # Keep the bed footprint. Sweep a rolled blade along the midrib.
-        if z < 1:
+        if z < 1 or z > 4:
             vtx = [q]
             for t in (0.2, 0.42, 0.67, 0.86):
                 center = (
@@ -749,10 +786,14 @@ context.build(db)
 import balconies
 
 balconies.fit(original)
-inside.build(label, db)
+# Build the seats after retail creates its upholstery palette.
+import garden
+
+garden.build()
 import retail, finish
 
 retail.construct(label, out.parent)
+inside.build(label, db)
 import eighth
 
 eighth.build(original[22], original[164], label)

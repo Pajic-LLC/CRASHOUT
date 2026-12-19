@@ -38,7 +38,9 @@ inputs = {
     for k in json.loads((root / "build-inputs.json").read_text())["files"]
 }
 centre.install(inputs, w / "tyler", ("hair", "studs"))
-m3_preview.install(inputs, m3, layered=True)
+# Only opt into separate panes with the matching runtime pose follower.
+split_glass = b"follow_glass" in inputs.get("game/gameplay_controls.hpp", b"")
+m3_preview.install(inputs, m3, layered=True, split_cabin_glass=split_glass)
 import tailoring
 
 tailoring.install(inputs, ident)
@@ -184,6 +186,7 @@ for time, sk in [("day", day), ("night", night)]:
         ("crossing", 76, 12, 5, "23 17 29"),
         ("seventh", 117.1, 89.6, 4.8, "34 18 32"),
         ("west", 65.8, 38.2, 2.4, "32 17 25"),
+        ("garden", 152, 37.21, 7.044, "31 11 17"),
         ("atrium", 121, 38, 7, "34 18 23"),
         ("north", 121, 132, 7, "24 18 34"),
         ("skyline", 78, -17, 64, "120 46 125"),
@@ -450,6 +453,17 @@ for limits in concourse.SLABS:
     box(*limits, base=-0.2, top=concourse.FINISH)
 
 
+box(*concourse.DECK, base=4.6, top=5.442)
+box(172.14, 190.12, 31.29, 45.24, 10.11, 10.71)
+box(176.9, 190.12, 31.4, 45.11, 5.42, 10.11)
+box(172.46, 173.85, 35.65, 40.91, 10.71, 15.16)
+for x, y, length, deg in concourse.ISLANDS:
+    theta = -math.radians(deg) / 2
+    rows.append(
+        f'entity {uid("garden"+str(x))} spatial {x} 5.677 {-y} 1 transform 0 {math.sin(theta)} 0 {math.cos(theta)} {length} .47 1.57 rigid_box static .5 .5 .5 0 0 0 0 0 0 1 0 discrete solid'
+    )
+
+
 def light(x, y, z, sun=False, watts=41):
     rot = (
         [-0.407987148, -0.343347788, -0.168993831, 0.828914881] if sun else [0, 0, 0, 1]
@@ -488,6 +502,34 @@ for y in (66, 87, 109, 123, 141, 160):
     light(117, y, 5.1)
 for x in (71, 81):
     light(x, -8, 5.05)
+if split_glass:
+    import m3_glass_stage as glazing
+
+    actors = {t[1]: t for t in map(str.split, rows) if t and t[0] == "entity"}
+    car = actors[ident(2)]
+    pose = glazing.Pose(
+        tuple(map(float, car[3:6])),
+        tuple(map(float, car[8:12])),
+        int(car[6]),
+        tuple(map(float, car[12:15])),
+    )
+    shader = "assets/shaders/vice_surface_v3.hlsl"
+    bindings = glazing.plan(
+        opt_in=True,
+        body=pose,
+        body_entity=car[1],
+        body_resource=car[car.index("render_mesh") + 1],
+        body_sha256=hashlib.sha256(inputs["assets/meshes/compact.vmesh"]).hexdigest(),
+        expected={
+            **glazing.ASSET_HASHES,
+            shader: hashlib.sha256((vice / shader).read_bytes()).hexdigest(),
+        },
+        staged=inputs,
+        occupied_ids=actors,
+        loaded_resources=resources,
+    )
+    resources.update(bindings.resources)
+    rows.extend(bindings.entities)
 inputs["game/game.cpp"] = inputs["game/game.cpp"].replace(
     b"CRASHOUT First Block:", b"CRASHOUT Brickell City Centre:"
 )

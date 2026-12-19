@@ -157,7 +157,8 @@ def build(db):
                     plane(
                         (
                             "glass"
-                            if i in (300211766, 300211767, 995059089, 465518927)
+                            if j < 7
+                            or i in (300211766, 300211767, 995059089, 465518927)
                             else "sea"
                         ),
                         0,
@@ -172,6 +173,44 @@ def build(db):
                                 "nickel", pane * pos, 1.062, bottom + 0.184, 0.048, 0.81
                             )
                     plane("nickel", 0, 1.05, bottom + 0.994, w, 0.057)
+            # Separate reveal, structural sill, entry framing and cover caps at street scale.
+            if w > 2.5:
+                for k in range(n):
+                    u = pane * (k + 0.5)
+                    a.box(
+                        "basalt", at(u, 0.089, 0.137), (pane - 0.012, 0.176, 0.29), ang
+                    )
+                    a.box(
+                        "silver",
+                        at(u, 0.108, step * 0.772),
+                        (pane - 0.015, 0.135, 0.067),
+                        ang,
+                    )
+                    a.box(
+                        "nickel",
+                        at(u, 0.067, step * 0.453),
+                        (0.052, 0.124, step * 0.63),
+                        ang,
+                    )
+                    a.box(
+                        "iron",
+                        at(u, 0.127, step - 0.082),
+                        (pane - 0.018, 0.237, 0.141),
+                        ang,
+                    )
+                    if k % 4 == 0:
+                        a.box(
+                            "cement",
+                            at(k * pane + 0.084, 0.153, step * 0.49),
+                            (0.203, 0.306, step * 0.98),
+                            ang,
+                        )
+                        a.box(
+                            "basalt",
+                            at(k * pane + 0.084, 0.168, 0.233),
+                            (0.221, 0.34, 0.474),
+                            ang,
+                        )
             for k in range(n):
                 plane(
                     "shell" if k % 4 == 0 else "iron",
@@ -237,6 +276,20 @@ def build(db):
                     (length + 0.2, 3.47 * r["lanes"] + 0.58, 0.166),
                     t,
                 )
+                # Centre the markings on the road's own mapped tangent. Leave intersections clear.
+                if length > 10:
+                    for lane in range(1, r["lanes"]):
+                        for j in range(int((length - 4) / 8)):
+                            a.box(
+                                "paint",
+                                loc(
+                                    4.2 + 8 * j,
+                                    (lane - r["lanes"] * 0.5) * 3.47,
+                                    -0.042,
+                                ),
+                                (2.92, 0.105, 0.003),
+                                t,
+                            )
                 for side in (-1, 1):
                     a.box(
                         "shell",

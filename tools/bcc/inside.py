@@ -136,6 +136,8 @@ def build(label, db):
             if z > 11 and x1 > 80:
                 continue
             for x in range(x1, int(x2), 15):
+                if x > 120 and z == 5.42:
+                    continue
                 for y in ((30.33,) if x % 2 else (46.32,)):
                     b("chalk", (x, y, z + 0.24), (2.81, 0.604, 0.47))
                     for j in range(7):
@@ -209,23 +211,55 @@ def build(label, db):
                     ],
                 )
             for yy in (y - 3.7, y + 3.7):
-                a.tube("iron", (xx, yy, 0), (xx, yy, 0.81), 0.066)
-                a.tube("teak", (xx, yy, 0.79), (xx, yy, 0.86), 0.54, 20)
+                # Trumpet base, edge band, profiled timber slats and tubular chair backs.
+                for h, r, top, r2 in [
+                    (0, 0.287, 0.035, 0.275),
+                    (0.035, 0.24, 0.12, 0.049),
+                    (0.12, 0.049, 0.72, 0.049),
+                    (0.72, 0.049, 0.752, 0.247),
+                ]:
+                    a.tube("iron", (xx, yy, h), (xx, yy, top), r, 18, r2)
+                a.tube("bronze", (xx, yy, 0.754), (xx, yy, 0.804), 0.487, 32)
+                for i in range(-5, 6):
+                    b(
+                        "deck",
+                        (xx + i * 0.086, yy, 0.818),
+                        (
+                            0.082,
+                            2 * math.sqrt(0.486**2 - (abs(i) * 0.086 + 0.028) ** 2),
+                            0.031,
+                        ),
+                    )
                 for s in [-1, 1]:
-                    a.tube(
-                        "bronze",
-                        (xx + s * 0.88, yy, 0),
-                        (xx + s * 0.88, yy, 0.45),
-                        0.082,
-                    )
-                    a.tube(
-                        "sand",
-                        (xx + s * 0.88, yy, 0.445),
-                        (xx + s * 0.88, yy, 0.52),
-                        0.269,
-                        14,
-                    )
-                    b("teak", (xx + s * 1.12, yy, 0.66), (0.058, 0.443, 0.36))
+
+                    def c(u, v, h):
+                        return (xx + s * (0.889 + u), yy + v, h)
+
+                    for i in [-1, 1]:
+                        for j in [-1, 1]:
+                            a.tube(
+                                "nickel",
+                                c(i * 0.223, j * 0.208, 0.01),
+                                c(i * 0.155, j * 0.158, 0.419),
+                                0.013,
+                                7,
+                                0.021,
+                            )
+                    a.tube("deck", c(0, 0, 0.399), c(0, 0, 0.438), 0.234, 20)
+                    a.tube("oyster", c(0, 0, 0.439), c(0, 0, 0.478), 0.226, 20, 0.211)
+                    for j in range(11):
+                        t = (j / 10 - 0.5) * 2.65
+
+                        def back(t, h):
+                            return c(
+                                (0.218 + 0.09 * (h - 0.415)) * cos(t), 0.233 * sin(t), h
+                            )
+
+                        a.tube("teak", back(t, 0.416), back(t, 0.815), 0.014, 6)
+                        if j:
+                            a.tube(
+                                "deck", back(t - 0.265, 0.815), back(t, 0.815), 0.025, 8
+                            )
         for z in (5.42, 10.71):
             for yy in (116, 133, 151, 165):
                 b("carbon", (x + 3.85 * side, yy, z + 0.19), (0.61, 6, 0.39))

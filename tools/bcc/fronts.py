@@ -52,13 +52,13 @@ for name, run, level in anchors:
         (r["name"], r["run"], r["level"]) == (name, run, level) for r in data
     ), name
 hashes = {}
-for i in range(23):
+for i in range(28):
     path = w / "maps" / f"room{i}.png"
     with Image.open(path) as im:
         assert im.size == ((1536, 768) if i < 12 else (2048, 1024))
         im.verify()
     hashes[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
-assert len(set(hashes.values())) == 23
+assert len(set(hashes.values())) == 28
 scene = json.loads((w / "mesh/scene.json").read_text())
 keys = {row[1] for row in scene["meshes"]}
 assert {
@@ -71,7 +71,7 @@ assert {
     "walnut",
     "showglass",
 } <= keys
-assert all("room" + str(i) in keys for i in range(23))
+assert all("room" + str(i) in keys for i in range(28))
 summary = dict(
     fronts=len(data),
     names=len({r["name"] for r in data}),

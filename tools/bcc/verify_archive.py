@@ -52,3 +52,19 @@ for bay in range(24):
             "• vitrine"
         ), bay
 print("SLS Lux north facade verified at 22 panes and two clear entry bays")
+
+# Re-test the previously open void and two continuous public aisles from the
+# reloaded package. The deck surface lives at 5.45 m above the project datum.
+for x in range(130,176):
+    for y in (31.78,44.68):
+        hit, pt, _, _, ob, _ = scene.ray_cast(
+            deps, Vector((x,y,6.96)), Vector((0,0,-1)), distance=1.58
+        )
+        assert hit and 5.42<=pt.z<5.47, (x,y,pt,ob)
+for x,y in [(134.5,38.2),(141,38),(155,36),(165,41),(171.5,38)]:
+    hit,pt,_,_,ob,_=scene.ray_cast(deps,Vector((x,y,5.7)),Vector((0,0,-1)),distance=.32)
+    assert hit and 5.42<=pt.z<5.47 and ob.name.startswith("East garden"), (x,y,pt,ob)
+for z,x,store in [(7.02,175,"ZARA"),(12.31,171,"PASIÓN DEL CIELO")]:
+    hit,pt,_,_,ob,_=scene.ray_cast(deps,Vector((x,38.28,z)),Vector((1,0,0)),distance=3.1)
+    assert hit and ob.get("store")==store, (store,ob)
+print("Checked east garden aisles, inlay, Zara and cafe sightlines")
