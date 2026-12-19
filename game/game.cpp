@@ -21,6 +21,11 @@ constexpr EntityId id(unsigned n) {
   return v;
 }
 bool same_entity(EntityId a,EntityId b) {return std::memcmp(a.bytes,b.bytes,16)==0;}
+// A moving support should not drive the player's on-foot animation or heading.
+Vector3 support_relative_horizontal_velocity(const CharacterSnapshot& character) noexcept {
+  return {character.velocity.x-character.ground_velocity.x,0.F,
+          character.velocity.z-character.ground_velocity.z};
+}
 ComponentValue &field(ComponentData &d, unsigned n) {
   for (unsigned i = 0; i < d.field_count; ++i)
     if (d.fields[i].id == n)
@@ -391,7 +396,8 @@ public:
                 walk_speed * (f * std::cos(yaw_) + s * std::sin(yaw_))}),
           session);
     }
-    const float actual_speed=std::hypot(locomotion.velocity.x,locomotion.velocity.z);
+    const auto gait_motion=support_relative_horizontal_velocity(locomotion);
+    const float actual_speed=std::hypot(gait_motion.x,gait_motion.z);
     if(attachment.attached)
       checked(c,c.control_animation(id(1),2,1,true,true),session);
     else {
@@ -400,7 +406,7 @@ public:
       if(actual_speed>.08F) {
         const auto &q=player.rotation;
         const float current=std::atan2(2*(q[3]*q[1]+q[0]*q[2]),1-2*(q[1]*q[1]+q[2]*q[2]));
-        const float target=std::atan2(locomotion.velocity.x,locomotion.velocity.z);
+        const float target=std::atan2(gait_motion.x,gait_motion.z);
         const float angle=current+std::clamp(std::remainder(target-current,6.283185308F),-4.5F*dt,4.5F*dt);
         checked(c,c.set_character_facing(id(1),{0,std::sin(angle/2),0,std::cos(angle/2)}),session);
       }
