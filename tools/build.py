@@ -17,6 +17,24 @@ def command(vice, *args):
         raise RuntimeError(result.stdout + '\n' + result.stderr)
     return json.loads(result.stdout)['data']
 
+def build_cache_root():
+    override = os.environ.get('CRASHOUT_BUILD_CACHE_ROOT')
+    if override:
+        path = Path(override)
+        if not path.is_absolute():
+            raise ValueError('CRASHOUT_BUILD_CACHE_ROOT must be absolute')
+        path = path.resolve()
+        if path == ROOT or ROOT in path.parents:
+            raise ValueError('Use a build cache outside the CRASHOUT repository')
+        return path
+    if sys.platform == 'darwin':
+        cache = Path.home() / 'Library/Caches'
+    elif os.name == 'nt':
+        cache = Path(os.environ['LOCALAPPDATA'])
+    else:
+        cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
+    return cache / 'Pajic/CRASHOUT'
+
 def build(vice, smoke=False, initial_phase=0):
     manifest = json.loads((ROOT / 'build-inputs.json').read_text())
     inputs = {}
@@ -32,13 +50,7 @@ def build(vice, smoke=False, initial_phase=0):
                             json.dumps([smoke, initial_phase]).encode() + Path(__file__).read_bytes())
     for name, content in sorted(inputs.items()):
         digest.update(name.encode() + b'\0' + content)
-    if sys.platform == 'darwin':
-        cache = Path.home() / 'Library/Caches'
-    elif os.name == 'nt':
-        cache = Path(os.environ['LOCALAPPDATA'])
-    else:
-        cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
-    stage = cache / 'Pajic/CRASHOUT' / digest.hexdigest() / 'project'
+    stage = build_cache_root() / digest.hexdigest() / 'project'
     stage.mkdir(parents=True, exist_ok=True)
     for name, content in inputs.items():
         dest = stage / name

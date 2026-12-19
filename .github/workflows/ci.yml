@@ -18,12 +18,21 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
+      - name: Prepare verified Windows DXC and short build cache
+        if: runner.os == 'Windows'
+        shell: python
+        run: |
+          import subprocess, sys
+          subprocess.run([sys.executable,'tools/ci_windows_build_prep.py'],check=True)
       - name: Build pinned public VICE dependency
         shell: python
         run: |
           import os, pathlib, subprocess, sys
           dependency=pathlib.Path(os.environ['RUNNER_TEMP'])/'crashout-dependency'
-          subprocess.run([sys.executable,'tools/bootstrap.py','--directory',str(dependency)],check=True)
+          bootstrap=[sys.executable,'tools/bootstrap.py','--directory',str(dependency)]
+          if os.name == 'nt':
+              bootstrap.extend(['--dxc',os.environ['VICE_DXC']])
+          subprocess.run(bootstrap,check=True)
       - name: Build game and execute save/restart loop
         shell: python
         run: |
