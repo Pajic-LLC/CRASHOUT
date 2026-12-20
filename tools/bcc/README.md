@@ -58,3 +58,11 @@ The public court at level two uses the Zara end elevation, timber inset, angled 
 The garden.py module supplies the physical environment using the shared metre coordinates in concourse.py. The staging step places the collision decks and rotated planter boxes from those coordinates. The reload check casts two rows of rays at the finished walk and tests the sightlines to the Zara and café entrances. The garden, palms and ribbon cameras in check.py are fixed inspection views.
 
 The local game overlay supplies driving, cockpit mode, radio and the wind flag. No audio bank is included with the source. The base build retains the opaque cabin unless the six-pane follower is present. With that follower the staging step checks the source mesh and each split pane against the local extraction fingerprints and builds the initial pose from the car transform. This path requires the engine's colored-glass shader.
+
+## Eighth Street and gallery checks
+
+The roof triangles of the v34 office set the exposed edges for the 830 screen. Its individual hinged panels are in a static pose. At grade, the office lobby replaces two bands of simulated shop windows. The lobby check traces each of the former window rows through the glass to the back wall. The 830 section measurement includes the new glazing and jambs. The upper garden café has a side counter, four tables and a rear return.
+
+Garden plants and the trees at the front of the Centre use the indexed material path. Other street tree crowns use the thin foliage shader to reduce ray geometry. The two placements are separate batches in export.py.
+
+For a game staged with the on-foot follow controller, the route recorder makes a turn after lateral movement at the west escalator and walks farther east before heading north. Its promenade readbacks are taken every 100 simulation steps. The validator checks elapsed world time and the final camera location for both controller versions.

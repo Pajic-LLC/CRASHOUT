@@ -222,7 +222,11 @@ for o in bpy.context.scene.objects:
                         if o.get("store") in special:
                             choice = special[o["store"]]
                         if choice is None:
-                            if top < 4.4:
+                            if (
+                                top < 4.4
+                                and o.get("checkpoint") not in [136, 199, 27]
+                                and not o.get("use_office")
+                            ):
                                 pool = (12, 13, 14, 15, 16, 17, 18, 19)
                             elif o.get("checkpoint") in [136, 199, 27] or o.get(
                                 "use_office"
@@ -277,7 +281,16 @@ for o in bpy.context.scene.objects:
                 key = "metal"
         if n.length < 0.5:
             continue
-        group = key + "-" + zone
+        # Retain traced garden foliage and the palms at the crossing. The outer
+        # street tree crowns are thousands of tiny, overlapping leaves per tree.
+        batch_key = (
+            "distantleaf"
+            if key == "leaf"
+            and o.name.startswith("Avenue | gumbo")
+            and zone not in ("avenue", "east", "west", "north")
+            else key
+        )
+        group = batch_key + "-" + zone
         verts, tris = batches.setdefault(group, ({}, []))
         tri = []
         for idx in t.vertices:

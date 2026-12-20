@@ -33,6 +33,7 @@ if "bpy" in sys.modules or "--" in sys.argv:
                 "BCC west podium",
                 "BCC east podium",
             )
+            extra |= label == "830 Brickell" and ob.name.startswith("830 foyer |")
             if ob.hide_render or (not extra and ob.get("checkpoint") not in ids):
                 continue
             co = [ob.matrix_world @ v.co for v in ob.data.vertices]
@@ -41,7 +42,11 @@ if "bpy" in sys.modules or "--" in sys.argv:
                 if (a.z < z) == (b.z < z):
                     continue
                 x, y, _ = a.lerp(b, (z - a.z) / (b.z - a.z))
-                if extra and (y > 90 or (x < 75) != (label == "BCC west podium")):
+                if (
+                    extra
+                    and label != "830 Brickell"
+                    and (y > 90 or (x < 75) != (label == "BCC west podium"))
+                ):
                     continue
                 pts.add((round(x, 4), round(y, 4)))
         assert len(pts) > 2, label

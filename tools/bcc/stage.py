@@ -237,13 +237,15 @@ for key in sorted(set(item[1] for item in scene["meshes"])):
     vs = "vice_gpu_pbr_vs"
     fs = "vice_gpu_pbr_fs"
     shader = "vice_gpu_pbr_surface.hlsl"
-    if key in ("glass", "showglass", "leaf") or key.startswith("room"):
+    if key == "leaf":
+        rough = 0.68
+    if key in ("glass", "showglass", "distantleaf") or key.startswith("room"):
         version = 5
         vs = "vice_surface_vs"
         shader = "vice_surface_v3.hlsl"
-        if key == "leaf":
+        if key == "distantleaf":
             fs = "vice_thin_foliage_fs"
-            rough = 0.59
+            rough = 0.64
         elif key in ("glass", "showglass"):
             fs = "vice_architectural_glass_fs"
             rough = 0.09
@@ -464,6 +466,25 @@ for x, y, length, deg in concourse.ISLANDS:
     )
 
 
+# Office frontage and enclosed coffee bar.
+box(173.85, 180.09, 35.6, 40.96, 10.71, 15.1)
+box(189.99, 190.16, 31.29, 45.21, 10.71, 11.87)
+for cy in (33.02, 43.58):
+    box(180.4, 188, cy - 0.69, cy + 0.69, 10.71, 11.37)
+for cy in (32.62, 34.39, 42.15, 43.94):
+    box(172.5, 173.2, cy - 0.71, cy + 0.71, 10.71, 11.51)
+for j in range(12):
+    x = 151.7 + j * 2.5
+    y = -31.077 + (x - 151.7) * 0.0192
+    box(x, x + 2.5, y - 0.16, y + 0.095, -0.15, 6.12)
+box(181.7, 184.42, -31.29, -30.71, -0.15, 6.12)
+box(184.42, 188.43, -33.84, -31.29, -0.15, 6.12)
+for j in range(27):
+    y = -33.85 - 2.48 * j
+    x = 188.51 - 0.227 * (2.48 * j + 0.94)
+    box(x - 0.48, x + 0.25, y - 2.49, y, -0.15, 6.12)
+
+
 def light(x, y, z, sun=False, watts=41):
     rot = (
         [-0.407987148, -0.343347788, -0.168993831, 0.828914881] if sun else [0, 0, 0, 1]
@@ -502,6 +523,8 @@ for y in (66, 87, 109, 123, 141, 160):
     light(117, y, 5.1)
 for x in (71, 81):
     light(x, -8, 5.05)
+for x in (139, 152, 165):
+    light(x, 38.3, 9.5, watts=25)
 if split_glass:
     import m3_glass_stage as glazing
 

@@ -30,6 +30,42 @@ for o in s.objects:
         o.data.energy = 4.7
         o.data.color = (1, 0.97, 0.918)
         o.data.angle = 0.0093
+# Clear thin panes transmit straight shadow paths. The short probe bake
+# cannot resolve refractive caustics through stacks of canopy and balcony glass.
+for mat in bpy.data.materials:
+    if not mat.use_nodes:
+        continue
+    nt = mat.node_tree
+    bs = nt.nodes.get("Principled BSDF")
+    if not bs:
+        continue
+    if bs.inputs["Transmission Weight"].default_value < 0.45 and not mat.name.endswith(
+        "• awning"
+    ):
+        continue
+    out_socket = next(
+        (
+            x.inputs[0]
+            for x in nt.nodes
+            if x.type == "OUTPUT_MATERIAL" and x.is_active_output
+        ),
+        None,
+    )
+    if out_socket is None or not out_socket.is_linked:
+        continue
+    original = out_socket.links[0].from_socket
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    clear = nt.nodes.new("ShaderNodeBsdfTransparent")
+    lightpath = nt.nodes.new("ShaderNodeLightPath")
+    clear.inputs[0].default_value = (
+        (0.23, 0.219, 0.197, 1)
+        if mat.name.endswith("• awning")
+        else (0.86, 0.91, 0.93, 1)
+    )
+    nt.links.new(lightpath.outputs["Is Shadow Ray"], mix.inputs[0])
+    nt.links.new(original, mix.inputs[1])
+    nt.links.new(clear.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out_socket)
 if night:
     for o in s.objects:
         if o.type == "LIGHT":
@@ -41,6 +77,12 @@ if night:
             light.energy = 295
             light.color = (1, 0.7, 0.46)
             light.shadow_soft_size = 0.54
+    for x in (139, 152, 165):
+        bpy.ops.object.light_add(type="POINT", location=(x, 38.3, 9.5))
+        lamp = bpy.context.object.data
+        lamp.energy = 180
+        lamp.color = (1, 0.74, 0.49)
+        lamp.shadow_soft_size = 0.72
 # Looking along Blender +X at longitude zero, the right vector is -Y (engine +Z).
 for name, eye in [
     ("dining", (113, -33.14, 1.58)),

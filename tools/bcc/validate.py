@@ -26,6 +26,15 @@ for name, expected in [
     ("promenade", 240),
 ]:
     data = rows(name)
+    if name == "promenade":
+        # The follow-camera route samples 100 simulation steps per frame.
+        # Also accept the original 24-step tape, checking the full duration.
+        if data and int(data[0]["world_ticks"]) == 833333:
+            expected, duration = 60, 50_000_000
+        else:
+            duration = 48_000_000
+        if not data or abs(int(data[-1]["world_ticks"]) - duration) > 1:
+            raise ValueError("Incomplete promenade replay")
     if len(data) != expected:
         raise ValueError(name)
 

@@ -40,10 +40,26 @@ def build():
         for y in (33.4, 38.2, 43.0):
             box("carbon", (x, y, 4.599), (0.36, 0.36, 0.032))
             box("backlit", (x, y, 4.574), (0.27, 0.27, 0.025))
+    # Pier returns and shadow reveals continue around the perpendicular elevation.
+    for sign in (-1, 1):
+        y = 38.27 + sign * 8.1
+        box("stone", (176.99, y, 7.84), (0.32, 2.91, 4.84))
+        for j in range(6):
+            box("nickel", (176.818, y, 5.8 + j * 0.795), (0.034, 2.91, 0.021))
+        for j in range(10):
+            box(
+                "bronze",
+                (172.42, 38.28 + sign * 2.605, 10.93 + j * 0.423),
+                (0.19, 0.121, 0.369),
+            )
+    box("iron", (173.22, 38.28, 15.29), (2.44, 5.69, 0.195))
+    box("silver", (172.03, 38.28, 15.22), (0.074, 5.74, 0.061))
+    for j in range(14):
+        box("deck", (172.26, 35.68 + j * 0.4, 15.163), (0.54, 0.37, 0.05))
     # Framed returns, upper landing around the cafe and the end shop's ceiling.
     box("gallery", (181.13, 38.28, 10.412), (17.98, 14.05, 0.596))
     for j in range(4):
-        box("pearl", (172.14, 38.28, 10.02 + j * 0.21), (0.16, 13.9, 0.199))
+        box("chalk", (172.14, 38.28, 10.02 + j * 0.21), (0.16, 13.9, 0.199))
     for sign in [-1, 1]:
         for j in range(4):
             box(
@@ -80,12 +96,12 @@ def build():
                 r * 0.91,
             )
             a.tube("manganese", stem(t), stem(t + 0.0047), r * 1.03, 9)
-        for j in range(11):
+        for j in range(15):
             yaw = 2.39996 * j + off.x * 4
             d = V((cos(yaw), sin(yaw), 0))
             side = up.cross(d)
-            reach = R(1.42, 2.02) * (1 - j * 0.036)
-            rise = 0.61 + j * 0.144
+            reach = R(1.64, 2.42) * (1 - j * 0.023)
+            rise = 0.57 + j * 0.103
             droop = R(1.23, 1.62) - 0.064 * j
 
             def spine(t):
@@ -104,14 +120,14 @@ def build():
                     5,
                     0.019 - k * 0.004,
                 )
-            tone = rng.choice(["canopy", "moss", "jade", "grass", "olive"])
+            tone = rng.choice(["canopy", "grass", "jade", "olive", "lime", "grass"])
             for k in range(19):
                 for s in [-1, 1]:
                     t = 0.12 + (k + R(0, 0.58)) * 0.045
                     origin = spine(t)
-                    size = (0.24 + 0.38 * sin(t * pi)) * (1 - 0.33 * t) * R(0.88, 1.09)
+                    size = (0.29 + 0.46 * sin(t * pi)) * (1 - 0.33 * t) * R(0.88, 1.09)
                     v = (s * side * (1 - 0.49 * t) + d * (0.22 + 0.58 * t)) * size
-                    width = d * 0.027
+                    width = d * 0.047
                     mid = origin + v * 0.47 + up * (size * 0.049)
                     tip = origin + v - up * (R(0.33, 0.64) * size)
                     a.add(
@@ -155,6 +171,129 @@ def build():
                 )
         for j in range(3 if idx in (0, 3, 6) else 2):
             palm(
-                pt((-0.32, 0.31, 0.02)[j] * length, R(-0.13, 0.13), 0.35), R(2.35, 4.17)
+                pt((-0.32, 0.31, 0.02)[j] * length, R(-0.13, 0.13), 0.35), R(2.59, 4.25)
             )
+    a.finish()
+
+
+def terrace():
+    # Shell chairs, tapered beech legs and a cast pedestal table. Seating
+    # stays beside the glazing, away from the middle of the arrival aisle.
+    a = Batch("Garden cafe | moulded shells and bistro tables")
+    for x, y in ((172.86, 32.62), (172.86, 34.39), (172.86, 42.15), (172.86, 43.94)):
+
+        def post(k, z, Z, r, R):
+            a.tube(k, (x, y, 10.71 + z), (x, y, 10.71 + Z), r, 20, R)
+
+        post("nickel", 0, 0.05, 0.235, 0.18)
+        post("silver", 0.05, 0.702, 0.058, 0.03)
+        post("bronze", 0.702, 0.732, 0.328, 0.328)
+        post("vein", 0.732, 0.759, 0.326, 0.32)
+        for side in (-1, 1):
+
+            def at(u, v, z):
+                return (x + side * u, y + side * (v + 0.563), 10.71 + z)
+
+            for du in (-1, 1):
+                for dv in (-1, 1):
+                    a.tube(
+                        "teak",
+                        at(0.194 * du, 0.193 * dv, 0.01),
+                        at(0.115 * du, 0.11 * dv, 0.42),
+                        0.016,
+                        7,
+                        0.026,
+                    )
+                    a.tube(
+                        "iron",
+                        at(0.165 * du, 0.162 * dv, 0.15),
+                        at(-0.12 * du, -0.097 * dv, 0.35),
+                        0.006,
+                        5,
+                    )
+            a.tube("chalk", at(0, 0, 0.406), at(0, 0, 0.444), 0.218, 20, 0.224)
+
+            def shell(i, t):
+                angle = i * pi / 10
+                rise = max(0, cos(angle)) ** 0.6
+                return at(
+                    sin(angle) * (0.215 + 0.056 * t),
+                    cos(angle) * (0.212 + 0.104 * t),
+                    0.431 + t * (0.056 + 0.347 * rise),
+                )
+
+            for i in range(-7, 7):
+                for j in range(3):
+                    a.quad(
+                        "chalk",
+                        shell(i, j / 3),
+                        shell(i + 1, j / 3),
+                        shell(i + 1, (j + 1) / 3),
+                        shell(i, (j + 1) / 3),
+                    )
+                a.tube("chalk", shell(i, 1), shell(i + 1, 1), 0.009, 5)
+    a.finish()
+
+
+def coffeehouse():
+    a = Batch("Garden cafe | returns, service counter and promenade edge")
+    b = a.box
+    for sign in (-1, 1):
+        y = 38.28 + sign * 2.622
+        for i in range(5):
+            x = 174.58 + i * 1.16
+            b("vitrine", (x, y, 12.38), (1.142, 0.024, 3.31))
+            b("iron", (x - 0.58, y, 12.38), (0.066, 0.097, 3.31))
+        b("carbon", (176.89, y, 14.514), (6.16, 0.16, 1.02))
+        b("backlit", (176.89, y, 13.991), (6.17, 0.21, 0.023))
+        b("deck", (176.91, y - sign * 0.27, 11.53), (4.83, 0.52, 0.093))
+        for j in range(4):
+            x = 175.11 + j * 1.18
+            a.tube(
+                "nickel",
+                (x, y - sign * 0.88, 10.71),
+                (x, y - sign * 0.88, 11.21),
+                0.054,
+                9,
+            )
+            a.tube(
+                "teak",
+                (x, y - sign * 0.88, 11.21),
+                (x, y - sign * 0.88, 11.29),
+                0.244,
+                18,
+            )
+    b("carbon", (176.68, 38.28, 15.079), (6.57, 5.47, 0.134))
+    b("basalt", (179.94, 38.28, 12.868), (0.35, 5.47, 4.31))
+    b("vein", (178.49, 38.28, 11.24), (0.79, 3.12, 1.06))
+    for j in range(4):
+        b("teak", (179.52, 38.28, 12.01 + j * 0.415), (0.51, 3.38, 0.046))
+        for i in range(15):
+            y = 36.85 + i * 0.203
+            a.tube(
+                "oyster" if (i + j) % 3 else "bronze",
+                (179.42, y, 12.05 + j * 0.415),
+                (179.42, y, 12.25 + j * 0.415),
+                0.069,
+                8,
+                0.084,
+            )
+    for j in range(10):
+        b("glass", (190.068, 32.01 + j * 1.395, 11.29), (0.022, 1.383, 1.13))
+    b("nickel", (190.068, 38.28, 11.87), (0.057, 13.95, 0.037))
+    for y in (33.02, 43.58):
+        b("cement", (184.2, y, 11.04), (7.6, 1.38, 0.66))
+        for i in range(26):
+            for j in range(5):
+                p = V((180.69 + i * 0.283, y + 0.31 * cos(i), 11.36))
+                d = V((cos(j * 2.4 + i), sin(j * 2.4 + i), 0))
+                mid = p + d * 0.36 + V((0, 0, 0.34))
+                w = V((-d.y, d.x, 0)) * 0.116
+                a.quad(
+                    "grass" if j % 2 else "jade",
+                    p,
+                    mid + w,
+                    p + d * 0.76 + V((0, 0, 0.57 + 0.35 * sin(i * 1.21))),
+                    mid - w,
+                )
     a.finish()

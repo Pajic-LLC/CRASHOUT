@@ -55,16 +55,65 @@ print("SLS Lux north facade verified at 22 panes and two clear entry bays")
 
 # Re-test the previously open void and two continuous public aisles from the
 # reloaded package. The deck surface lives at 5.45 m above the project datum.
-for x in range(130,176):
-    for y in (31.78,44.68):
+for x in range(130, 176):
+    for y in (31.78, 44.68):
         hit, pt, _, _, ob, _ = scene.ray_cast(
-            deps, Vector((x,y,6.96)), Vector((0,0,-1)), distance=1.58
+            deps, Vector((x, y, 6.96)), Vector((0, 0, -1)), distance=1.58
         )
-        assert hit and 5.42<=pt.z<5.47, (x,y,pt,ob)
-for x,y in [(134.5,38.2),(141,38),(155,36),(165,41),(171.5,38)]:
-    hit,pt,_,_,ob,_=scene.ray_cast(deps,Vector((x,y,5.7)),Vector((0,0,-1)),distance=.32)
-    assert hit and 5.42<=pt.z<5.47 and ob.name.startswith("East garden"), (x,y,pt,ob)
-for z,x,store in [(7.02,175,"ZARA"),(12.31,171,"PASIÓN DEL CIELO")]:
-    hit,pt,_,_,ob,_=scene.ray_cast(deps,Vector((x,38.28,z)),Vector((1,0,0)),distance=3.1)
-    assert hit and ob.get("store")==store, (store,ob)
+        assert hit and 5.42 <= pt.z < 5.47, (x, y, pt, ob)
+for x, y in [(134.5, 38.2), (141, 38), (155, 36), (165, 41), (171.5, 38)]:
+    hit, pt, _, _, ob, _ = scene.ray_cast(
+        deps, Vector((x, y, 5.7)), Vector((0, 0, -1)), distance=0.32
+    )
+    assert hit and 5.42 <= pt.z < 5.47 and ob.name.startswith("East garden"), (
+        x,
+        y,
+        pt,
+        ob,
+    )
+for z, x, store in [(7.02, 175, "ZARA"), (12.31, 171, "PASIÓN DEL CIELO")]:
+    hit, pt, _, _, ob, _ = scene.ray_cast(
+        deps, Vector((x, 38.28, z)), Vector((1, 0, 0)), distance=3.1
+    )
+    assert hit and ob.get("store") == store, (store, ob)
 print("Checked east garden aisles, inlay, Zara and cafe sightlines")
+
+
+# South-of-Eighth roof checks.
+s = bpy.context.scene
+d = bpy.context.evaluated_depsgraph_get()
+screen = next(x for x in s.objects if x.name.startswith("830 Brickell | pivot"))
+print("Garage vanes", screen["articulated_panels_static"])
+for x, y, z in [(41, -95, 166.6), (-25, -94, 161), (113, -48, 189)]:
+    hit, pt, n, idx, ob, _ = s.ray_cast(
+        d, Vector((x, y - 6.83, z + 3)), Vector((0, 0, -1)), distance=4
+    )
+    print(x, y, "pool", round(pt.z, 3), ob.name)
+    assert hit and ob.data.materials[
+        ob.data.polygons[idx].material_index
+    ].name.endswith("• pool")
+for y in [32.62, 34.39, 42.15, 43.94]:
+    hit, pt, n, idx, ob, _ = s.ray_cast(
+        d, Vector((172.86, y, 12.2)), Vector((0, 0, -1)), distance=1
+    )
+    assert hit and ob.name.startswith("Garden cafe |"), (ob, y)
+print("Four bistro tables checked")
+
+
+# The lobby must be visible through a single layer of real glazing at both
+# former floor bands, with real room depth before reaching the slatted wall.
+for x in (164, 170):
+    for z in (1.48, 4.43):
+        direction = Vector((0, -1, 0))
+        hit, pt, n, idx, ob, _ = scene.ray_cast(
+            deps, Vector((x, -25, z)), direction, distance=7
+        )
+        assert hit and ob.name.startswith("830 foyer |")
+        assert ob.data.materials[ob.data.polygons[idx].material_index].name.endswith(
+            "• vitrine"
+        )
+        hit, far, n, idx, ob, _ = scene.ray_cast(
+            deps, pt + 0.01 * direction, direction, distance=20
+        )
+        assert hit and ob.name.startswith("830 lobby |") and (pt - far).length > 12
+print("830 Brickell lobby glazing and depth verified")

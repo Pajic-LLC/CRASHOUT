@@ -212,18 +212,38 @@ def gallery(x, y, ang, length, levels=3):
                     and not (j == 1 and 128.69 < xx < 190.21)
                     and not (j == 2 and 172.12 < xx < 190.21)
                 ):
-                    slab("glass", u, -4.04, z + 0.56, w - 0.028, 0.034, 1.1)
-                    slab("nickel", u, -4.09, z + 1.14, w, 0.08, 0.035)
-                    slab("nickel", u - w / 2, -4.06, z + 0.56, 0.04, 0.045, 1.16)
+                    for side in (-1, 1):
+                        center = u + side * w * 0.25
+                        slab(
+                            "glass",
+                            center,
+                            -4.04,
+                            z + 0.58,
+                            w * 0.5 - 0.011,
+                            0.019,
+                            1.09,
+                        )
+                        slab(
+                            "iron",
+                            center - w * 0.25,
+                            -4.04,
+                            z + 0.58,
+                            0.009,
+                            0.021,
+                            1.09,
+                        )
+                    slab("nickel", u, -4.04, z + 1.135, w, 0.053, 0.033)
+                    slab("silver", u, -4.04, z + 0.053, w, 0.108, 0.081)
+                    slab("iron", u, -3.989, z + 0.046, w, 0.009, 0.024)
                 slab("iron", u, -2.7, z - 0.691, 0.23, 0.23, 0.045)
                 slab("backlit", u, -2.7, z - 0.72, 0.137, 0.137, 0.021)
             if i % 4 == 0 and j < 2 and not (x < 0 and 53 < p(u - w / 2, 0, 0)[0] < 62):
                 slab("basalt", u - w / 2, -2.99, z + 2.354, 0.34, 0.395, 4.69)
                 slab("nickel", u - w / 2, -2.99, z + 0.079, 0.35, 0.415, 0.158)
             if j:
-                slab("nickel", u, -3.62, z + 0.009, w, 0.091, 0.018)
-                for t in [-0.025, 0.025]:
-                    slab("iron", u, -3.62 + t, z + 0.018, w, 0.012, 0.005)
+                slab("nickel", u, -3.62, z + 0.012, w, 0.129, 0.013)
+                for t in [-0.042, -0.021, 0, 0.021, 0.042]:
+                    slab("iron", u, -3.62 + t, z + 0.019, w, 0.009, 0.003)
         if j:
             slab("gallery", length / 2, -1.76, z - 0.008, length, 4.58, 0.039)
             for s in range(4):
@@ -326,8 +346,8 @@ for ix, (start, end, mid, width, vert) in enumerate(
             def section(v):
                 u0 = t + 0.42 * sin(2.7 * v + t * 0.077)
                 h = 18.47 + 0.53 * cos(2.4 * v + t * 0.128) - 0.34 * v * v
-                theta = 0.78 + 0.34 * sin(t * 0.079 + 2.1 * v) + 0.24 * v
-                run = 0.83 + 0.19 * cos(1.7 * v - 0.083 * t)
+                theta = 0.61 + 0.31 * sin(t * 0.079 + 2.1 * v) + 0.24 * v
+                run = 0.68 + 0.16 * cos(1.7 * v - 0.083 * t)
 
                 def pt(x, z):
                     return p(
@@ -671,7 +691,7 @@ def bed(x, y, z, w, d, h):
         tip = q + e + V((0, 0, R(0.02, 0.41)))
         k = rng.choice(["lime", "grass", "olive", "jade", "grass"])
         # Keep the bed footprint. Sweep a rolled blade along the midrib.
-        if z < 1 or z > 4:
+        if z < 1 or (z > 4 and i % 3 == 0):
             vtx = [q]
             for t in (0.2, 0.42, 0.67, 0.86):
                 center = (
@@ -786,10 +806,15 @@ context.build(db)
 import balconies
 
 balconies.fit(original)
+import skyline
+
+skyline.screen(original[136])
+skyline.terraces(label)
 # Build the seats after retail creates its upholstery palette.
 import garden
 
 garden.build()
+garden.terrace()
 import retail, finish
 
 retail.construct(label, out.parent)
@@ -797,6 +822,8 @@ inside.build(label, db)
 import eighth
 
 eighth.build(original[22], original[164], label)
+skyline.lobby(original[136], label)
+garden.coffeehouse()
 finish.install(out.parent / "maps", palette, material)
 label("SW 7 ST", (81.68, 79.815, 6), 0.49)
 controls = bpy.data.collections.new(

@@ -24,6 +24,14 @@ def camera(eye, at, fov):
 
 
 views = {
+    "lobby": ((164.19, 1.69, 25.11), (167, 2.19, 40.21), 65),
+    "reception": ((161.72, 1.69, 33.51), (166.9, 2, 41), 64),
+    "plaza": ((190.3, 1.78, 41.2), (183.45, 3.1, 36.48), 61),
+    "screen": ((169, 1.66, 17.9), (173, 9.8, 33.1), 70),
+    "pools": ((5, 232, 165), (49, 139, 84), 67),
+    "coffee": ((172.63, 12.35, -31.04), (172.96, 11.94, -35.74), 67),
+    "veil": ((198, 8.2, 14.9), (177, 13.31, 35.52), 74),
+    "fromabove": ((133.24, 12.38, -38.34), (172, 7.4, -38.27), 56),
     "garden": ((152, 7.044, -37.21), (176.8, 7.9, -38.28), 61),
     "palms": ((148.14, 12.36, -31.13), (166, 7.86, -39.3), 64),
     "ribbon": ((153.7, 12.37, -45.8), (136, 17.3, -36.3), 71),
@@ -51,6 +59,9 @@ views = {
     "east": ((72, 1.76, -12), (88.6, 2.1, -18), 56),
     "room": ((71, 1.7, -51), (64, 1.85, -54), 51),
 }
+# The local controller follows sustained strafe input and needs a
+# compensating turn at the west stairs. Preserve the base-game tapes.
+follow = (Path(build["manifest_path"]).parent / "game/on_foot_follow.hpp").is_file()
 for name in sys.argv[4:]:
     env = dict(os.environ, VICE_GAMEPLAY_RENDER_PROFILE="standard")
     view = name.split("-")[0]
@@ -81,7 +92,20 @@ for name in sys.argv[4:]:
         events += "2 key 38 1\n3 key 5 1\n1250 key 38 0\n1251 key 5 0\n"
         frames = 60
         stride = 22
-    if view == "promenade":
+    if view == "promenade" and follow:
+        events += "2 key 38 1\n3 key 5 1\n1653 key 38 0\n"
+        for start, keycode in ((1655, 32), (3163, 33)):
+            for i in range(6):
+                tick = start + 9 * i
+                events += f"{tick} key {keycode} 1\n{tick+2} key {keycode} 0\n"
+            events += (
+                "1715 key 38 1\n3104 key 38 0\n"
+                if start == 1655
+                else "3222 key 38 1\n5870 key 38 0\n5871 key 5 0\n"
+            )
+        frames = 60
+        stride = 100
+    elif view == "promenade":
         events += "2 key 38 1\n3 key 5 1\n1653 key 38 0\n"
         for start, keycode in ((1655, 32), (3096, 33)):
             for i in range(6):
@@ -100,7 +124,10 @@ for name in sys.argv[4:]:
             tick = 1655 + i * 9
             events += f"{tick} key 33 1\n{tick+2} key 33 0\n"
         if view == "stairs":
-            events += "1715 key 38 1\n2180 key 38 0\n2285 key 16 1\n2441 key 16 0\n2542 key 38 1\n3062 key 38 0\n3063 key 5 0\n"
+            if follow:
+                events += "1715 key 38 1\n2180 key 38 0\n2285 key 16 1\n2467 key 16 0\n2490 key 32 1\n2492 key 32 0\n2500 key 32 1\n2502 key 32 0\n2510 key 32 1\n2512 key 32 0\n2550 key 38 1\n3070 key 38 0\n3071 key 5 0\n"
+            else:
+                events += "1715 key 38 1\n2180 key 38 0\n2285 key 16 1\n2441 key 16 0\n2542 key 38 1\n3062 key 38 0\n3063 key 5 0\n"
             frames = 48
             stride = 68
         else:

@@ -117,7 +117,7 @@ ROWS = {
         ],
     ],
     "Garden anchor": [[], [(45.04, "ZARA", 12, "pearl")]],
-    "Garden cafe": [[], [], [(40.91, "PASIÓN DEL CIELO", 16, "walnut")]],
+    "Garden cafe": [[], [], [(40.91, "PASIÓN DEL CIELO", 16, "carbon")]],
     "East NE": [
         [],
         [
@@ -405,6 +405,23 @@ def construct(label, dest):
 
         def display(u, idx):
             color = rng.choice(textile)
+            if name == "ZARA":
+                color = rng.choice(["camel", "cotton", "oyster", "iron", "blush"])
+                if idx % 3 == 1:
+                    b("vein", u, 0.56, 0.38, 1.22, 0.7, 0.56)
+                    for j in range(3):
+                        for layer in range(2 + (idx + j) % 4):
+                            b(
+                                ["iron", "camel", "cotton"][j],
+                                u + (j - 1) * 0.366,
+                                0.52,
+                                0.694 + layer * 0.064,
+                                0.316,
+                                0.457,
+                                0.06,
+                                rng.uniform(-0.035, 0.035),
+                            )
+                    return
             if program == 12:
                 if idx == 0 and rng.random() < 0.41 and name != "BOSS":
                     # A rail of garments in place of another figure.
@@ -413,7 +430,9 @@ def construct(label, dest):
                     tube(trim, (u - 0.49, 0.5, 1.91), (u + 0.49, 0.5, 1.91), 0.019)
                     for j in range(9):
                         xx = u - 0.39 + j * 0.095
-                        c = ["denim", "cotton", color][j // 3]
+                        c = ["iron" if name == "ZARA" else "denim", "cotton", color][
+                            j // 3
+                        ]
                         tube("bronze", (xx, 0.5, 1.79), (xx, 0.5, 1.92), 0.009)
                         for side in [-0.21, 0.21]:
                             tube(c, (xx, 0.5, 1.79), (xx, 0.5 + side, 1.67), 0.041)
@@ -804,6 +823,18 @@ def construct(label, dest):
                 0.066,
                 0.021,
             )
+        elif name == "ZARA" and line != "Garden anchor":
+            # The end elevation carries the main sign. Continue the flank glazing.
+            for j in range(1, round(width / 1.5)):
+                b(
+                    "grout",
+                    -width / 2 + j * width / round(width / 1.5),
+                    1.123,
+                    (4.52 + h) / 2,
+                    0.008,
+                    0.006,
+                    4.52 - h,
+                )
         else:
             serif = name in (
                 "DIOR",
