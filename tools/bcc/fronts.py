@@ -71,7 +71,25 @@ assert {
     "walnut",
     "showglass",
 } <= keys
-assert all("room" + str(i) in keys for i in range(28))
+# Street and tower charts stay available. Deep bays use no backplates.
+assert all("room" + str(i) in keys for i in range(12))
+from shops import available, collider_bounds
+
+expected = [r for r in data if available(r["run"], r["level"] - 1, r["name"])]
+assert all(("entry" in r) == (r in expected) for r in data)
+for r in expected:
+    s, e = line(r).coords
+    dx, dy = (e[0] - s[0]) / line(r).length, (e[1] - s[1]) / line(r).length
+    g, radius = r["entry"]
+    for a in [-0.35, 0, 0.35]:
+        for t in [-0.2, 0.2, 0.6, 1, 1.35, 1.65]:
+            x = (s[0] + e[0]) / 2 + dx * (g + a) - dy * t
+            y = (s[1] + e[1]) / 2 + dy * (g + a) + dx * t
+            for x0, x1, y0, y1, z0, z1 in collider_bounds([r]):
+                assert not (
+                    x0 < x < x1 and y0 < y < y1 and z1 > r["start"][2] + 0.21
+                ), (r["name"], a, t, x, y)
+print("Door collision strips checked", len(expected))
 summary = dict(
     fronts=len(data),
     names=len({r["name"] for r in data}),

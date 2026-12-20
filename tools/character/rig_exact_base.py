@@ -1,6 +1,5 @@
 """Cook the exact interim Tyler source on a body-specific skeleton for Brickell."""
 import argparse
-from dataclasses import replace
 import math
 from pathlib import Path
 import sys
@@ -277,15 +276,16 @@ def cook(stage, *, coupe=False):
             f"resource render_mesh {ident(number)} resource render_material {ident(material)}"))
 
     clips=[]
-    for name, duration, stride in (
-        ("idle",2.5,0),("walk",1.13,.87),("ride",2.5,0),("jog",.86,.96),("sprint",.73,1.18)
-    ):
+    # Keep the existing runtime indices and seated clip. One source owns
+    # the updated cadence and reach for both direct authoring and this cook.
+    for name in ("idle","walk","ride","jog","sprint"):
+        duration=GAITS[name].duration if name in GAITS else 2.5
         intervals=round(duration*24)
         poses=[]
         for frame in range(intervals):
             phase=frame/intervals
             if name in GAITS:
-                solve_pose(rig,rest,initial,replace(GAITS[name],stride=stride),phase)
+                solve_pose(rig,rest,initial,GAITS[name],phase)
             else:
                 relax(rig,rest,initial,phase,name=="ride",coupe)
             poses.append([trs(bone.parent.matrix.inverted()@bone.matrix if bone.parent else bone.matrix)

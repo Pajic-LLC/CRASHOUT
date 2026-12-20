@@ -344,7 +344,12 @@ for ix, (start, end, mid, width, vert) in enumerate(
             # Keep the underside visible from both concourses through the twist.
             def section(v):
                 u0 = t + 0.42 * sin(2.7 * v + t * 0.077)
-                h = 18.47 + 0.53 * cos(2.4 * v + t * 0.128) - 0.34 * v * v
+                h = (
+                    18.47
+                    + (0.83 if ix in (0, 3) else 0)
+                    + 0.53 * cos(2.4 * v + t * 0.128)
+                    - 0.34 * v * v
+                )
                 theta = 0.61 + 0.31 * sin(t * 0.079 + 2.1 * v) + 0.24 * v
                 run = 0.68 + 0.16 * cos(1.7 * v - 0.083 * t)
 
@@ -827,6 +832,7 @@ import eighth
 eighth.build(original[22], original[164], label)
 skyline.lobby(original[136], label)
 garden.coffeehouse()
+import plaza
 
 plaza.build(label, db)
 finish.install(out.parent / "maps", palette, material)

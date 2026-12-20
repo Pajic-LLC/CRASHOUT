@@ -451,7 +451,9 @@ public:
           session);
     }
     const float actual_speed=std::hypot(locomotion.velocity.x,locomotion.velocity.z);
-    checked(c, gait_.animate(c,id(1),actual_speed,dt,attachment.attached != 0), session);
+    const float gait_speed=std::hypot(locomotion.velocity.x-locomotion.ground_velocity.x,
+                                      locomotion.velocity.z-locomotion.ground_velocity.z);
+    checked(c, gait_.animate(c,id(1),gait_speed,dt,attachment.attached != 0), session);
 #if __has_include("m3_preview.hpp")
     if (attachment.attached) {
       // Carrier offsets follow the chassis, but the character retains its walking yaw.

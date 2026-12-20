@@ -13,17 +13,24 @@ from mathutils import Matrix, Quaternion, Vector
 class Gait:
     duration: float
     stance: float
-    stride: float
+    reference_speed: float
     lift: float
     arm: float
     lean: float
     bob: float
+    support_drop_limit: float
+
+    @property
+    def stride(self):
+        return self.reference_speed*self.duration*self.stance
 
 
 GAITS = {
-    "walk": Gait(1.13, .60, .80, .045, .057, .022, .009),
-    "jog": Gait(.86, .46, .89, .108, .124, .088, .021),
-    "sprint": Gait(.73, .41, 1.12, .171, .185, .166, .030),
+    # Nominal planted travel stays speed × stance time; faster gaits get
+    # more cadence and a shorter stance, not one unreachable metre-long step.
+    "walk": Gait(.94, .53, 1.28, .045, .057, .022, .008, .045),
+    "jog": Gait(.70, .42, 2.43, .108, .124, .088, .016, .063),
+    "sprint": Gait(.60, .31, 4.10, .171, .185, .166, .022, .080),
 }
 UPS = Vector((0,0,1))
 
@@ -78,10 +85,20 @@ def solve_chain(rig, rest, root_name, child_name, goal, pole):
         bpy.context.view_layer.update()
 
 
+def bounded_gait_fore_aft(dx, dy, dz, reach, drop_limit):
+    # Keep lateral placement and the planted ankle height. Apply the same
+    # bound in stance and swing, so there is no one-frame transition jump.
+    min_vertical = max(0., dz-drop_limit)
+    available = math.sqrt(max(0.,reach*reach-dx*dx-min_vertical*min_vertical))
+    return max(-available,min(available,dy))
+
+
 def solve_pose(rig, rest, initial, gait, phase):
     for bone in rig.pose.bones:
         bone.rotation_mode = "QUATERNION"
         bone.matrix_basis = initial[bone.name]
+    # Read evaluated rest/initial pose, not the previous baked sample.
+    bpy.context.view_layer.update()
     theta = math.tau*phase
     pelvis = rig.pose.bones["pelvis"]
     matrix = pelvis.matrix.copy()
@@ -106,15 +123,20 @@ def solve_pose(rig, rest, initial, gait, phase):
         goal, roll = hip_target(side,sign*.108,cycle,gait,rest)
         hip = rig.pose.bones[f"thigh_{side}"]
         calf = rig.pose.bones[f"calf_{side}"]
-        horizontal = (goal.x-hip.head.x)**2+(goal.y-hip.head.y)**2
-        vertical = math.sqrt(max(0,((hip.bone.length+calf.bone.length)*.995)**2-horizontal))
+        reach = (hip.bone.length+calf.bone.length)*.995
+        dx = goal.x-hip.head.x
+        goal.y = hip.head.y + bounded_gait_fore_aft(
+            dx,goal.y-hip.head.y,hip.head.z-goal.z,reach,gait.support_drop_limit)
+        horizontal = dx*dx+(goal.y-hip.head.y)**2
+        vertical = math.sqrt(max(0,reach*reach-horizontal))
         if cycle <= gait.stance:
             support_drop = min(support_drop,goal.z+vertical-hip.head.z)
         targets[side] = (goal,roll)
     matrix = pelvis.matrix.copy()
-    matrix.translation.z += support_drop
+    matrix.translation.z += max(-gait.support_drop_limit,support_drop)
     pelvis.matrix = matrix
     bpy.context.view_layer.update()
+    pelvis_delta = pelvis.matrix.translation-rest["pelvis"].translation
 
     for side, sign in (("l",1),("r",-1)):
         goal, roll = targets[side]
@@ -132,9 +154,11 @@ def solve_pose(rig, rest, initial, gait, phase):
         # the rib cage so increased swing never abducts both shoulders.
         wrist_z = .835 + (gait.arm-.06)*.43 + (.036+gait.arm*.24)*swing
         wrist = Vector((sign*(.233+.026*abs(swing)),
-                        -.08-gait.lean*.80+gait.arm*swing,wrist_z))
-        solve_chain(rig,rest,f"upperarm_{side}",f"lowerarm_{side}",wrist,
-                    Vector((sign*.185,.61,1.020)))
+                        -.08-gait.lean*.80+gait.arm*swing,wrist_z)) + pelvis_delta
+        shoulder = rig.pose.bones[f"upperarm_{side}"]
+        wrist.z = min(wrist.z,shoulder.head.z-.55*shoulder.bone.length)
+        pole = Vector((sign*.185,.61,1.020)) + pelvis_delta
+        solve_chain(rig,rest,f"upperarm_{side}",f"lowerarm_{side}",wrist,pole)
     return {bone.name:bone.matrix_basis.copy() for bone in rig.pose.bones}
 
 

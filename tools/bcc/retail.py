@@ -1,8 +1,9 @@
 """Directory order transcribed from Simon floor maps. Frontage breaks in local metres
-are estimates. Selected runs have modeled rooms behind closed storefront glazing."""
+are estimates, not survey control. See shops.py for entrance geometry and circulation.
+"""
 
 from kit import *
-import boutiques
+import boutiques, shops
 import json, random
 from pathlib import Path
 
@@ -343,9 +344,7 @@ def construct(label, dest):
                 b("nickel", (j - 4) * 1.07, 1.06, 2.28, 0.023, 0.034, 4.56)
             a.finish()
             return
-        deep = line in ("West N", "West S", "East NE", "East S") and boutiques.depth(
-            x, y, z
-        )
+        deep = shops.available(line, level, name)
         if deep:
             ledger[-1]["modeled_depth_m"] = 6.65
             surround = {
@@ -374,6 +373,12 @@ def construct(label, dest):
         )
         gate = width * side
         radius = min(1.78, width * 0.119 + 0.26)
+        if deep:
+            gate = 0.0
+            radius = min(1.68, width * 0.24)
+            if name == "Aritzia":
+                surround, trim, ink = "stone", "walnut", "bronze"
+            ledger[-1].update(entry=[gate, radius], fixtures=[])
         h = (
             3.21
             if name in ("BOSS", "CHANEL", "Apple", "ZARA")
@@ -395,17 +400,61 @@ def construct(label, dest):
             d = gate + s * radius
             b(surround, d, 0.68, h / 2, 0.134, 0.92, h)
             b(trim, d, 1.143, h / 2, 0.051, 0.023, h)
-            b(trim, gate + 0.021 * s, 0.49, 1.41, 0.03, 0.045, 2.68)
-            u = gate + 0.165 * s
-            tube(trim, (u, 0.613, 0.68), (u, 0.613, 1.78), 0.021)
-            for ht in [0.744, 1.71]:
-                tube(trim, (u, 0.613, ht), (u, 0.477, ht), 0.018)
+            if deep:
+                # Park the sliding leaves behind the fixed lights. No pane across the path.
+                edge = gate + s * (radius + 0.126)
+                stop = gate + s * min(width * 0.5 - 0.235, 2 * radius + 0.083)
+                if s < 0:
+                    pane("vitrine", stop, edge, 0.494, 0.102, 2.73)
+                else:
+                    pane("vitrine", edge, stop, 0.494, 0.102, 2.73)
+                b(trim, edge, 0.491, 1.422, 0.036, 0.043, 2.65)
+                tube(trim, (edge, 0.564, 0.83), (edge, 0.564, 1.74), 0.016)
+                for ht in (0.83, 1.74):
+                    tube(trim, (edge, 0.564, ht), (edge, 0.48, ht), 0.014)
+            else:
+                b(trim, gate + 0.021 * s, 0.49, 1.41, 0.03, 0.045, 2.68)
+                u = gate + 0.165 * s
+                tube(trim, (u, 0.613, 0.68), (u, 0.613, 1.78), 0.021)
+                for ht in [0.744, 1.71]:
+                    tube(trim, (u, 0.613, ht), (u, 0.477, ht), 0.018)
             b(surround, s * (width / 2 - 0.117), 0.43, h / 2, 0.234, 1.46, h)
-        pane("vitrine", gate - radius, gate + radius, 0.495, 0.09, h)
+        pane("vitrine", gate - radius, gate + radius, 0.495, 2.78 if deep else 0.09, h)
         b(trim, gate, 0.5, 2.75, 2 * radius, 0.107, 0.061)
         if deep:
+
+            def interior(k, u, d, zc, w, l, t, r=0):
+                # Keep islands, service counters and rails in sync with the actor collision.
+                if (
+                    0.21 < zc < 1.23
+                    and -0.76 > d > -4.86
+                    and w > 0.69
+                    and l > 0.48
+                    and zc + t / 2 > 0.65
+                    and not r
+                ):
+                    fixture = [round(n, 3) for n in (u, d, w, l)]
+                    if not any(
+                        abs(u - i[0]) < 0.12 and abs(d - i[1]) < 0.18
+                        for i in ledger[-1]["fixtures"]
+                    ):
+                        ledger[-1]["fixtures"].append(fixture)
+                b(k, u, d, zc, w, l, t, r)
+
             boutiques.fit(
-                name, program, width, h, gate, a, b, tube, pane, p, sign, ang, rng
+                name,
+                program,
+                width,
+                h,
+                gate,
+                a,
+                interior,
+                tube,
+                pane,
+                p,
+                sign,
+                ang,
+                rng,
             )
         else:
             pane("room", gate - radius, gate + radius, 0.04, 0.09, h)

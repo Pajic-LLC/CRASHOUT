@@ -71,6 +71,17 @@ views = {
 # The local controller follows sustained strafe input and needs a
 # compensating turn at the west stairs. Preserve the base-game tapes.
 follow = (Path(build["manifest_path"]).parent / "game/on_foot_follow.hpp").is_file()
+views.update(
+    {
+        "tailor": ((5, 1.66, -48.94), (4.4, 1.5, -53.22), 73),
+        "aritzia": ((121, 1.68, -166.1), (121, 2.15, -173.1), 68),
+        "lounge": ((118.6, 1.62, -172.32), (115.3, 1.52, -176.2), 76),
+        "machines": ((4.65, 7.12, -30.9), (5.12, 7.25, -26.9), 68),
+        "tumiinside": ((40.5, 1.68, -49.8), (39.4, 1.5, -53.5), 71),
+        "coffee": ((143.0, 12.33, -34.1), (144, 12.42, -28.5), 62),
+        "newcourt": ((37.43, 1.68, 39.62), (32.7, 2.1, 47.81), 62),
+    }
+)
 for name in sys.argv[4:]:
     env = dict(os.environ, VICE_GAMEPLAY_RENDER_PROFILE="standard")
     view = name.split("-")[0]
@@ -82,6 +93,19 @@ for name in sys.argv[4:]:
     events = f"0 key {key} 1\n1 key {key} 0\n"
     if view in views:
         env["VICE_REFERENCE_FIXED_CAMERA"] = camera(*views[view])
+    if view == "enter":
+        events += "2 key 38 1\n3 key 5 1\n1653 key 38 0\n"
+        for start, code in [(1655, 33), (2790, 32)]:
+            for i in range(6):
+                t = start + 9 * i
+                events += f"{t} key {code} 1\n{t+2} key {code} 0\n"
+        events += (
+            "1715 key 38 1\n2740 key 38 0\n2850 key 38 1\n3186 key 38 0\n3187 key 5 0\n"
+        )
+        frames, stride = 35, 96
+    if view == "gait":
+        events += "2 key 38 1\n330 key 38 0\n"
+        frames, stride = 32, 10
     if view == "plazawalk":
         # Reach the lot from Eighth on foot, then face the restaurant tower.
         events += "2 key 38 1\n3 key 5 1\n116 key 38 0\n"
@@ -186,7 +210,8 @@ for name in sys.argv[4:]:
         shutil.copyfile(scratch / "frames.csv", dest / (name + ".csv"))
         for i in (
             range(frames)
-            if view in ("walk", "arcade", "stairs", "promenade", "plazawalk")
+            if view
+            in ("walk", "arcade", "stairs", "promenade", "plazawalk", "enter", "gait")
             else [frames - 1]
         ):
             im = Image.open(scratch / f"{i}-display.ppm")
@@ -194,7 +219,16 @@ for name in sys.argv[4:]:
                 name
                 + (
                     f"-{i:02d}"
-                    if view in ("walk", "arcade", "stairs", "promenade", "plazawalk")
+                    if view
+                    in (
+                        "walk",
+                        "arcade",
+                        "stairs",
+                        "promenade",
+                        "plazawalk",
+                        "enter",
+                        "gait",
+                    )
                     else ""
                 )
                 + ".png"

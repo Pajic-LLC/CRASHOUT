@@ -198,14 +198,118 @@ def build(label, db):
                             0.57,
                         )
                     bar("iron", u, -1.43, 2.55, 1.11, 0.086, 0.067)
-                    for k in range(4):
-                        uu = u + (k - 1.5) * l * 0.219
-                        bar("deck", uu, -2.43, 0.583, 0.46, 0.383, 0.078)
-                        bar("iron", uu, -2.43, 0.358, 0.102, 0.077, 0.436)
-                        bar("walnut", uu, -2.247, 0.826, 0.449, 0.054, 0.407)
-                    bar("walnut", u, -2.91, 0.992, l * 0.834, 0.571, 0.074)
-                    for dx in (-0.33, 0.33):
-                        bar("iron", u + dx * l, -2.91, 0.571, 0.075, 0.44, 0.881)
+                    if name in ("PIZZA", "SAND WHICH", "DCG", "MIDTOWN BOBA"):
+                        for sidepost in (-1, 1):
+                            v = u + l * 0.307 * sidepost
+                            a.tube(
+                                "iron", p(v, -2.93, 0.163), p(v, -2.93, 0.997), 0.065
+                            )
+                            a.tube(
+                                "deck",
+                                p(v, -2.93, 0.977),
+                                p(v, -2.93, 1.035),
+                                0.411,
+                                20,
+                            )
+                            for d in (-2.268, -3.55):
+                                bar("iron", v, d, 0.41, 0.081, 0.081, 0.52)
+                                bar(
+                                    "oxblood" if name == "PIZZA" else "camel",
+                                    v,
+                                    d,
+                                    0.675,
+                                    0.48,
+                                    0.418,
+                                    0.129,
+                                )
+                                bar(
+                                    "walnut",
+                                    v,
+                                    d + (0.199 if d > -3 else -0.199),
+                                    0.887,
+                                    0.45,
+                                    0.044,
+                                    0.478,
+                                )
+                        if name == "MIDTOWN BOBA":
+                            for j in range(7):
+                                v = u + (j - 3) * 0.25
+                                a.tube(
+                                    ["camel", "malt", "celadon"][j % 3],
+                                    p(v, -4.86, 1.248),
+                                    p(v, -4.86, 1.469),
+                                    0.061,
+                                    10,
+                                    0.082,
+                                )
+                                a.tube(
+                                    "oxblood",
+                                    p(v, -4.86, 1.467),
+                                    p(v + 0.03, -4.86, 1.59),
+                                    0.011,
+                                )
+                        if name == "PIZZA":
+                            for j in (-1, 1):
+                                v = u + j * 0.52
+                                a.tube(
+                                    "silver", p(v, -5, 1.26), p(v, -5, 1.28), 0.372, 26
+                                )
+                                a.tube(
+                                    "ochre", p(v, -5, 1.28), p(v, -5, 1.326), 0.344, 26
+                                )
+                                for q in range(9):
+                                    x = v + 0.239 * cos(q * 0.698)
+                                    y = -5 + 0.239 * sin(q * 0.698)
+                                    a.tube(
+                                        "oxblood", p(x, y, 1.327), p(x, y, 1.335), 0.048
+                                    )
+                    elif name == "CIGARS":
+                        for j in (-1, 1):
+                            v = u + j * l * 0.293
+                            bar("walnut", v, -2.98, 0.64, 1.768, 0.811, 0.928)
+                            bar("vitrine", v, -2.98, 1.265, 1.77, 0.808, 0.346)
+                            for k in range(14):
+                                x = v + (k - 6.5) * 0.113
+                                a.tube(
+                                    "mocha", p(x, -3.23, 1.16), p(x, -2.71, 1.16), 0.041
+                                )
+                                bar("ochre", x, -2.841, 1.191, 0.083, 0.067, 0.022)
+                    elif name in ("MIAMI LIQUORS", "CAELI"):
+                        for j in (-1, 1):
+                            v = u + j * l * 0.304
+                            for shelf in range(4):
+                                z = 0.39 + 0.437 * shelf
+                                bar("walnut", v, -3.048, z, 0.895, 0.54, 0.072)
+                                for k in range(5):
+                                    x = v + (k - 2) * 0.164
+                                    a.tube(
+                                        ["olive", "mocha", "burgundy"][shelf % 3],
+                                        p(x, -2.88, z + 0.04),
+                                        p(x, -2.88, z + 0.262),
+                                        0.069,
+                                    )
+                                    a.tube(
+                                        "bronze",
+                                        p(x, -2.88, z + 0.258),
+                                        p(x, -2.88, z + 0.353),
+                                        0.033,
+                                    )
+                                    bar(
+                                        "cotton",
+                                        x,
+                                        -2.81,
+                                        z + 0.15,
+                                        0.111,
+                                        0.014,
+                                        0.113,
+                                    )
+                    else:
+                        bar("vein", u, -3.17, 0.73, l * 0.577, 0.78, 1.12)
+                        bar("iron", u, -3.31, 1.48, 0.56, 0.126, 0.353)
+                    for j in range(3):
+                        bar(
+                            "backlit", u, -3.5 - j * 2.42, 3.501, l * 0.83, 0.111, 0.044
+                        )
                     if name in ("CIGARS", "PIZZA", "DCG", "MIDTOWN BOBA"):
                         word(
                             "OPEN",

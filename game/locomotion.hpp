@@ -24,11 +24,14 @@ public:
         std::clamp(blended_speed_/walk_speed,.52F,1.07F));
     }
     if (blended_speed_ <= jog_speed+.045F) {
-      return context.control_animation_mix(actor,1,3,
-        fade(blended_speed_,walk_speed,jog_speed),1.F);
+      const float mix=fade(blended_speed_,walk_speed,jog_speed);
+      return context.control_animation_mix(actor,1,3,mix,
+        std::clamp(blended_speed_/std::lerp(walk_speed,jog_speed,mix),.84F,1.16F));
     }
-    return context.control_animation_mix(actor,3,4,fade(blended_speed_,jog_speed,sprint_speed),
-      std::clamp(blended_speed_/sprint_speed+.32F,.91F,1.15F));
+    const float mix=fade(blended_speed_,jog_speed,sprint_speed);
+    // At steady sprint the baked plant speed and movement agree at 1x.
+    return context.control_animation_mix(actor,3,4,mix,
+      std::clamp(blended_speed_/std::lerp(jog_speed,sprint_speed,mix),.84F,1.16F));
   }
 
 private:

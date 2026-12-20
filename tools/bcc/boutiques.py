@@ -3,25 +3,22 @@
 from kit import V, pi, cos, sin, material, math
 import bpy, bmesh
 
+
 # x0,x1, y0,y1, floor. Close each volume inside the party walls before crossing
 # any perpendicular shop. Y includes the original walls behind the gallery.
-cuts = [
-    (-2.18, 63.92, 48.74, 55.85, 0),
-    (-2.18, 63.96, 20.9, 27.87, 0),
-    (26.02, 63.96, 20.9, 27.87, 5.42),
-    (88.65, 107.98, 20.91, 27.87, 5.42),
-    (156.02, 169.98, 20.91, 27.87, 5.42),
-    (133.02, 170.98, 48.74, 55.85, 10.71),
-    (123.72, 144.98, 48.74, 55.85, 5.42),
-    (88.65, 122.18, 20.91, 27.87, 0),
-]
-
-
 def cut():
+    from retail import LINES, ROWS
+    from shops import volumes
+
+    cuts = list(volumes(LINES, ROWS))
     for o in list(bpy.context.scene.objects):
-        if o.get("checkpoint") not in (165, 166, 167, 197) and not o.name.startswith(
-            ("Galleries |", "Street elevations |")
-        ):
+        if o.get("checkpoint") not in (
+            28,
+            165,
+            166,
+            167,
+            197,
+        ) and not o.name.startswith(("Galleries |", "Street elevations |")):
             continue
         bm = bmesh.new()
         bm.from_mesh(o.data)
@@ -85,12 +82,6 @@ def cut():
         bm.free()
 
 
-def depth(x, y, z):
-    return any(
-        x0 < x < x1 and y0 < y < y1 and z == floor for x0, x1, y0, y1, floor in cuts
-    )
-
-
 def fit(name, prog, w, h, gate, a, b, tube, pane, p, sign, ang, rng):
     def text(t, u, d, z, s, k="LED", font="Arial"):
         sign(t, p(u, d, z), s, ang, k, font, 1.045)
@@ -117,6 +108,7 @@ def fit(name, prog, w, h, gate, a, b, tube, pane, p, sign, ang, rng):
     # The corner return carries its own avenue display. Keep the room
     # behind that glass even where the concourse extends past the turn.
     inset = {
+        "Vuori": (1.74, 0),
         "BOSS": (0, 1.74),
         "lululemon": (1.74, 0),
         "Apple": (1.74, 0),
@@ -220,8 +212,8 @@ def fit(name, prog, w, h, gate, a, b, tube, pane, p, sign, ang, rng):
                     0.123,
                     n=12,
                 )
-        for j in range(3):
-            u = (j - 1) * 1.07
+        for j in (-1, 1):
+            u = j * 1.41
             tube("iron", (u, -0.99, 0.1), (u, -0.99, 0.76), 0.048)
             tube("camel", (u, -0.99, 0.74), (u, -0.99, 0.821), 0.244, n=18)
             tube("nickel", (u, -0.99, 0.11), (u, -0.99, 0.14), 0.228, n=16)
@@ -238,6 +230,20 @@ def fit(name, prog, w, h, gate, a, b, tube, pane, p, sign, ang, rng):
             tube("chalk", (0.79 * s, 1.194, 3.69), (0.79 * s, 1.22, 3.69), 0.484, n=32)
         b("chalk", 0, 1.211, 3.69, 1.65, 0.047, 0.894)
         text(name, 0, 1.258, 3.69, 0.397, "burgundy", "Georgia")
+        old_b, old_tube, old_p, old_bar = b, tube, p, bar
+
+        def b(k, x, y, *args):
+            old_b(k, x, y - 1.13, *args)
+
+        def tube(k, s, e, *args, **kw):
+            def slide(q):
+                return (q[0], q[1] - 1.13, q[2])
+
+            old_tube(k, slide(s), slide(e), *args, **kw)
+
+        def p(x, y, z):
+            return old_p(x, y - 1.13, z)
+
         bar(-0.33, -1.33, 4.94, "burgundy")
         for j in range(12):
             u = -2.49 + j * 0.331
@@ -278,6 +284,7 @@ def fit(name, prog, w, h, gate, a, b, tube, pane, p, sign, ang, rng):
             for u in (-2.77, -0.61, 1.55):
                 a.tube("silver", point(u, i), point(u, i + 1), 0.016)
         till(1.85, -1.29, 1.214)
+        b, tube, p = old_b, old_tube, old_p
         for i in range(3):
             menu(
                 ["SCOOPS", "SUNDAES", "SHAKES"][i], (i - 1) * 1.91, -5.437, 2.064, 1.79
@@ -445,7 +452,7 @@ def fit(name, prog, w, h, gate, a, b, tube, pane, p, sign, ang, rng):
                     )
         for i in range(round(span / 3.61)):
             u = mid + (i + 0.5) * span / round(span / 3.61) - span / 2
-            d = -1.3 - 0.643 * (i % 2)
+            d = -2.84 if abs(u) < 1.85 else -1.3 - 0.643 * (i % 2)
             bar(u, d, 1.962, "iron" if dark else "vein")
             for j in range(3):
                 b(
@@ -564,6 +571,8 @@ def fit(name, prog, w, h, gate, a, b, tube, pane, p, sign, ang, rng):
             b("LED", mid, -0.39 - 0.841 * k, h - 0.21, span - 0.41, 0.792, 0.035)
         for i in range(8):
             u = mid + (i - 3.5) * 4.41
+            if abs(u) < 2.43:
+                continue
             for d in [-0.81, -3.43]:
                 table(u, d, 3.61)
                 for j in range(6):
@@ -586,6 +595,8 @@ def fit(name, prog, w, h, gate, a, b, tube, pane, p, sign, ang, rng):
             u = mid + (i + 0.5) * span / round(span / 2) - span / 2
             light(u, -2.863, 2.41, 0.183)
             if henry:
+                if abs(u) < 1.95:
+                    continue
                 tube("iron", (u, -0.82, 0.1), (u, -0.82, 0.89), 0.064)
                 tube("deck", (u, -0.82, 0.88), (u, -0.82, 0.964), 0.481, n=19)
                 for s in [-1, 1]:
@@ -659,67 +670,6 @@ def fit(name, prog, w, h, gate, a, b, tube, pane, p, sign, ang, rng):
                     0.048,
                 )
     else:
-        # Apparel collections. Use tailored clothes on rails, folded denim
-        # stacks, and a single room chart at the far end of the room.
-        pane("room", -min(4, w * 0.35), min(4, w * 0.35), -5.49, 0.103, h - 0.184)
-        jeans = name == "LEVI’S"
-        if jeans:
-            b("lacquer", gate, 1.153, 3.83, 2.95, 0.091, 0.951)
-            text("LEVI’S", gate, 1.222, 3.82, 0.609, "LED", "Arial Bold")
-        colors = (
-            ["denim", "marine", "iron", "denim"]
-            if jeans
-            else (
-                ["camel", "carbon", "iron", "oyster"]
-                if name in ("KITON", "BOSS")
-                else ["blush", "cotton", "marine", "camel"]
-            )
-        )
-        for s in [-1, 1]:
-            u = mid + span * s * 0.298
-            table(u, -1.67, 2.74)
-            for j in range(5):
-                for i in range(3 + (j * 7) % 5):
-                    x = u + (j - 2) * 0.484
-                    b(
-                        colors[j % 4],
-                        x,
-                        -1.66,
-                        1.022 + i * 0.067,
-                        0.411,
-                        0.61,
-                        0.062,
-                        rng.uniform(-0.035, 0.035),
-                    )
-                    if jeans:
-                        b(
-                            "camel",
-                            x + 0.096,
-                            -1.349,
-                            1.028 + i * 0.067,
-                            0.109,
-                            0.01,
-                            0.04,
-                        )
-            for j in range(16):
-                x = u + (j - 7.5) * 0.15
-                k = colors[(j // 4) % 4]
-                tube("bronze", (x, -3.58, 1.78), (x, -3.58, 2.01), 0.012)
-                b(k, x, -3.58, 1.301, 0.117, 0.47, 1.052 if jeans else 0.933)
-                for t in [-1, 1]:
-                    tube(
-                        k, (x, -3.58, 1.81), (x, -3.58 + t * 0.239, 1.62), 0.057, 0.073
-                    )
-            tube("bronze", (u - 1.32, -3.58, 2.01), (u + 1.32, -3.58, 2.01), 0.026)
-            for t in [-1, 1]:
-                tube(
-                    "bronze",
-                    (u + t * 1.31, -3.58, 0.1),
-                    (u + t * 1.31, -3.58, 2.01),
-                    0.026,
-                )
-            if name == "BOSS":
-                b("backlit", u, -0.42, 1.48, 2.89, 0.055, 2.72)
-                for i in range(7):
-                    x = u - 1.29 + i * 0.412
-                    tube("iron", (x, -0.37, 0.137), (x + 0.72, -0.37, 2.81), 0.036)
+        from fixtures import dress
+
+        dress(name, prog, span, h, mid, b, tube, p, a, text, table, light, bar, rng)

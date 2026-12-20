@@ -37,6 +37,9 @@ inputs = {
     k: (root / k).read_bytes()
     for k in json.loads((root / "build-inputs.json").read_text())["files"]
 }
+from check_gait import verify as verify_gait
+
+verify_gait(w / "tyler" / "tyler.vrig")
 centre.install(inputs, w / "tyler", ("hair", "studs"))
 # Only opt into separate panes with the matching runtime pose follower.
 split_glass = b"follow_glass" in inputs.get("game/gameplay_controls.hpp", b"")
@@ -332,14 +335,14 @@ box(-125, 220, -142, 198, -1, -0.048)
 for x1, x2 in [(64, 70.5), (81.5, 88)]:
     box(x1, x2, -8, 84, -0.2, 0)
 for rect in [
-    (-84, 63.72, -2, 27.27),
-    (-84, 63.69, 49.35, 79),
-    (88.75, 191, -0.67, 27.3),
-    (88.79, 109, 49.44, 79),
-    (123, 191, 49.44, 79),
-    (86.5, 108, 100.9, 186),
-    (134, 191, 100.9, 186),
-    (108, 134, 171.94, 186),
+    (-84, 63.72, -2, 21.78),
+    (-84, 63.69, 54.98, 79),
+    (88.75, 191, -0.67, 21.79),
+    (88.79, 102.95, 54.98, 79),
+    (128.91, 191, 49.44, 79),
+    (86.5, 102.42, 100.9, 186),
+    (140, 191, 100.9, 186),
+    (102.42, 140, 177.62, 186),
     (-54, 64, -113, -70),
     (89, 152, -113, -40),
     (89, 95, -40, -30),
@@ -382,23 +385,10 @@ for u in (3, 6, 10, 13, 16, 19, 22, 25, 33.8):
             booth(u, v, 1.52, 1.51)
 for u, span, v in [(4.1, 7.3, -6.94), (18, 14, -8.38), (33, 4.7, -8.36)]:
     booth(u, v + 0.39, span, 1.76)
-# Collision derived from the same coordinates as the glazing. Use one
-# continuous box for adjacent frontages on a shared line.
-runs = {}
-for f in json.loads((w / "tenants.json").read_text())["fronts"]:
-    x, y, z = f["start"]
-    u, v, _ = f["end"]
-    runs.setdefault((f["run"], z), []).extend([(x, y), (u, v)])
-for (_, z), points in runs.items():
-    xs, ys = zip(*points)
-    box(
-        min(xs) - 0.07,
-        max(xs) + 0.07,
-        min(ys) - 0.07,
-        max(ys) + 0.07,
-        z - 0.08,
-        z + 4.42,
-    )
+from shops import collider_bounds
+
+for bounds in collider_bounds(json.loads((w / "tenants.json").read_text())["fronts"]):
+    box(*bounds)
 box(122.96, 191, 27, 50)
 box(57.84, 58.75, 39.35, 40.92)
 box(58.39, 61.38, 31.28, 45.37, 4.69, 5.42)
@@ -446,7 +436,7 @@ for x in (116.18, 125.83):
         box(x - 1.44, x + 1.44, y - 1.44, y + 1.44, -0.1, 0.55)
 for y, z in [(115, 5.42), (150, 10.71)]:
     box(111.95, 130.05, y - 1.75, y + 1.75, z - 0.56, z)
-box(-3.66, -3.26, 27, 50, -0.1, 20)
+box(-9.3, -8.98, 27, 50, -0.1, 20)
 for x, y in [(63.14, 37.64), (91.3, 38.1), (44, 37.6), (33, 38)]:
     box(x - 2.5, x + 2.5, y - 0.98, y + 0.98, -0.1, 0.6)
 

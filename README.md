@@ -1,6 +1,7 @@
-# CRASHOUT — First Block
+# CRASHOUT
 
-For the playable Brickell branch, see the [Tyler, City Centre and M3 build guide](docs/CENTRE.md). The supplied car is restricted to noncommercial use.
+The current Brickell scene uses the [v34 City Centre build and test guide](tools/bcc/README.md). Rebuild the fitted actor with the scene to pick up the current movement clips. The [earlier Tyler and M3 guide](docs/CENTRE.md) covers the previous preview. The supplied car is restricted to noncommercial use.
+
 
 CRASHOUT is VICE's first production-driving game project. This private repository
 owns the world, assets, handling setup, player controls, vehicle damage rules,
