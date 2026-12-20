@@ -74,11 +74,13 @@ for name,m in scene.items():
 # Imported actor parts retain independent outfit material slots.
 rigdir=A/'character/protagonist';binding=rigdir/'bindings.vworld'
 if binding.exists():
+ equipped={node for group in json.loads((R/'sources/appearance.json').read_text())['slots'].values() for node in group}
  for line in binding.read_text().splitlines():
   if not line.startswith('entity ') or 'rig_part ' not in line:continue
   import shlex
   nodes=[shlex.split(n)[1] for n in (rigdir/'character.vrig').read_text().splitlines() if n.startswith('node ')]
   node=int(line.split('rig_part ')[1].split()[1])
+  if node not in equipped:continue
   names={'Body':'skin','Eyes':'eyes','FaceBuilderHead':'face-skin','FaceBuilderEyes':'face-eyes','Hair':'hair-strands','HairBase':'hair','Necklace':'gold','Socks_l':'socks','Socks_r':'socks','Shorts':'shorts','SlideStrap_l':'rubber','SlideStrap_r':'rubber','Stud_-1':'stud','Stud_1':'stud','Tee':'tee'}
   name=nodes[node]
   if name.startswith(('HairLock_','Eyebrow_')):names[name]='hair-strands'

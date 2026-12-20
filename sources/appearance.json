@@ -1,17 +1,14 @@
 {
   "version": 1,
   "height_m": 1.8,
-  "reference": "User October 30 front/profile/back anatomical views plus model.png outfit; extras remain separate assets. No visual acceptance inferred.",
-  "outfit": "Black cotton tee, teal shorts, gold chain, ear studs, white crew socks and black open-heel slides",
+  "reference": "Supplied temporary head and additional style portraits used to guide the separate swept-wave groom.",
+  "outfit": "Charcoal tee, teal shorts, slides, gold chain and ear studs",
   "slots": {
     "body": [
       1
     ],
     "head": [
       3
-    ],
-    "eyes": [
-      2
     ],
     "hair": [
       76,
@@ -23,10 +20,6 @@
       69,
       71,
       73
-    ],
-    "eyebrows": [
-      74,
-      75
     ],
     "ear_studs": [
       77,
@@ -55,34 +48,33 @@
     "waistband": [
       12
     ],
-    "socks": [
-      9,
-      10
-    ],
     "slides": [
       7,
       8,
       5,
       6
+    ],
+    "eyebrows": [
+      74,
+      75
     ]
   },
   "rig": "c9000000-0000-4000-8000-000000000834",
   "clips": [
     "idle",
     "walk",
-    "ride"
+    "ride",
+    "jog",
+    "sprint"
   ],
   "limitations": [
-    "Hair uses eight inertial guide groups, not per-strand simulation or a production hair shader",
-    "Independent opaque ocular surfaces; no corneal transmission/refraction, gaze or eyelid animation",
-    "Photo skin exclusions require skin-only visual review; delighting and seams remain unfinished",
-    "Body topology resolution is not a detailed likeness sculpt",
-    "Articulated chain uses aggregate collision proxies, not fine cloth contact",
-    "No full facial expression/gaze, live terrain adaptation, active balance or soft rubber",
-    "Standard outfit remains an approximation and is not visually accepted"
+    "Temporary supplied head with projected atlas and no facial animation",
+    "Prototype wardrobe and groom fit",
+    "Authored two-bone gait IK without terrain solving"
   ],
-  "body_variant": "Outfit-occluded mesh; regenerate the body mask when changing clothing coverage.",
-  "source": "protagonist.blend",
-  "head_source": "head/head.obj",
-  "base_source": "base-character.blend"
+  "body_variant": "In Blender, the body and head retain their original geometry. The display masks can be disabled; the clothes and groom are separate.",
+  "source": "Tyler-review3.blend",
+  "head_source": "Supplied FBHead with original vertex positions and topology in the editable source.",
+  "base_source": "Editable authoring source preserves GEO-body_male_realistic from the supplied Human Base Meshes v1.4.1 in its original A-pose.",
+  "runtime_body_source": "Existing rigged body until the approved exact source is bound to locomotion."
 }

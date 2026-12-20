@@ -1,0 +1,153 @@
+"""Metal gameplay readbacks. No camera override on the walk or arrival."""
+
+import os, sys, json, subprocess, math, tempfile, shutil, csv
+from pathlib import Path
+from PIL import Image
+from scipy.spatial.transform import Rotation
+import numpy as np
+
+build, exe, dest = map(Path, sys.argv[1:4])
+dest.mkdir(exist_ok=True)
+build = json.loads(build.read_text())
+build = build.get("data", build)
+
+
+def camera(eye, at, fov):
+    forward = np.subtract(at, eye)
+    forward = forward / np.linalg.norm(forward)
+    side = np.cross(forward, (0, 1, 0))
+    side /= np.linalg.norm(side)
+    rot = Rotation.from_matrix(
+        np.array([side, np.cross(side, forward), -forward]).T
+    ).as_quat()
+    return " ".join(map(str, [*eye, *rot, fov, 0.05, 850]))
+
+
+views = {
+    "terracedining": ((126.1, 1.62, 21.32), (111.8, 1.59, 28.99), 61),
+    "sushi": ((124.88, 1.62, 31.6), (111.6, 1.4, 33.51), 67),
+    "paint": ((74.5, 1.19, 11.43), (78.34, 0.79, 14.71), 44),
+    "driver": ((74.01, 1.44, 10.93), (74.18, 1.41, 13.47), 33),
+    "paving": ((69.83, 0.61, 8.46), (77.7, 0.33, 13.28), 48),
+    "reflect": ((80.74, 1.37, 18.36), (78.29, 0.71, 14.47), 45),
+    "turn": ((112.1, 1.69, -43.31), (119.7, 2.7, -51.6), 63),
+    "court": ((154.2, 7.04, -30.5), (168.1, 8.21, -47), 69),
+    "oculus": ((256.1, 199, -58.5), (314, 113, -191), 55),
+    "tailor": ((52.54, 1.69, -43.07), (58.1, 2.09, -48.5), 63),
+    "atrium": ((132.45, 7, -31.08), (109, 10.2, -43.3), 71),
+    "north": ((118.6, 1.74, -113), (120, 7, -151), 66),
+    "westinside": ((61.7, 1.69, -43), (43.4, 3.08, -46), 61),
+    "terrace": ((112.21, 8.4, -91), (121, 13, -117), 62),
+    "signal": ((75.2, 1.76, 18.8), (76, 8, -20), 60),
+    "crossing": ((75.65, 1.8, -8.1), (76.6, 8.9, -28), 68),
+    "west": ((71.2, 1.66, -38.55), (49, 3, -38.55), 58),
+    "seventh": ((91.7, 1.78, -89.6), (112, 7.8, -89.8), 61),
+    "gallery": ((70.35, 6.99, -31.3), (49, 8.44, -39), 60),
+    "hotel": ((74, 78, 40), (123, 95, -4), 68),
+    "aerial": ((-139, 237, 248), (65, 54, -56), 54),
+    "east": ((72, 1.76, -12), (88.6, 2.1, -18), 56),
+    "room": ((71, 1.7, -51), (64, 1.85, -54), 51),
+}
+for name in sys.argv[4:]:
+    env = dict(os.environ, VICE_GAMEPLAY_RENDER_PROFILE="standard")
+    view = name.split("-")[0]
+    night = "night" in name
+    tape = dest / (name + ".input")
+    key = 44 if night else 43
+    frames = 6
+    stride = 12
+    events = f"0 key {key} 1\n1 key {key} 0\n"
+    if view in views:
+        env["VICE_REFERENCE_FIXED_CAMERA"] = camera(*views[view])
+    if view == "dinner":
+        # Clear the parked vehicle, turn east on 8th, then turn south
+        # through the gap on the restaurant's north elevation.
+        events += "2 key 38 1\n3 key 5 1\n116 key 38 0\n"
+        for start in (140, 1720):
+            for i in range(6):
+                tick = start + 9 * i
+                events += f"{tick} key 32 1\n{tick+2} key 32 0\n"
+            events += (
+                "200 key 38 1\n1698 key 38 0\n"
+                if start == 140
+                else "1780 key 38 1\n2530 key 38 0\n2531 key 5 0\n"
+            )
+        frames = 28
+        stride = 96
+    if view == "walk":
+        events += "2 key 38 1\n3 key 5 1\n1250 key 38 0\n1251 key 5 0\n"
+        frames = 60
+        stride = 22
+    if view == "promenade":
+        events += "2 key 38 1\n3 key 5 1\n1653 key 38 0\n"
+        for start, keycode in ((1655, 32), (3096, 33)):
+            for i in range(6):
+                tick = start + 9 * i
+                events += f"{tick} key {keycode} 1\n{tick+2} key {keycode} 0\n"
+            events += (
+                "1715 key 38 1\n3037 key 38 0\n"
+                if start == 1655
+                else "3155 key 38 1\n5630 key 38 0\n5631 key 5 0\n"
+            )
+        frames = 240
+        stride = 24
+    if view in ("arcade", "stairs"):
+        events += "2 key 38 1\n3 key 5 1\n1653 key 38 0\n"
+        for i in range(6):
+            tick = 1655 + i * 9
+            events += f"{tick} key 33 1\n{tick+2} key 33 0\n"
+        if view == "stairs":
+            events += "1715 key 38 1\n2180 key 38 0\n2285 key 16 1\n2441 key 16 0\n2542 key 38 1\n3062 key 38 0\n3063 key 5 0\n"
+            frames = 48
+            stride = 68
+        else:
+            events += "1715 key 38 1\n2590 key 38 0\n2591 key 5 0\n"
+            frames = 120
+            stride = 23
+    tape.write_text(events)
+    with tempfile.TemporaryDirectory(dir=dest) as td, (dest / (name + ".log")).open(
+        "w"
+    ) as log:
+        scratch = Path(td)
+        subprocess.run(
+            [
+                exe,
+                build["runtime_manifest"],
+                build["runtime_content_root"],
+                td,
+                "1920",
+                "1080",
+                "5",
+                str(frames),
+                "0",
+                "1",
+                "0",
+                "--gameplay",
+                tape,
+                str(stride),
+            ],
+            env=env,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            check=True,
+        )
+        shutil.copyfile(scratch / "frames.csv", dest / (name + ".csv"))
+        for i in (
+            range(frames)
+            if view in ("walk", "arcade", "stairs", "promenade")
+            else [frames - 1]
+        ):
+            im = Image.open(scratch / f"{i}-display.ppm")
+            path = dest / (
+                name
+                + (
+                    f"-{i:02d}"
+                    if view in ("walk", "arcade", "stairs", "promenade")
+                    else ""
+                )
+                + ".png"
+            )
+            im.save(path, compress_level=2)
+            if i == frames - 1:
+                im.resize((960, 540)).save(dest / (name + ".jpg"), quality=91)
+    print(name, flush=True)

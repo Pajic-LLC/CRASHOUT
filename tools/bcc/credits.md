@@ -1,0 +1,19 @@
+# CRASHOUT • Brickell City Centre
+
+Private, noncommercial development build. The editable scene builds directly on the packed v34 EAST handoff in CRASHOUT at e4f4cd3. The game also includes the existing fitted Tyler, gameplay and character rigs. No City Centre screenshots, Street View images or third-party renders are used as textures.
+
+## Geodata
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The accompanying survey.json is the derived database. Its units are metres, with positive Y towards the top of the local site plan. Outlines are comparative references. Heights can be estimated from floor counts. The mesh includes architectural interpretation, inferred planting, visual merchandising and simplified collision. The canopy and shop locations have not been measured on site.
+
+## Materials and vehicle
+
+The asphalt_02, white_plaster_02, concrete_pavement_02, grey_tiles, granite_tile, granite_tile_04, brushed_concrete_03, marble_01 and rosewood_veneer_02 maps come from [Poly Haven](https://polyhaven.com/license) under CC0. The room panoramas and local reflection maps are rendered from geometry using Blender Cycles. Store brands remain the property of their owners.
+This is a local noncommercial evaluation build. The supplied car is [2005 BMW M3 E46 GTR – NFS Most Wanted by Ddiaz Design](https://sketchfab.com/3d-models/2005-bmw-m3-e46-gtr-nfs-most-wanted-2999936a393340c0a389c6bd31961a63). Its GLB declares [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The car adaptation carries those same terms. Changes include scene transform baking, scaling to 4.62 m, atlas packing, opaque tinted windows, roughness adjustments, a separate front assembly and a seated driver. No additional rights to branding or underlying game assets are asserted. Do not ship this car commercially without clearance.
+
+
+## Placement and date
+
+The [Simon floor maps](https://www.simon.com/mall/brickell-city-centre/map/) and [directory](https://www.simon.com/mall/brickell-city-centre/stores/print) inform the store layout. Architectural references include the supplied render set, September 2019 Street View on [level one](https://www.google.com/maps/@?api=1&map_action=pano&pano=RKrgAj8uEjv0QnPO1pMGvw) and [level two](https://www.google.com/maps/@?api=1&map_action=pano&pano=RF17EEhN3StmbgnA7vRzig&heading=319&pitch=6) and [Arquitectonica's project description](https://arquitectonica.com/architecture/project/500-brickell/). Dates differ. Frontage extents, graphics, colours, displays and furnishings are estimates. No single verified tenant snapshot is claimed.
+
+The [DWNTWN leasing memorandum, pages 12–13](https://images1.showcase.com/d2/HGxxJ-flp6Lt8Dkrt9eL527VoXq821oHVW0wBiJ8FZI/document.pdf#page=13) informs Gekkō's program, colour and orientation. The [opening photographs and project notes](https://www.dwell.com/home/the-related-group-and-sbe-unveil-sls-lux-brickell-designed-by-yabu-pushelberg-d5487e3d) document the SLS Lux podium. The front span, fit-out and furniture arrangement are interpreted. Only the patio chair count tracks the leasing plan. The plan and photographs are not game textures.
