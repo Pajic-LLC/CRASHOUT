@@ -117,3 +117,40 @@ for x in (164, 170):
         )
         assert hit and ob.name.startswith("830 lobby |") and (pt - far).length > 12
 print("830 Brickell lobby glazing and depth verified")
+
+# Test the geometry, including non-convex portions of the restaurant footprints.
+ledger = json.loads((root / "tenants.json").read_text())["fronts"]
+deep = [f for f in ledger if f.get("modeled_depth_m")]
+assert len(deep) == 23
+for f in deep:
+    obj = next(
+        o
+        for o in scene.objects
+        if o.get("retail_run") == f["run"]
+        and o.get("level") == f["level"]
+        and o.get("store") == f["name"]
+    )
+    s, e = Vector(f["start"]), Vector(f["end"])
+    normal = Vector((0, 1 if f["run"].endswith(("N", "NE")) else -1, 0))
+    proj = [(v.co - s).dot(normal) for v in obj.data.vertices]
+    assert max(proj) > 6.6, (f["name"], max(proj))
+    # Probe above the main display plinths and below the lintel.
+    clear = 0
+    for i in range(1, 10):
+        org = s.lerp(e, i / 10) + normal * 1.21 + Vector((0, 0, 1.98))
+        hit, pt, n, idx, other, _ = scene.ray_cast(deps, org, normal, distance=6)
+        if hit and other == obj and (pt - org).length > 3.9:
+            clear += 1
+    print("Bay", f["name"], clear)
+    assert clear >= 5, f["name"]
+db = json.loads((root / "survey.json").read_text())
+for way in [300449063, 300462441, 255188232]:
+    ob = next(o for o in scene.objects if o.get("way") == way)
+    slab = 0.48 if way == 300449063 else 0.167
+    rim = {
+        tuple(round(k, 3) for k in v.co[:2])
+        for v in ob.data.vertices
+        if abs(v.co.z - slab) < 1e-5
+    }
+    assert rim == set(map(tuple, db["landmarks"][str(way)])), (way, rim)
+    print("Mapped slab", way, len(rim))

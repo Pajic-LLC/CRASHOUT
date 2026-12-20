@@ -24,6 +24,15 @@ def camera(eye, at, fov):
 
 
 views = {
+    "courtfront": ((69, 1.68, 28.3), (54.45, 3.01, 43.63), 57),
+    "king": ((78.6, 1.7, 51.6), (66, 2.6, 53.25), 60),
+    "drive": ((63, 1.7, 29.45), (48, 2.62, 43), 61),
+    "wings": ((22, 1.68, 31), (25, 2.3, 47.3), 65),
+    "lobster": ((159, 12.36, -42.93), (163, 12.82, -48.12), 68),
+    "ice": ((167.69, 12.33, -43.39), (167, 12.4, -48.2), 58),
+    "cosmetics": ((102, 7.11, -33.13), (100, 7.3, -28.68), 66),
+    "bags": ((41.17, 1.68, -42.22), (41, 2, -48), 60),
+    "kit": ((16, 1.68, -33.53), (15, 2, -28), 68),
     "lobby": ((164.19, 1.69, 25.11), (167, 2.19, 40.21), 65),
     "reception": ((161.72, 1.69, 33.51), (166.9, 2, 41), 64),
     "plaza": ((190.3, 1.78, 41.2), (183.45, 3.1, 36.48), 61),
@@ -71,6 +80,19 @@ for name in sys.argv[4:]:
     frames = 6
     stride = 12
     events = f"0 key {key} 1\n1 key {key} 0\n"
+    if view in views:
+        env["VICE_REFERENCE_FIXED_CAMERA"] = camera(*views[view])
+    if view == "plazawalk":
+        # Reach the lot from Eighth on foot, then face the restaurant tower.
+        events += "2 key 38 1\n3 key 5 1\n116 key 38 0\n"
+        for start, turn, stop in [(140, 33, 1340), (1380, 33, 2240), (2280, 33, 2590)]:
+            for i in range(6):
+                tick = start + 9 * i
+                events += f"{tick} key {turn} 1\n{tick+2} key {turn} 0\n"
+            events += f"{start+60} key 38 1\n{stop} key 38 0\n"
+        events += "2612 key 5 0\n"
+        frames = 28
+        stride = 96
     if view in views:
         env["VICE_REFERENCE_FIXED_CAMERA"] = camera(*views[view])
     if view == "dinner":
@@ -164,7 +186,7 @@ for name in sys.argv[4:]:
         shutil.copyfile(scratch / "frames.csv", dest / (name + ".csv"))
         for i in (
             range(frames)
-            if view in ("walk", "arcade", "stairs", "promenade")
+            if view in ("walk", "arcade", "stairs", "promenade", "plazawalk")
             else [frames - 1]
         ):
             im = Image.open(scratch / f"{i}-display.ppm")
@@ -172,7 +194,7 @@ for name in sys.argv[4:]:
                 name
                 + (
                     f"-{i:02d}"
-                    if view in ("walk", "arcade", "stairs", "promenade")
+                    if view in ("walk", "arcade", "stairs", "promenade", "plazawalk")
                     else ""
                 )
                 + ".png"

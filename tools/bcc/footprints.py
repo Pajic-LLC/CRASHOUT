@@ -4,6 +4,9 @@ import sys, json, csv
 from pathlib import Path
 
 sections = [
+    ("Burger King", 300449063, [300449063], 5.34),
+    ("Plaza east", 300462441, [300462441], 5.17),
+    ("Plaza west", 255188232, [255188232], 5.17),
     ("EAST", 813418712, [133], 78),
     ("Reach", 813418713, [29], 83),
     ("East office", 813418714, [199], 49),
@@ -34,7 +37,9 @@ if "bpy" in sys.modules or "--" in sys.argv:
                 "BCC east podium",
             )
             extra |= label == "830 Brickell" and ob.name.startswith("830 foyer |")
-            if ob.hide_render or (not extra and ob.get("checkpoint") not in ids):
+            if ob.hide_render or (
+                not extra and ob.get("way", ob.get("checkpoint")) not in ids
+            ):
                 continue
             co = [ob.matrix_world @ v.co for v in ob.data.vertices]
             for e in ob.data.edges:

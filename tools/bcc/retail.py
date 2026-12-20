@@ -1,7 +1,8 @@
 """Directory order transcribed from Simon floor maps. Frontage breaks in local metres
-are estimates, not survey control. Counters occupy shallow, sealed window stages."""
+are estimates. Selected runs have modeled rooms behind closed storefront glazing."""
 
 from kit import *
+import boutiques
 import json, random
 from pathlib import Path
 
@@ -342,6 +343,17 @@ def construct(label, dest):
                 b("nickel", (j - 4) * 1.07, 1.06, 2.28, 0.023, 0.034, 4.56)
             a.finish()
             return
+        deep = line in ("West N", "West S", "East NE", "East S") and boutiques.depth(
+            x, y, z
+        )
+        if deep:
+            ledger[-1]["modeled_depth_m"] = 6.65
+            surround = {
+                "LUKE’S LOBSTER": "chalk",
+                "Häagen-Dazs": "iron",
+                "PANDORA": "chalk",
+                "sunglass hut": "marine",
+            }.get(name, surround)
         light = surround in (
             "stone",
             "chalk",
@@ -391,7 +403,12 @@ def construct(label, dest):
             b(surround, s * (width / 2 - 0.117), 0.43, h / 2, 0.234, 1.46, h)
         pane("vitrine", gate - radius, gate + radius, 0.495, 0.09, h)
         b(trim, gate, 0.5, 2.75, 2 * radius, 0.107, 0.061)
-        pane("room", gate - radius, gate + radius, 0.04, 0.09, h)
+        if deep:
+            boutiques.fit(
+                name, program, width, h, gate, a, b, tube, pane, p, sign, ang, rng
+            )
+        else:
+            pane("room", gate - radius, gate + radius, 0.04, 0.09, h)
         textile = [
             "denim",
             "oyster",
@@ -755,6 +772,15 @@ def construct(label, dest):
             for j in range(count):
                 start = lo + j * span / count
                 end = start + span / count
+                if deep:
+                    if (
+                        program == 12
+                        and name != "LEVI’S"
+                        and span > 1.95
+                        and (lo > gate or width > 12)
+                    ):
+                        display((start + end) / 2, 1)
+                    continue
                 pane("room", start, end, 0.072, 0.103, h)
                 b(trim, start, 0.143, h / 2, 0.053, 0.083, h)
                 if name == "SEPHORA":
@@ -823,6 +849,8 @@ def construct(label, dest):
                 0.066,
                 0.021,
             )
+        elif deep and name in ("Häagen-Dazs", "LEVI’S"):
+            pass
         elif name == "ZARA" and line != "Garden anchor":
             # The end elevation carries the main sign. Continue the flank glazing.
             for j in range(1, round(width / 1.5)):
@@ -871,10 +899,14 @@ def construct(label, dest):
             )
             sign(
                 name,
-                p(gate, 1.143, (4.51 + h) / 2),
+                p(gate, 1.192, (4.51 + h) / 2),
                 size,
                 ang,
-                "lacquer" if name == "H&M" else ink,
+                (
+                    "lacquer"
+                    if name == "H&M"
+                    else "LED" if name == "Bath & Body Works" else ink
+                ),
                 font,
                 1.018 if name == "lululemon" else 1.144,
             )

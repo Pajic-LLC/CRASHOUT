@@ -354,6 +354,8 @@ def build(db):
     for x in (67, 84):
         for y in (92, 137, 155, 176, 192):
             tree(x, y, R(6, 8))
+    for x, h in [(3, 7.42), (43, 8.32), (51, 6.63)]:
+        tree(x, -27, h)
     a.finish()
     a = Batch("Approach | planters, travelling trunks and street hardware")
     for x, y in [

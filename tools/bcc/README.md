@@ -4,7 +4,7 @@ This pipeline restores the archived [v34 exterior](../../sources/brickell-exteri
 
 ## Rebuild on macOS
 
-Use Blender 4.5.2, Git LFS for project content, Python 3.11 with numpy, Pillow, scipy and shapely, and the Apple Metal VICE toolchain. Use VICE 6bc32ff9 (based on 42c223c4) for this scene. Other projects retain their production pin. The scan step downloads twelve texture sets and checks the files against the Poly Haven API. Use the macOS Supplemental fonts to regenerate the same sign outlines. Set absolute paths in BLENDER, VICE, VICE_BUILD, VICE_DXC, VICE_METAL_SHADER_CONVERTER, TYLER and M3. TYLER points to the separate fitted Tyler.blend with packed body maps, and M3 points to the private original GLB validated by m3_preview.py.
+Use Blender 4.5.2, Git LFS for project content, Python 3.11 with numpy, Pillow, scipy and shapely, and the Apple Metal VICE toolchain. Use VICE 642295b79 (based on 42c223c4) for this scene. Other projects retain their production pin. The scan step downloads twelve texture sets and checks the files against the Poly Haven API. Use the macOS Supplemental fonts to regenerate the same sign outlines. Set absolute paths in BLENDER, VICE, VICE_BUILD, VICE_DXC, VICE_METAL_SHADER_CONVERTER, TYLER and M3. TYLER points to the separate fitted Tyler.blend with packed body maps, and M3 points to the private original GLB validated by m3_preview.py.
 
 ```sh
 cmake -S "$VICE" -B "$VICE_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release -DVICE_BUILD_LAB=OFF -DVICE_BUILD_EDITOR=OFF -DVICE_BUILD_TESTS=OFF -DVICE_BUILD_TOOLS=ON -DVICE_BUILD_PLAYER=ON -DVICE_ENABLE_JOLT_RIGID_BODY=ON -DVICE_DXC_EXECUTABLE="$VICE_DXC"
@@ -25,7 +25,7 @@ In Blender, enable the collection starting with Plan controls to see way outline
 
 The supplied render set, especially 4733532 and 4733533, informs the roof terraces and tower details. The avenue and Seventh Street captures inform trusses, storefronts and planting. The [four floor plans](https://www.simon.com/mall/brickell-city-centre/map/), [tenant list](https://www.simon.com/mall/brickell-city-centre/stores/print) and two September 2019 interior observations on [level one](https://www.google.com/maps/@?api=1&map_action=pano&pano=RKrgAj8uEjv0QnPO1pMGvw) and [level two](https://www.google.com/maps/@?api=1&map_action=pano&pano=RF17EEhN3StmbgnA7vRzig&heading=319&pitch=6) inform the public spaces. Reference dates differ. Tenant bays, levels, gallery spans, canopy folds, signage, furnishings and plants remain interpretive. The game has a bounded street area with simplified collision. Escalator steps are static. Shop displays and parallax rooms have no playable interiors. Unmodelled portions of the surrounding city remain open.
 
-The arrival, arcade, promenade and stairs captures use the player camera. Other named review views use a fixed camera in the gameplay renderer. Input files use 120 Hz simulation ticks. Use the separate native trace for performance.
+The arrival, arcade, plaza, promenade, dinner and stairs captures use the player camera. The storefront inspection views use a fixed camera in the gameplay renderer. Input files use 120 Hz simulation ticks. Use the separate native trace for performance.
 
 The audit script reopens the model and compares the actual contextual roof triangles with the map polygons, preserving their concave edges. It also fails if a discarded v34 study object is included. The route validation checks the final camera positions of the player-controlled gallery run and stair climb, output dimensions, profile continuity and the change of sky between the two presets. Testing these routes leaves other passages and transitions unverified.
 
@@ -66,3 +66,9 @@ The roof triangles of the v34 office set the exposed edges for the 830 screen. I
 Garden plants and the trees at the front of the Centre use the indexed material path. Other street tree crowns use the thin foliage shader to reduce ray geometry. The two placements are separate batches in export.py.
 
 For a game staged with the on-foot follow controller, the route recorder makes a turn after lateral movement at the west escalator and walks farther east before heading north. Its promenade readbacks are taken every 100 simulation steps. The validator checks elapsed world time and the final camera location for both controller versions.
+
+### Eighth Street and retail cutaways
+
+The bundled survey.json includes the three plaza ways. The authoring pass in boutiques.py cuts the inherited wall and gallery liner in selected bays. The ledger records modeled_depth_m for these rooms. The fronts remain closed to pedestrians. Vitrines outside those zones can still use mapped room charts. The new plaza floor plates follow the mapped rings and the glazed or solid façades sit at their own offsets. Footprints.csv reports convex sections above the shop arches and through the Burger King tiled eave. It cannot measure the accuracy of indoor fixtures. The two restaurant entrances and the storefronts use simple solid colliders.
+
+The opaque export batches use the avenues and cross streets to bound groups of triangles, retaining transparent panel order. This can reduce primary visibility and ray candidate work for views angled across the district. Compare GPU timings at matching viewpoints separately from native frame intervals. The plaza walk follows the north side of the restaurant from the Eighth Street approach. The validator checks that the camera moves into the lot.

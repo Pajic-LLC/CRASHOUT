@@ -62,9 +62,7 @@ def build(shell, facing, label):
 
     material("signwhite", (0.92, 0.93, 0.9), 0.39, 0, 2.2)
     material("underlight", (0.82, 0.49, 0.22), 0.44, 0, 2.8)
-    material("oxblood", (0.19, 0.013, 0.008), 0.41)
     material("champagne", (0.53, 0.287, 0.09), 0.26, 0.86)
-    material("celadon", (0.019, 0.094, 0.06), 0.48)
     a = Batch("Gekkō | lounge, sushi counter and north terrace")
 
     def b(k, x, y, z, w, d, h, r=0):

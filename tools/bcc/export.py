@@ -290,6 +290,38 @@ for o in bpy.context.scene.objects:
             and zone not in ("avenue", "east", "west", "north")
             else key
         )
+        # Keep each opaque batch local to one side of the two main roads.
+        # This lets view culling and the ray instance bounds reject the plaza,
+        # mall wings and distant towers separately. Leave blend order alone.
+        if batch_key in (
+            "matte",
+            "lit",
+            "fabric",
+            "metal",
+            "stucco",
+            "cement",
+            "bark",
+            "leaf",
+            "distantleaf",
+            "basalt",
+            "walnut",
+            "deck",
+        ):
+            cx, cy, cz = M @ p.center
+            if cy < -20:
+                zone = "southwest" if cx < 76 else "southeast"
+            elif cy > 91:
+                zone = "northwest" if cx < 76 else "northeast"
+            elif cx < 0:
+                zone = "westbank"
+            elif cx < 70:
+                zone = "west"
+            elif cx < 91:
+                zone = "avenue"
+            elif cx < 191:
+                zone = "east"
+            else:
+                zone = "waterfront"
         group = batch_key + "-" + zone
         verts, tris = batches.setdefault(group, ({}, []))
         tri = []

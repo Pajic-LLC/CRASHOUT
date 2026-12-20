@@ -18,6 +18,7 @@ def rows(name):
 
 summary = {}
 for name, expected in [
+    ("plazawalk", 28),
     ("arrival", 6),
     ("arrival-night", 6),
     ("arcade", 120),
@@ -59,6 +60,17 @@ for name, expected in [
             and 1 < last[1] < 2.2
         ):
             raise ValueError("East route did not reach the north palm court")
+    elif name == "plazawalk":
+        # A clear view from the intersection does not prove access to the lot.
+        if not (
+            73 < start[0] < 76
+            and 15 < start[2] < 19
+            and 37 < last[0] < 43
+            and 36 < last[2] < 40
+            and 1.35 < last[1] < 1.65
+            and any(33 < xyz(r)[0] < 38 and 22 < xyz(r)[2] < 28 for r in data)
+        ):
+            raise ValueError("Did not enter the Eighth Street parking court")
     elif name == "dinner":
         # The view must cross from outside to the inner side of the glass
         # in the entry bay. Earlier samples must have passed the terrace.

@@ -19,7 +19,7 @@ R = rng.uniform
 for i, o in enumerate(original):
     if (
         60 <= i < 133
-        or i in (24, 25, 26, 31, 35, 160, 205, 206, 207, 208, 209, 189)
+        or i in (137, 138, 24, 25, 26, 31, 35, 160, 205, 206, 207, 208, 209, 189)
         or i in (179, 214, 218, 219)
         or o.hide_render
     ):
@@ -33,7 +33,6 @@ for i, name in {
     134: "Solitair",
     135: "Solitair podium",
     136: "830 Brickell",
-    137: "South restaurant",
     27: "West offices",
     28: "North podium",
     29: "Reach",
@@ -817,6 +816,10 @@ garden.build()
 garden.terrace()
 import retail, finish
 
+import plaza, boutiques
+
+plaza.palette_init()
+boutiques.cut()
 retail.construct(label, out.parent)
 inside.build(label, db)
 import eighth
@@ -824,6 +827,8 @@ import eighth
 eighth.build(original[22], original[164], label)
 skyline.lobby(original[136], label)
 garden.coffeehouse()
+
+plaza.build(label, db)
 finish.install(out.parent / "maps", palette, material)
 label("SW 7 ST", (81.68, 79.815, 6), 0.49)
 controls = bpy.data.collections.new(

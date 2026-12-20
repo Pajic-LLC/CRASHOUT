@@ -77,6 +77,20 @@ if night:
             light.energy = 295
             light.color = (1, 0.7, 0.46)
             light.shadow_soft_size = 0.54
+    for xyz in [
+        (63, -52, 3.18),
+        (59, -43, 3.33),
+        (29, -47, 3.12),
+        (15, -49.1, 3.07),
+        (160, 50.54, 13.55),
+        (168, 50, 13.51),
+        (99, 25, 8.13),
+    ]:
+        bpy.ops.object.light_add(type="POINT", location=xyz)
+        lamp = bpy.context.object.data
+        lamp.energy = 203
+        lamp.color = (1, 0.66, 0.39)
+        lamp.shadow_soft_size = 0.72
     for x in (139, 152, 165):
         bpy.ops.object.light_add(type="POINT", location=(x, 38.3, 9.5))
         lamp = bpy.context.object.data
