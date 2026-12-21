@@ -91,6 +91,7 @@ env = dict(
     os.environ,
     VICE_REFERENCE_CAMERA_LIST=str(poses.resolve()),
     VICE_GAMEPLAY_RENDER_PROFILE="standard",
+    VICE_GAMEPLAY_RESIDENCY="dense",
 )
 env.pop("VICE_REFERENCE_FIXED_CAMERA", None)
 tape = dest / "tour.input"
@@ -123,6 +124,8 @@ with tempfile.TemporaryDirectory(dir=dest) as td, (dest / "tour.log").open("w") 
     with (dest / "tour.csv").open() as f:
         frames = list(csv.DictReader(f))
     assert len(frames) == hold * len(shots)
+    from residency import check_residency
+    check_residency(frames, build)
     for j, (key, view) in enumerate(shots.items()):
         index = (j + 1) * hold - 1
         row = frames[index]

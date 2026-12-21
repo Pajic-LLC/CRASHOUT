@@ -86,7 +86,7 @@ views.update(
     }
 )
 for name in sys.argv[4:]:
-    env = dict(os.environ, VICE_GAMEPLAY_RENDER_PROFILE="standard")
+    env = dict(os.environ, VICE_GAMEPLAY_RENDER_PROFILE="standard", VICE_GAMEPLAY_RESIDENCY="dense")
     view = name.split("-")[0]
     night = "night" in name
     tape = dest / (name + ".input")
@@ -240,6 +240,9 @@ for name in sys.argv[4:]:
             check=True,
         )
         shutil.copyfile(scratch / "frames.csv", dest / (name + ".csv"))
+        from residency import check_residency
+        with (scratch / "frames.csv").open() as trace:
+            check_residency(csv.DictReader(trace), build)
         for i in (
             range(frames)
             if view

@@ -1,10 +1,10 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "a423a951805546d25c726de96d5c0d63854ab359",
+  "revision": "953a3d78fde968e733a99a14acc2daf8579f3a6a",
   "baseline": "d238264712a999ecba573872b24ef45b62284865",
   "capability_pr": "https://github.com/Pajic-LLC/VICE/pull/435",
-  "status": "Brickell retail geometry and scanned materials. VICE tests depth before GPU PBR shading. Fidelity and frame time remain below target.",
+  "status": "Brickell retail geometry and scanned materials. VICE offers dense residency and tests depth before GPU PBR shading. Fidelity and frame time remain below target.",
   "district_shaders": {
     "vice_surface_v3.hlsl": {
       "sha256": "60e49c28fb9e67b2fa7c995cedd24c06463a29522ee1b01a930a8ce28f3067c0",

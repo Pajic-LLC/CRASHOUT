@@ -4,7 +4,7 @@ This pipeline restores the archived [v34 exterior](../../sources/brickell-exteri
 
 ## Rebuild on macOS
 
-Use Blender 4.5.2, Git LFS for project content, Python 3.11 with numpy, Pillow, scipy and shapely, and the Apple Metal VICE toolchain. Use VICE a423a9518 for this scene. Other projects retain their production pin. The scan step downloads eighteen texture sets and checks the files against the Poly Haven API. Use the macOS Supplemental fonts to regenerate the same sign outlines. Set absolute paths in BLENDER, VICE, VICE_BUILD, VICE_DXC, VICE_METAL_SHADER_CONVERTER, TYLER and M3. TYLER points to the separate fitted Tyler.blend with packed body maps, and M3 points to the private original GLB validated by m3_preview.py.
+Use Blender 4.5.2, Git LFS for project content, Python 3.11 with numpy, Pillow, scipy and shapely, and the Apple Metal VICE toolchain. Use VICE 953a3d78f for this scene. Other projects retain their production pin. The scan step downloads eighteen texture sets and checks the files against the Poly Haven API. Use the macOS Supplemental fonts to regenerate the same sign outlines. Set absolute paths in BLENDER, VICE, VICE_BUILD, VICE_DXC, VICE_METAL_SHADER_CONVERTER, TYLER and M3. TYLER points to the separate fitted Tyler.blend with packed body maps, and M3 points to the private original GLB validated by m3_preview.py.
 
 ```sh
 cmake -S "$VICE" -B "$VICE_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release -DVICE_BUILD_LAB=OFF -DVICE_BUILD_EDITOR=OFF -DVICE_BUILD_TESTS=OFF -DVICE_BUILD_TOOLS=ON -DVICE_BUILD_PLAYER=ON -DVICE_ENABLE_JOLT_RIGID_BODY=ON -DVICE_DXC_EXECUTABLE="$VICE_DXC"
@@ -110,3 +110,7 @@ Use the standard profile at 1920 × 1080 for comparisons. The engine pin enables
 ```sh
 python tools/bcc/tour.py "$BUILD/build.json" "$VICE_BUILD/tools/render_reference/vice_render_reference" "$BUILD/products" "$BUILD/tenants.json" pair cole footwear lasting forms reiss bag jacobs tumi nike
 ```
+
+The packaged launcher and both gameplay capture scripts request `VICE_GAMEPLAY_RESIDENCY=dense`. This raises the geometry and texture limits to 1 GiB and 3 GiB respectively. The renderer allocates for the active resources. The standard shader, screen size and ray settings stay the same. In the local V27 preview, the older limits silently omitted walls, display bases and signs. Its 358 geometry and 67 texture resources increased to 418 and 104 in the new capture.
+
+Use `python tools/bcc/residency.py "$BUILD/build.json" "$BUILD/products/tour.csv"` to audit a saved trace while the staged source world is available. The check compares each frame with distinct render mesh and material texture references in the staged world. It catches resource count shortfalls. Extra vehicle or character resources can mask individual omissions, so visually inspect the walls, ceiling, counter bases and signs in the beauty view as well.

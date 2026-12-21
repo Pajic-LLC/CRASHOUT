@@ -11,7 +11,7 @@ w, app = map(Path, sys.argv[1:])
 meta = json.loads((w / "build.json").read_text())
 if not meta["ok"]:
     raise RuntimeError(meta["diagnostics"])
-package(meta["data"], app)
+package(meta["data"], app, dense_residency=True)
 resources = app / "Contents/Resources"
 shutil.copyfile(here / "credits.md", resources / "SceneCredits.md")
 shutil.copyfile(w / "survey.json", resources / "survey.json")

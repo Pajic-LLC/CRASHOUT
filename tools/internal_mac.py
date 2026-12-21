@@ -7,7 +7,7 @@ import shlex
 from pathlib import Path
 import subprocess
 
-def package(build, app, *, centre_plan=None):
+def package(build, app, *, centre_plan=None, dense_residency=False):
     profiles=('interleaved','quarter')
     if app.exists() or app.suffix!='.app' or any(app.with_suffix(f'.{name}.command').exists() for name in profiles):
         raise ValueError('Choose a new .app directory')
@@ -20,9 +20,10 @@ def package(build, app, *, centre_plan=None):
         credits = Path(__file__).resolve().parents[1] / 'docs' / 'CENTRE.md'
         shutil.copyfile(credits, contents / 'Resources' / 'SceneCredits.md')
         shutil.copyfile(centre_plan, contents / 'Resources' / 'centre-plan.json')
+    residency = 'export VICE_GAMEPLAY_RESIDENCY="${VICE_GAMEPLAY_RESIDENCY:-dense}"\n' if dense_residency else ''
     launcher.write_text("""#!/bin/sh
 cd "$(dirname "$0")/../Resources/runtime" || exit 1
-export VICE_GAMEPLAY_WINDOW=1080p
+""" + residency + """export VICE_GAMEPLAY_WINDOW=1080p
 export VICE_GAMEPLAY_RENDER_PROFILE="${VICE_GAMEPLAY_RENDER_PROFILE:-standard}"
 export VICE_RUNTIME_HUD="${VICE_RUNTIME_HUD:-1}"
 exec "$PWD/crashout" "$@"
