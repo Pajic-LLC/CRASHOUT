@@ -159,10 +159,15 @@
     "crashout.viceproj",
     "game/arcade_audio.hpp",
     "game/arcade_crowd.hpp",
+    "game/driving_dynamics.hpp",
+    "game/ego_camera.hpp",
     "game/follow_camera.hpp",
     "game/foot_bindings.hpp",
     "game/game.cpp",
+    "game/gameplay_controls.hpp",
     "game/locomotion.hpp",
+    "game/on_foot_follow.hpp",
+    "game/radio_pad.hpp",
     "game/secondary_bindings.hpp"
   ]
 }

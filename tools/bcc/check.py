@@ -24,6 +24,8 @@ def camera(eye, at, fov):
 
 
 views = {
+    "southsign": ((64.4, 1.68, 32.5), (54.95, 3.08, 43.63), 64),
+    "varv": ((7.593, 1.66, -42.47), (4.7, 2.12, -47.97), 67),
     "courtfront": ((69, 1.68, 28.3), (54.45, 3.01, 43.63), 57),
     "king": ((78.6, 1.7, 51.6), (66, 2.6, 53.25), 60),
     "drive": ((63, 1.7, 29.45), (48, 2.62, 43), 61),
@@ -92,6 +94,19 @@ for name in sys.argv[4:]:
     frames = 6
     stride = 12
     events = f"0 key {key} 1\n1 key {key} 0\n"
+    env.pop("VICE_REFERENCE_FIXED_CAMERA", None)
+    if view not in views and view not in (
+        "arrival",
+        "enter",
+        "gait",
+        "plazawalk",
+        "dinner",
+        "walk",
+        "promenade",
+        "arcade",
+        "stairs",
+    ):
+        raise ValueError(f"Unknown capture view {view}")
     if view in views:
         env["VICE_REFERENCE_FIXED_CAMERA"] = camera(*views[view])
     if view == "enter":
@@ -118,8 +133,6 @@ for name in sys.argv[4:]:
         events += "2612 key 5 0\n"
         frames = 28
         stride = 96
-    if view in views:
-        env["VICE_REFERENCE_FIXED_CAMERA"] = camera(*views[view])
     if view == "dinner":
         # Clear the parked vehicle, turn east on 8th, then turn south
         # through the gap on the restaurant's north elevation.

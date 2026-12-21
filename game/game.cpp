@@ -8,6 +8,7 @@
 #include <limits>
 #include <utility>
 #include <vice/runtime/module_api.hpp>
+#include "gameplay_controls.hpp"
 namespace {
 using namespace vice::runtime::module;
 #include "foot_bindings.hpp"
@@ -523,4 +524,7 @@ public:
   }
 };
 } // namespace
-VICE_GAME_MODULE(Crashout)
+extern "C" VICE_GAME_MODULE_EXPORT bool vice_game_module_load(std::uint32_t version,
+  const vice::runtime::module::HostApi* host,vice::runtime::module::ModuleApi* out) noexcept {
+  return vice::runtime::module::detail::load<Crashout>(version,host,out) && crashout_gamepad::wrap(out);
+}
