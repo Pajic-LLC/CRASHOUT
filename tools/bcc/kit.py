@@ -31,6 +31,7 @@ class Batch:
         self.v = []
         self.f = []
         self.mat = []
+        self.smooth = []
 
     def add(self, m, verts, faces):
         n = len(self.v)
@@ -85,6 +86,11 @@ class Batch:
         for key in keys:
             mesh.materials.append(palette[key])
         mesh.polygons.foreach_set("material_index", [keys.index(k) for k in self.mat])
+        if self.smooth:
+            smooth = bytearray(len(self.f))
+            for start, count in self.smooth:
+                smooth[start : start + count] = bytes([1]) * count
+            mesh.polygons.foreach_set("use_smooth", list(map(bool, smooth)))
         mesh.update()
         ob = bpy.data.objects.new(self.name, mesh)
         bpy.context.scene.collection.objects.link(ob)

@@ -39,6 +39,9 @@ def furnish(name, w, h, a, b, tube, p, text, till):
             tube(k, at(j), at(j + 1), 0.012, n=6)
 
     def bag(x, y, z, k, style):
+        from merchandise import hide
+
+        k = hide(k)
         pack = style == 0
         l, t, d = [(0.354, 0.465, 0.205), (0.481, 0.315, 0.165), (0.316, 0.214, 0.135)][
             style
@@ -94,6 +97,10 @@ def furnish(name, w, h, a, b, tube, p, text, till):
                 )
             b("iron", x + side * l * 0.39, y, z + 0.067, 0.062, d * 0.84, 0.025)
         z += 0.074
+        from merchandise import hide
+
+        if style % 2 == 0:
+            k = hide(k)
         shell(k, x, y, z, l, d, t, 0.065)
         shell("iron", x, y, z - 0.003, l + 0.008, 0.034, t + 0.006, 0.068)
         face = y + d / 2

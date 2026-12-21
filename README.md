@@ -1,6 +1,6 @@
 # CRASHOUT
 
-The current Brickell scene uses the [v34 City Centre build and test guide](tools/bcc/README.md). The 115 modeled frontage segments include 20 new interiors with estimated layouts. Rebuild the fitted actor with the scene to pick up the current movement clips. The [earlier Tyler and M3 guide](docs/CENTRE.md) covers the previous preview. The supplied car is restricted to noncommercial use.
+The current Brickell scene uses the [v34 City Centre build and test guide](tools/bcc/README.md). The 115 modeled frontage segments include 20 crossing interiors with estimated layouts. Modeled shoes, apparel, bags, eyewear and perfume use the updated retail material library. Rebuild the fitted actor with the scene to pick up the current movement clips. The [earlier Tyler and M3 guide](docs/CENTRE.md) covers the previous preview. The supplied car is restricted to noncommercial use.
 
 
 CRASHOUT is VICE's first production-driving game project. This private repository

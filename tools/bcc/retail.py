@@ -4,6 +4,7 @@ are estimates, not survey control. See shops.py for entrance geometry and circul
 
 from kit import *
 import boutiques, shops
+from merchandise import Display
 import json, random
 from pathlib import Path
 
@@ -257,6 +258,10 @@ def construct(label, dest):
         "celadon",
     ):
         material("cloth_" + shade, tuple(palette[shade].diffuse_color[:3]), 0.85)
+        material("hide_" + shade, tuple(palette[shade].diffuse_color[:3]), 0.49)
+    material("porcelain", (0.742, 0.71, 0.665), 0.403)
+    material("polarlens", (0.027, 0.034, 0.048), 0.159, 0.26)
+    material("indigoTile", (0.018, 0.024, 0.052), 0.201, 0.18)
     fontdir = Path("/System/Library/Fonts/Supplemental")
     fonts = {}
 
@@ -383,6 +388,10 @@ def construct(label, dest):
                 "PANDORA": "chalk",
                 "sunglass hut": "marine",
             }.get(name, surround)
+        if name == "COLE HAAN":
+            surround = "indigoTile"
+        if name == "REISS":
+            surround = "iron"
         light = surround in (
             "stone",
             "chalk",
@@ -439,6 +448,24 @@ def construct(label, dest):
         b("backlit", 0, 0.83, h - 0.072, width, 0.056, 0.029)
         b("basalt", 0, 0.44, 0.047, width, 1.24, 0.092)
         b(trim, 0, 1.083, 0.087, width, 0.026, 0.059)
+        if name in ("COLE HAAN", "REISS"):
+            # Black mullions, high transom and a tile grid below the wood soffit.
+            trim = "iron"
+            if name == "COLE HAAN":
+                for j in range(1, round(width / 0.52)):
+                    b(
+                        "grout",
+                        -width / 2 + j * width / round(width / 0.52),
+                        1.124,
+                        (h + 4.51) * 0.5,
+                        0.007,
+                        0.009,
+                        4.51 - h,
+                    )
+                for j in range(1, 5):
+                    b("grout", 0, 1.124, h + (4.51 - h) * j / 5, width, 0.009, 0.008)
+            for j in range(4):
+                b("iron", 0, 1.157, 4.317 + j * 0.039, width, 0.064, 0.018)
         if line == "Garden anchor":
             for j in range(-4, 5):
                 b("grout", j * 1.52, 1.123, (4.52 + h) / 2, 0.008, 0.004, 4.52 - h)
@@ -896,14 +923,28 @@ def construct(label, dest):
                 start = lo + j * span / count
                 end = start + span / count
                 if deep:
-                    if (
-                        not extra
-                        and program == 12
-                        and name != "LEVI’S"
-                        and span > 1.95
-                        and (lo > gate or width > 12)
-                    ):
-                        display((start + end) / 2, 1)
+                    Display(a, p, b, tube).window(
+                        name, program, start, end, gate, h, j + int(lo > gate)
+                    )
+                    if name in ("COLE HAAN", "REISS"):
+                        b(
+                            "iron",
+                            (start + end) * 0.5,
+                            1.089,
+                            2.49,
+                            end - start,
+                            0.092,
+                            0.067,
+                        )
+                        b(
+                            "iron",
+                            (start + end) * 0.5,
+                            1.067,
+                            0.157,
+                            end - start,
+                            0.085,
+                            0.146,
+                        )
                     continue
                 pane("room", start, end, 0.072, 0.103, h)
                 b(trim, start, 0.143, h / 2, 0.053, 0.083, h)

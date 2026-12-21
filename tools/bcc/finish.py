@@ -1,6 +1,12 @@
 """Physical repeat in metres, VICE perceptual roughness factor and tangent normal gain."""
 
 SURFACES = {
+    "jersey": ("cotton_jersey", 0.495, 0.495, 0.94, 0.43),
+    "twill": ("denim_fabric", 0.538, 0.538, 0.92, 0.41),
+    "suiting": ("poly_wool_herringbone", 0.578, 0.59, 0.91, 0.44),
+    "leather": ("leather_white", 0.412, 0.412, 0.77, 0.37),
+    "oak": ("white_oak_veneer", 1.34, 1.34, 0.83, 0.49),
+    "terrazzo": ("terrazzo_tiles", 2.48, 2.48, 1.0, 0.26),
     "deck": ("fine_grained_wood", 1.82, 1.82, 0.76, 0.46),
     "stucco": ("white_stucco_02", 2.74, 2.74, 0.91, 0.51),
     "bark": ("bark_platanus", 1.6, 1.6, 0.94, 0.71),
@@ -15,7 +21,6 @@ SURFACES = {
     "cement": ("brushed_concrete_03", 3, 3, 0.92, 0.48),
 }
 KEYS = {
-    "oak": "deck",
     "sand": "paving",
     "pearl": "stone",
     "teak": "walnut",
@@ -45,7 +50,25 @@ def install(folder, palette, material):
         if k not in palette:
             material(k, (0.79, 0.78, 0.77))
     for k, m in palette.items():
-        key = "fabric" if k.startswith("cloth_") else KEYS.get(k, k)
+        key = KEYS.get(k, k)
+        if k.startswith("hide_"):
+            key = "leather"
+        if k.startswith("cloth_"):
+            shade = k[6:]
+            key = (
+                "twill"
+                if shade == "denim"
+                else (
+                    "suiting"
+                    if shade in ("camel", "mocha", "carbon", "iron")
+                    else (
+                        "jersey"
+                        if shade
+                        in ("cotton", "olive", "oyster", "chalk", "celadon", "burgundy")
+                        else "fabric"
+                    )
+                )
+            )
         if key not in SURFACES:
             continue
         name, w, h, rough, power = SURFACES[key]
@@ -54,7 +77,7 @@ def install(folder, palette, material):
         m["surface"] = key
         m["tint"] = list(
             {
-                "oak": (0.83, 0.586, 0.332),
+                "oak": (1.0, 0.949, 0.829),
                 "sand": (0.99, 0.891, 0.78),
                 "pearl": (0.97, 0.941, 0.89),
                 "bark": (0.51, 0.46, 0.37),
@@ -78,8 +101,13 @@ def install(folder, palette, material):
             }.get(k, (0.96, 0.95, 0.94))
         )
 
-        if k.startswith("cloth_"):
-            m["tint"] = [min(1.0, c * 1.31) for c in m.diffuse_color[:3]]
+        if k.startswith(("cloth_", "hide_")):
+            m["tint"] = [
+                min(1.0, c * (2.32 if key in ("suiting", "leather") else 1.48))
+                for c in m.diffuse_color[:3]
+            ]
+            if key == "twill":
+                m["tint"] = [0.52, 0.595, 0.705]
 
         def node(kind, x, y):
             n = nt.nodes.new("ShaderNode" + kind)

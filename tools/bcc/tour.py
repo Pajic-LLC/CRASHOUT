@@ -1,4 +1,4 @@
-"""Read back the twenty crossing spaces with VICE reference capture. Pass build JSON, executable, output directory, tenants JSON and optional shot indices."""
+"""Capture gameplay views of display details, entrances and the twenty crossing rooms. Pass build JSON, executable, output directory, tenants JSON and optional shot names."""
 
 import os, sys, json, subprocess, math, tempfile, shutil, csv
 from pathlib import Path
@@ -55,6 +55,33 @@ for i, r in enumerate(rooms):
             world(door + n * 1.7, 2.03),
             69,
         )
+shots.update(
+    {
+        "street": ((74.86, 1.56, 16.81), (74.86, 1.96, -11), 67),
+        "cole": ((45.92, 7.06, -44.71), (44.08, 7.62, -48.22), 66),
+        "footwear": ((47.95, 6.82, -46.97), (48.55, 6.43, -48.65), 49),
+        "lasting": ((43.4, 6.83, -52.38), (42.1, 6.89, -53.88), 54),
+        "forms": ((54.06, 7.02, -45.99), (53.19, 6.73, -48.74), 55),
+        "pair": ((49.87, 7.04, -43.02), (52.99, 7.55, -49.1), 61),
+        "reiss": ((55.11, 7.01, -49.22), (55.89, 6.86, -53.82), 65),
+        "tumi": ((40.78, 1.65, -50.17), (39.55, 1.57, -53.73), 64),
+        "bag": ((25.48, 1.48, -46.68), (24.73, 1.19, -48.8), 46),
+        "jacobs": ((28.35, 1.48, -51.59), (27.25, 1.506, -53.82), 59),
+        "nike": ((5.46, 1.58, -25.32), (5.44, 1.32, -22.77), 66),
+        "fitness": ((4.46, 1.72, -31.18), (5.1, 1.92, -27.21), 68),
+        "varvatos": ((5.6, 1.53, -50.32), (3.37, 1.57, -53.47), 62),
+        "edit": ((98.05, 7.01, -45.27), (95, 7.33, -48.63), 58),
+        "frames": ((107.71, 7.01, -74.35), (103.92, 6.79, -74.3), 58),
+        "perfume": ((74.73, 7.06, -36.97), (73.69, 6.919, -38.65), 52),
+        "beauty": ((99.54, 7.04, -27.23), (96.14, 6.98, -23.62), 62),
+        "scent": ((125.82, 1.48, -39.43), (127.92, 1.42, -40.51), 50),
+        "glasses": ((78.27, 7.01, -36.91), (79.39, 6.92, -38.76), 49),
+        "twill": ((60.38, 1.66, -16.08), (57.65, 1.56, -17.18), 59),
+        "warm": ((89.69, 1.69, -16.65), (93.14, 1.45, -17.17), 65),
+        "garden": ((167.7, 7.073, -37.204), (179.2, 7.9, -39.13), 58),
+        "zara": ((174.23, 7.04, -35.82), (177.84, 6.81, -34.23), 56),
+    }
+)
 if len(sys.argv) > 5:
     shots = {k: shots[k] for k in sys.argv[5:]}
 hold = 7

@@ -4,7 +4,7 @@ This pipeline restores the archived [v34 exterior](../../sources/brickell-exteri
 
 ## Rebuild on macOS
 
-Use Blender 4.5.2, Git LFS for project content, Python 3.11 with numpy, Pillow, scipy and shapely, and the Apple Metal VICE toolchain. Use VICE 0521c3da5 for this scene. Other projects retain their production pin. The scan step downloads twelve texture sets and checks the files against the Poly Haven API. Use the macOS Supplemental fonts to regenerate the same sign outlines. Set absolute paths in BLENDER, VICE, VICE_BUILD, VICE_DXC, VICE_METAL_SHADER_CONVERTER, TYLER and M3. TYLER points to the separate fitted Tyler.blend with packed body maps, and M3 points to the private original GLB validated by m3_preview.py.
+Use Blender 4.5.2, Git LFS for project content, Python 3.11 with numpy, Pillow, scipy and shapely, and the Apple Metal VICE toolchain. Use VICE a423a9518 for this scene. Other projects retain their production pin. The scan step downloads eighteen texture sets and checks the files against the Poly Haven API. Use the macOS Supplemental fonts to regenerate the same sign outlines. Set absolute paths in BLENDER, VICE, VICE_BUILD, VICE_DXC, VICE_METAL_SHADER_CONVERTER, TYLER and M3. TYLER points to the separate fitted Tyler.blend with packed body maps, and M3 points to the private original GLB validated by m3_preview.py.
 
 ```sh
 cmake -S "$VICE" -B "$VICE_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release -DVICE_BUILD_LAB=OFF -DVICE_BUILD_EDITOR=OFF -DVICE_BUILD_TESTS=OFF -DVICE_BUILD_TOOLS=ON -DVICE_BUILD_PLAYER=ON -DVICE_ENABLE_JOLT_RIGID_BODY=ON -DVICE_DXC_EXECUTABLE="$VICE_DXC"
@@ -98,3 +98,15 @@ The gait tape records 32 samples ten ticks apart on the 120 Hz simulation clock.
 
 
 The additional applewalk tape runs from the same spawn between the planters to Apple on South Miami Avenue. The henrywalk tape turns east into The Henry. Add applewalk or henrywalk as the third argument of verify_entry.py to check the corresponding turn and doorway. These routes require the matching gameplay controller. The tour uses VICE_REFERENCE_CAMERA_LIST to inspect each of the twenty rooms and seven approaches. Each view uses seven fixed-camera frames with a check against the recorded position on the final frame. No Google image content is used for textures. Installed merchandise, colors, wall treatments and artwork are original interpretations. Rebuild the probes for a lighting comparison. The local preview reuses the previous eighteen captures.
+
+## Retail finish and GPU validation
+
+The shop basis uses metres and reverses handedness. The loft builder in merchandise.py reverses the side winding and marks only the curved strips for normal interpolation. Cut edges and end caps stay flat. Keep display geometry inside its reserved shelf or window. Run the door audit and the input tapes again after moving fixtures. Scan dimensions and tint transfer are in finish.py. Vertical oak and deck faces use the same dominant-axis projection as stone so that their grain has two texture coordinates.
+
+The Cole Haan and REISS displays use the dated [sources](credits.md). Shoe styles, apparel grouping, individual products and the NIKE wall arrangement are interpretations. Shared stock and fixtures remain. No new footprint measurements were taken. The reflection captures predate the new stock.
+
+Use the standard profile at 1920 × 1080 for comparisons. The engine pin enables early depth and stencil tests for the GPU PBR fragment shader. For a control, rebuild the same inputs after restoring only vice_gpu_pbr_surface.hlsl from 0521c3da5 in a disposable VICE checkout. Keep the project, player, day preset, camera sequence, resolution and hold count fixed. Check both completion intervals and GPU timestamps. Image readbacks use a separate run.
+
+```sh
+python tools/bcc/tour.py "$BUILD/build.json" "$VICE_BUILD/tools/render_reference/vice_render_reference" "$BUILD/products" "$BUILD/tenants.json" pair cole footwear lasting forms reiss bag jacobs tumi nike
+```

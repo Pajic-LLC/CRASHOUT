@@ -106,6 +106,10 @@ def cut():
 
 
 def fit(name, prog, w, h, gate, a, b, tube, pane, p, sign, ang, rng):
+    from merchandise import Display
+
+    props = Display(a, p, b, tube)
+
     def text(t, u, d, z, s, k="LED", font="Arial"):
         sign(t, p(u, d, z), s, ang, k, font, 1.045)
 
@@ -198,9 +202,7 @@ def fit(name, prog, w, h, gate, a, b, tube, pane, p, sign, ang, rng):
             )
 
     def bottle(u, d, z, k):
-        tube(k, (u, d, z), (u, d, z + 0.174), 0.046, n=8)
-        tube("bronze", (u, d, z + 0.172), (u, d, z + 0.215), 0.026, n=8)
-        b("cotton", u, d + 0.047, z + 0.105, 0.053, 0.009, 0.066)
+        props.flacon(u, d, z, k, name, 0.168)
 
     def light(u, d, z, s):
         tube("iron", (u, d, z), (u, d, h), 0.013)
@@ -218,7 +220,9 @@ def fit(name, prog, w, h, gate, a, b, tube, pane, p, sign, ang, rng):
         b("vein", u, d, 1.165, l + 0.17, 1.02, 0.08)
         b("backlit", u, d + 0.462, 1.097, l, 0.026, 0.029)
 
-    if name == "LUKE’S LOBSTER":
+    if name in ("COLE HAAN", "ADDICT"):
+        props.shoe_wall(name, mid, span, h)
+    elif name == "LUKE’S LOBSTER":
         for i in range(25):
             b(("deck", "ipe", "merbau")[i % 3], 0, -5.56, 0.144 * i, w, 0.08, 0.136)
         for i, t in enumerate(["LOBSTER", "CRAB", "SHRIMP", "CHOWDER"]):
@@ -588,31 +592,58 @@ def fit(name, prog, w, h, gate, a, b, tube, pane, p, sign, ang, rng):
                         0.102,
                     )
     elif name == "NIKE":
-        for i in range(19):
-            u = (i - 9) * 0.682
-            for j in range(6):
-                z = 0.43 + j * 0.406
-                b("iron", u, -5.16, z, 0.51, 0.331, 0.044)
-                b("cotton", u, -5.1, z + 0.063, 0.344, 0.144, 0.057)
-                tube(
-                    ["flame", "chalk", "denim", "lacquer"][(i + j // 2) % 4],
-                    (u - 0.111, -5.1, z + 0.166),
-                    (u + 0.156, -5.1, z + 0.104),
-                    0.093,
-                    0.044,
-                )
+        # Separate footwear collections with breaks at the edges of each bay.
+        for bay, label in enumerate(("RUNNING", "LIFESTYLE", "COURT")):
+            center = (bay - 1) * 4.24
+            b(
+                "basalt" if bay != 1 else "oak",
+                center,
+                -5.421,
+                1.624,
+                4.145,
+                0.102,
+                3.005,
+            )
+            text(label, center, -5.328, 2.794, 0.155, "backlit", "Arial Bold")
+            b("backlit", center, -5.308, 2.584, 3.925, 0.041, 0.014)
+            for i in range(6):
+                u = center + (i - 2.5) * 0.647
+                for j in range(5):
+                    z = 0.492 + j * 0.416
+                    b("iron", u, -5.193, z, 0.467, 0.364, 0.034)
+                    b("oyster", u + 0.154, -5.006, z, 0.097, 0.012, 0.039)
+                    colors = (
+                        ("olive", "chalk", "saffron", "carbon", "marine"),
+                        ("camel", "denim", "cotton", "oxblood", "chalk"),
+                        ("lacquer", "chalk", "carbon", "marine", "cotton"),
+                    )[bay]
+                    k = colors[(i * 7 + j * 3 + i * j) % 5]
+                    model = ((0, 2, 3), (2, 0, 4), (1, 4, 0))[bay][(i + j // 2) % 3]
+                    props.shoe(
+                        u,
+                        -5.194,
+                        z + 0.02,
+                        k,
+                        True,
+                        (-0.121, 0.411, 0.09)[(2 * i + j) % 3],
+                        True,
+                        model,
+                    )
         for s in [-1, 1]:
             for j in range(4):
                 u = s * (2.67 + j * 1.01)
                 b("cement", u, -0.281, 0.263 + 0.12 * j, 0.931, 1.201, 0.33 + j * 0.24)
                 tube("flame", (u, -0.38, 1.11 + 0.24 * j), (u, -0.38, h), 0.026)
                 b("iron", u, -0.38, 1.11 + 0.24 * j, 0.51, 0.331, 0.035)
-                tube(
-                    "cotton",
-                    (u - 0.119, -0.38, 1.24 + 0.24 * j),
-                    (u + 0.149, -0.38, 1.19 + 0.24 * j),
-                    0.099,
-                    0.048,
+                props.shoe(
+                    u,
+                    -0.38,
+                    1.13 + 0.24 * j,
+                    ("cotton", "olive", "flame", "denim")[j],
+                    True,
+                    s * 0.26,
+                    True,
+                    j,
                 )
     else:
         from fixtures import dress

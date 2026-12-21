@@ -46,6 +46,6 @@ with ThreadPoolExecutor(4) as pool:
     list(
         pool.map(
             get,
-            "grey_tiles granite_tile granite_tile_04 rosewood_veneer_02 marble_01 concrete_pavement_02 brushed_concrete_03 rough_linen white_stucco_02 fine_grained_wood bark_platanus wood_chips".split(),
+            "grey_tiles granite_tile granite_tile_04 rosewood_veneer_02 marble_01 concrete_pavement_02 brushed_concrete_03 rough_linen white_stucco_02 fine_grained_wood bark_platanus wood_chips cotton_jersey poly_wool_herringbone denim_fabric leather_white white_oak_veneer terrazzo_tiles".split(),
         )
     )

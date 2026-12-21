@@ -42,7 +42,11 @@ for key in [*SURFACES, "road", "marking"]:
     normal = texture(mat, "normal", key + "n", "linear")
     orm = texture(mat, "orm", key + "orm", "linear")
     # The verified Poly Haven rough_linen source is 2048 wide and 2052 high.
-    expected = (2052, 2048, 3) if key == "fabric" else (2048, 2048, 3)
+    expected = (
+        {"fabric": 2052, "jersey": 2050, "suiting": 2091}.get(key, 2048),
+        2048,
+        3,
+    )
     assert color.shape == normal.shape == orm.shape == expected, key
     assert np.ptp(orm[..., 1]) > 8 and np.ptp(normal[..., 0]) > 8
     if key in ("road", "marking"):

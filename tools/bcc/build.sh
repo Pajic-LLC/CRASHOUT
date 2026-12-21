@@ -14,6 +14,7 @@ files=("$w"/source/v34/*.blend)
 blender_run() {
     "$BLENDER" -b --factory-startup "$1" --python-exit-code 1 -P "$here/$2.py" -- "${@:3}"
 }
+"$BLENDER" -b --factory-startup --python-exit-code 1 -P "$here/check_merchandise.py"
 blender_run "${files[0]}" model "$w/Brickell.blend"
 blender_run "$w/Brickell.blend" footprints "$w"
 python "$here/footprints.py" "$w"

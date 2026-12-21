@@ -31,59 +31,12 @@ def dress(name, prog, span, h, mid, b, tube, p, a, text, table, light, bar, rng)
                 z - 0.1,
             )
 
+    from merchandise import Display, cloth
+
+    props = Display(a, p, b, tube)
+
     def garment(x, y, z, color, l):
-        # Closed, fluted hem, a tapering shoulder and a folded collar.
-        folds = []
-        for i, (w, d, drop) in enumerate(
-            [
-                (0.055, 0.07, 0),
-                (0.092, 0.236, 0.117),
-                (0.064, 0.18, l * 0.51),
-                (0.105, 0.214, l),
-            ]
-        ):
-            for j in range(12):
-                t = j * pi / 6
-                folds.append(
-                    p(
-                        x + w * cos(t) * (1 + 0.22 * cos(4 * t)),
-                        y + d * sin(t),
-                        z - drop + 0.009 * sin(t * 3 + i),
-                    )
-                )
-        a.add(
-            (
-                "cloth_" + color
-                if color
-                in (
-                    "denim",
-                    "iron",
-                    "carbon",
-                    "camel",
-                    "blush",
-                    "marine",
-                    "mocha",
-                    "oyster",
-                    "chalk",
-                    "olive",
-                    "saffron",
-                    "cotton",
-                    "oxblood",
-                    "lacquer",
-                    "burgundy",
-                    "celadon",
-                )
-                else color
-            ),
-            folds,
-            [
-                (i + j, i + 12 + j, i + 12 + (j + 1) % 12, i + (j + 1) % 12)
-                for i in (0, 12, 24)
-                for j in range(12)
-            ]
-            + [tuple(range(12)), tuple(reversed(range(36, 48)))],
-        )
-        tube("bronze", (x, y, z), (x, y, z + 0.129), 0.009, n=5)
+        props.garment(x, y, z, color, l, round(x * 72))
 
     def rack(x, y, w, palette):
         b("basalt", x, y, 0.167, w, 0.565, 0.126)
@@ -221,15 +174,29 @@ def dress(name, prog, span, h, mid, b, tube, p, a, text, table, light, bar, rng)
                         machine(u, -4.944, z + 0.05)
                     elif wear:
                         for layer in range(3 + j % 2):
-                            b(
-                                k,
-                                u,
+                            props.folded(
+                                u + rng.uniform(-0.016, 0.016),
                                 -4.974,
                                 z + 0.073 + layer * 0.073,
-                                0.365,
-                                0.427,
-                                0.067,
-                                rng.uniform(-0.048, 0.048),
+                                k,
+                                layer,
+                            )
+                    elif name in ("WARBY PARKER", "DESIGNER EYES"):
+                        for side in (-1, 1):
+                            b(
+                                "nickel",
+                                u + side * 0.116,
+                                -4.91,
+                                z + 0.072,
+                                0.086,
+                                0.105,
+                                0.072,
+                            )
+                            props.frames(
+                                u + side * 0.116,
+                                -4.89,
+                                z + 0.149,
+                                "iron" if side > 0 else "bronze",
                             )
                     elif prog == 17:
                         b("oyster", u, -4.955, z + 0.15, 0.227, 0.203, 0.22)
@@ -248,16 +215,17 @@ def dress(name, prog, span, h, mid, b, tube, p, a, text, table, light, bar, rng)
                             n=16,
                         )
                     elif prog == 13:
-                        b(k, u, -4.954, z + 0.182, 0.334, 0.212, 0.28)
-                        for s in (-1, 1):
-                            tube(
-                                metal,
-                                (u + s * 0.089, -4.922, z + 0.278),
-                                (u + s * 0.089, -4.922, z + 0.44),
-                                0.012,
-                                n=5,
+                        props.handbag(u, -4.954, z + 0.039, k, j + q + i)
+                    elif prog == 14:
+                        for side in (-1, 0, 1):
+                            props.flacon(
+                                u + 0.128 * side,
+                                -4.913,
+                                z + 0.038,
+                                k,
+                                name,
+                                0.173 - 0.037 * abs(side),
                             )
-                        b(k, u, -4.922, z + 0.44, 0.195, 0.024, 0.032)
                     else:
                         tube(
                             k,

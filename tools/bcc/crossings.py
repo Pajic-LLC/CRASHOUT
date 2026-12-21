@@ -4,6 +4,9 @@ from math import sin, cos, pi
 
 
 def fit(run, name, level, w, h, g, L, R, a, b, tube, pane, p, sign, ang, rng):
+    from merchandise import Display
+
+    props = Display(a, p, b, tube)
     half = (w - L - R) * 0.5
     wall, floor = {
         "ZARA": ("pearl", "stone"),
@@ -25,6 +28,8 @@ def fit(run, name, level, w, h, g, L, R, a, b, tube, pane, p, sign, ang, rng):
         "CHANEL": ("chalk", "vein"),
         "M·A·C": ("carbon", "basalt"),
     }[name]
+    if name in ("gorjana", "Vuori", "THE HENRY", "SANDRO"):
+        floor = "terrazzo"
     b(floor, g, -2.72, 0.035, 2 * half, 6.12, 0.126)
     b(
         "chalk" if name not in ("M·A·C", "EAST", "Agent Provocateur") else "carbon",
@@ -118,6 +123,9 @@ def fit(run, name, level, w, h, g, L, R, a, b, tube, pane, p, sign, ang, rng):
         )
 
     def bottle(x, y, z, k, hgt=0.166):
+        if name in ("ACQUA DI PARMA", "DIOR", "CHANEL", "M·A·C"):
+            props.flacon(x, y, z, k, name, hgt)
+            return
         rod(k, x, y, z, 0.04, hgt, 9)
         rod("bronze", x, y, z + hgt, 0.025, 0.04, 7)
         b("oyster", x, y + 0.04, z + hgt * 0.55, 0.039, 0.008, 0.047)
@@ -338,18 +346,7 @@ def fit(run, name, level, w, h, g, L, R, a, b, tube, pane, p, sign, ang, rng):
                 b("LED", x - 0.057 * s, y - 0.646, 1.59, 0.027, 0.023, 2.653)
             x = g + s * 1.186
             plinth(x, -1.131, 0.693, 0.352, "vein")
-            b(
-                "cloth_camel" if s > 0 else "cloth_iron",
-                x,
-                -1.131,
-                0.809,
-                0.308,
-                0.177,
-                0.217,
-            )
-            tube(
-                "bronze", (x - 0.111, -1.131, 0.916), (x + 0.111, -1.131, 0.916), 0.011
-            )
+            props.handbag(x, -1.131, 0.711, "camel" if s > 0 else "iron", s + 1)
     elif name == "gorjana":
         for s in (-1, 1):
             for i in range(17):
@@ -734,7 +731,12 @@ def fit(run, name, level, w, h, g, L, R, a, b, tube, pane, p, sign, ang, rng):
                 b("backlit", x, -4.932, z - 0.021, pitch - 0.227, 0.019, 0.015)
                 for k in range(6):
                     u = x + (k - 2.5) * (pitch - 0.36) / 6
-                    if name == "gorjana":
+                    if name == "CHANEL" and r == 1 and j % 3 == 0:
+                        if k % 2 == 0:
+                            props.frames(
+                                u, -5.093, z + 0.073, "bronze" if k else "iron"
+                            )
+                    elif name == "gorjana":
                         rod("oyster", u, -5.096, z + 0.019, 0.064, 0.155, 10, 0.091)
                         rod("bronze", u, -5.096, z + 0.126, 0.093, 0.011, 14)
                     elif dark:
@@ -852,36 +854,7 @@ def fit(run, name, level, w, h, g, L, R, a, b, tube, pane, p, sign, ang, rng):
     }[name]
 
     def hang(x, y, z, k, l):
-        points = []
-        for i, (r, t, q) in enumerate(
-            (
-                (0.046, 0.076, 0),
-                (0.093, 0.231, 0.132),
-                (0.064, 0.143, l * 0.54),
-                (0.087, 0.204, l),
-            )
-        ):
-            for j in range(14):
-                v = 2 * pi * j / 14
-                points.append(
-                    p(
-                        x + r * cos(v) * (1 + 0.24 * sin(4 * v + i)),
-                        y + t * sin(v),
-                        z - q + 0.017 * sin(v * 3),
-                    )
-                )
-        a.add(
-            "cloth_" + k,
-            points,
-            [
-                (i + j, i + 14 + j, i + 14 + (j + 1) % 14, i + (j + 1) % 14)
-                for i in (0, 14, 28)
-                for j in range(14)
-            ],
-        )
-        rod("nickel", x, y, z, 0.007, 0.151, 5)
-        for s in (-1, 1):
-            tube("deck", (x, y, z + 0.052), (x, y + s * 0.208, z - 0.098), 0.011, n=5)
+        props.garment(x, y, z, k, l, round(43 * x))
 
     n = max(2, round(half * 0.855))
     pitch = (half * 2 - 0.54) / n
@@ -938,25 +911,9 @@ def fit(run, name, level, w, h, g, L, R, a, b, tube, pane, p, sign, ang, rng):
             x = g + (j - 1) * 1.041
             if j != 1:
                 plinth(x, -1.746 if j else -2.133, 0.715 + j * 0.131, 0.31, "vein")
-                b(
-                    "lacquer",
-                    x,
-                    -1.746 if j else -2.133,
-                    0.871 + j * 0.131,
-                    0.382,
-                    0.247,
-                    0.264,
+                props.handbag(
+                    x, -1.746 if j else -2.133, 0.73 + j * 0.131, "lacquer", j
                 )
-                for i in range(10):
-
-                    def pt(t):
-                        return (
-                            x + 0.11 * cos(t * pi / 10),
-                            -1.746 if j else -2.133,
-                            0.998 + j * 0.131 + 0.163 * sin(t * pi / 10),
-                        )
-
-                    tube("bronze", pt(i), pt(i + 1), 0.014, n=6)
     for s in (-1, 1):
         if half < 3:
             continue

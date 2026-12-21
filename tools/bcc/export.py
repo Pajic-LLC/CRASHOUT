@@ -336,10 +336,12 @@ for o in bpy.context.scene.objects:
                     if abs(nz) > 0.55
                     else ((x if abs(ny) > 0.5 else y) / uw, -z / vh)
                 )
-            if key == "deck":
+            if key in ("deck", "oak") and abs(nz) > 0.55:
                 uv = (y / uw, x / vh)
-            if smooth_blades and key == "leaf":
-                # Each blade owns its vertices. Interpolate across the folded faces.
+            if (p.use_smooth and o.name.startswith("Retail |")) or (
+                smooth_blades and key == "leaf"
+            ):
+                # Curved retail shells and folded leaves opt into vertex normals.
                 a, b, c = (N @ m.vertices[idx].normal).normalized()
                 vertex = (x, z, -y, *col, a, c, -b, *uv)
             else:
