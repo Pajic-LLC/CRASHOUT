@@ -1,7 +1,7 @@
 """Pure geometry regression tests for storefront collision generation."""
 
 import unittest
-from shops import collider_bounds, available
+from shops import collider_bounds, available, shell_mesh
 
 
 class Doors(unittest.TestCase):
@@ -38,6 +38,42 @@ class Doors(unittest.TestCase):
                 self.assertTrue(blocked(point(4.95, 3.2)))
                 del front["entry"]
                 self.assertTrue(blocked(point(0.5, 0)))
+
+    def test_static_mesh(self):
+        # The character queries the front side of triangles. Check every face,
+        # including the bottom of each slab, and signed volume after Y-up conversion.
+        bounds = [(2, 5, -7, -3, 1, 3), (-3, -1, 2, 3, 0, 5)]
+        lines = shell_mesh("two", bounds).splitlines()
+        vs = [
+            tuple(map(float, row.split()[1:]))[:3]
+            for row in lines
+            if row.startswith("vertex ")
+        ]
+        fs = [
+            tuple(map(int, row.split()[1:]))
+            for row in lines
+            if row.startswith("triangle ")
+        ]
+        self.assertEqual((len(vs), len(fs)), (16, 24))
+        for i, (x, X, y, Y, z, Z) in enumerate(bounds):
+            self.assertEqual(
+                set(vs[i * 8 : i * 8 + 8]),
+                {(u, h, -v) for u in [x, X] for v in [y, Y] for h in [z, Z]},
+            )
+            center = ((x + X) / 2, (z + Z) / 2, -(y + Y) / 2)
+            volume = 0
+            for face in fs[i * 12 : i * 12 + 12]:
+                self.assertTrue(all(v // 8 == i for v in face))
+                a, b, c = [[n - m for n, m in zip(vs[idx], center)] for idx in face]
+                v = sum(
+                    a[t] * (b[t - 2] * c[t - 1] - b[t - 1] * c[t - 2]) for t in range(3)
+                )
+                self.assertGreater(v, 0)
+                volume += v / 6
+            self.assertAlmostEqual(volume, (X - x) * (Y - y) * (Z - z))
+        for bad in [[], [(2, 1, 0, 1, 0, 1)]]:
+            with self.assertRaises(ValueError):
+                shell_mesh("bad", bad)
 
     def test_shared_corners(self):
         self.assertTrue(available("East NE", 1, "DIOR"))

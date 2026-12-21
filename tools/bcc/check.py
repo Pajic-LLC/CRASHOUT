@@ -73,12 +73,13 @@ views = {
 follow = (Path(build["manifest_path"]).parent / "game/on_foot_follow.hpp").is_file()
 views.update(
     {
-        "tailor": ((5, 1.66, -48.94), (4.4, 1.5, -53.22), 73),
-        "aritzia": ((121, 1.68, -166.1), (121, 2.15, -173.1), 68),
+        "menswear": ((5, 1.66, -48.94), (4.4, 1.5, -53.22), 73),
+        "aritzia": ((118.4, 1.68, -166.1), (120, 2.15, -172.1), 68),
+        "jacobs": ((31.43, 1.63, -49.44), (30.1, 1.48, -53.67), 73),
         "lounge": ((118.6, 1.62, -172.32), (115.3, 1.52, -176.2), 76),
         "machines": ((4.65, 7.12, -30.9), (5.12, 7.25, -26.9), 68),
         "tumiinside": ((40.5, 1.68, -49.8), (39.4, 1.5, -53.5), 71),
-        "coffee": ((143.0, 12.33, -34.1), (144, 12.42, -28.5), 62),
+        "uppercafe": ((143.0, 12.33, -34.1), (144, 12.42, -28.5), 62),
         "newcourt": ((37.43, 1.68, 39.62), (32.7, 2.1, 47.81), 62),
     }
 )
@@ -180,7 +181,9 @@ for name in sys.argv[4:]:
             events += "1715 key 38 1\n2590 key 38 0\n2591 key 5 0\n"
             frames = 120
             stride = 23
-    tape.write_text(events)
+    # Turns and linear moves are composed independently. Preserve order on equal ticks.
+    ordered = sorted(events.splitlines(), key=lambda row: int(row.split()[0]))
+    tape.write_text("\n".join(ordered) + "\n")
     with tempfile.TemporaryDirectory(dir=dest) as td, (dest / (name + ".log")).open(
         "w"
     ) as log:

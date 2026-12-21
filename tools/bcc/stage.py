@@ -385,10 +385,17 @@ for u in (3, 6, 10, 13, 16, 19, 22, 25, 33.8):
             booth(u, v, 1.52, 1.51)
 for u, span, v in [(4.1, 7.3, -6.94), (18, 14, -8.38), (33, 4.7, -8.36)]:
     booth(u, v + 0.39, span, 1.76)
-from shops import collider_bounds
+from shops import collider_bounds, shell_mesh
 
-for bounds in collider_bounds(json.loads((w / "tenants.json").read_text())["fronts"]):
-    box(*bounds)
+fronts = json.loads((w / "tenants.json").read_text())["fronts"]
+for level in sorted({f["level"] for f in fronts}):
+    identifier = uid(f"shop-shell-{level}")
+    bounds = collider_bounds([f for f in fronts if f["level"] == level])
+    put(f"assets/meshes/retail-collision-{level}.vmesh", shell_mesh(identifier, bounds))
+    resources.add(identifier)
+    rows.append(
+        f'entity {uid("shop-block"+str(level))} spatial 0 0 0 1 transform 0 0 0 1 1 1 1 resource static_collision_mesh {identifier}'
+    )
 box(122.96, 191, 27, 50)
 box(57.84, 58.75, 39.35, 40.92)
 box(58.39, 61.38, 31.28, 45.37, 4.69, 5.42)

@@ -80,3 +80,17 @@ The archive verifier casts nine rays per entrance across the threshold and recor
 ## Character playback
 
 Rebuild the fitted actor through actor.py. A stale rig can share the correct skeleton and still contain older motion. Check that the clips in the shipped role use idle, walk, ride, jog and sprint in order. Their durations are 2.5, 0.94, 2.5, 0.70 and 0.60 seconds. The game uses ground-relative horizontal speed and scales blends to match the authored travel. The private BMW V27 preview player and local radio files are separate development inputs.
+
+### Static collision and route checks
+
+The doors, walls, floor slabs and display counters are batched by level into four collision-only meshes. They are independent of the visible material groups. Run the following from the project root with the normal BCC Python environment.
+
+```sh
+python tools/bcc/test_shop_access.py
+python tools/bcc/check_gait.py "$BUILD/tyler/tyler.vrig"
+python tools/bcc/check.py "$BUILD/build.json" "$CAPTURE" "$BUILD/check" gait enter bags tumiinside jacobs
+```
+
+The entry tape uses the development follow controller and starts from the Eighth Street spawn. With that controller and the matching player, run `python tools/bcc/verify_entry.py "$BUILD/check" "$BUILD/tenants.json"`. It checks all 35 input-driven follow-camera samples are present and verifies the street approach and the final location behind the TUMI threshold. The public base camera and the local follow camera have different yaw behavior. Use separate routes when testing other controllers.
+
+The gait tape records 32 samples ten ticks apart on the 120 Hz simulation clock. Use the packaged runtime trace for wall cadence. A replay shown at twelve samples per second represents simulation time.

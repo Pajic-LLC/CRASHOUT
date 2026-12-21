@@ -94,3 +94,36 @@ def collider_bounds(fronts):
                 0.06,
                 1.31,
             )
+
+
+def shell_mesh(identifier, bounds):
+    """One non-rendering static triangle mesh. Keep all box faces and original elevations."""
+    lines = ["vice-mesh-source 2", "name retail-collision", f"id {identifier}"]
+    # World uses Y up, model north points down -Z. Counter-clockwise winding
+    # viewed from the outside matters for the character's terrain queries.
+    faces = (
+        (0, 3, 2, 1),
+        (4, 5, 6, 7),
+        (0, 1, 5, 4),
+        (1, 2, 6, 5),
+        (2, 3, 7, 6),
+        (3, 0, 4, 7),
+    )
+    tris = []
+    for i, (x, X, y, Y, z, Z) in enumerate(bounds):
+        if not (X > x and Y > y and Z > z):
+            raise ValueError("Invalid shop bounds")
+        for h in [z, Z]:
+            for u, v in [(x, y), (X, y), (X, Y), (x, Y)]:
+                lines.append(f"vertex {u:.7f} {h:.7f} {-v:.7f} 1 1 1 0 1 0 0 0")
+        for a, b, c, d in faces:
+            start = i * 8
+            tris.extend(
+                [
+                    f"triangle {start+a} {start+b} {start+c}",
+                    f"triangle {start+a} {start+c} {start+d}",
+                ]
+            )
+    if not tris:
+        raise ValueError("Empty collision mesh")
+    return "\n".join(lines + tris) + "\n"

@@ -832,7 +832,6 @@ import eighth
 eighth.build(original[22], original[164], label)
 skyline.lobby(original[136], label)
 garden.coffeehouse()
-import plaza
 
 plaza.build(label, db)
 finish.install(out.parent / "maps", palette, material)

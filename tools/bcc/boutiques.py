@@ -481,91 +481,9 @@ def fit(name, prog, w, h, gate, a, b, tube, pane, p, sign, ang, rng):
                     0.143,
                 )
     elif name == "TUMI" or name == "MARC JACOBS":
-        luggage = name == "TUMI"
+        from travel import furnish
 
-        def case(u, d, z, k, scale):
-            l = 0.503 * scale
-            h = 0.703 * scale if luggage else 0.31
-            b(k, u, d, z + h / 2, l, 0.282, h)
-            for j in range(7 if luggage else 1):
-                b(
-                    "nickel" if luggage else "bronze",
-                    u + (j - 3) * l * 0.126 if luggage else u,
-                    d + 0.146,
-                    z + h * 0.51,
-                    0.013 if luggage else 0.18,
-                    0.018,
-                    h * 0.78 if luggage else 0.03,
-                )
-            for s in [-1, 1]:
-                tube(
-                    "silver" if luggage else k,
-                    (u + s * 0.103, d, z + h),
-                    (u + s * 0.103, d, z + h + (0.343 if luggage else 0.157)),
-                    0.019,
-                )
-                if luggage:
-                    tube(
-                        "iron",
-                        (u + s * l * 0.389, d - 0.038, z - 0.031),
-                        (u + s * l * 0.389, d + 0.038, z - 0.031),
-                        0.046,
-                    )
-            b(
-                "iron" if luggage else k,
-                u,
-                d,
-                z + h + (0.343 if luggage else 0.157),
-                0.229,
-                0.05,
-                0.045,
-            )
-            if luggage:
-                b("lacquer", u + 0.116, d + 0.171, z + h * 0.75, 0.059, 0.019, 0.122)
-
-        for j in range(3):
-            z = 0.21 + (0.994 if luggage else 0.699) * j
-            b("iron" if luggage else "chalk", 0, -5, z, w, 0.71, 0.082)
-            b("LED", 0, -4.642, z, w, 0.02, 0.024)
-            n = int(w / 1.02)
-            for i in range(n):
-                case(
-                    (i - (n - 1) / 2) * 0.98,
-                    -4.95,
-                    z + 0.119,
-                    (
-                        ["iron", "carbon", "marine", "nickel"][i % 4]
-                        if luggage
-                        else ["camel", "burgundy", "blush", "chalk"][i % 4]
-                    ),
-                    0.697,
-                )
-        for s in [-1, 1]:
-            u = w * 0.316 * s
-            for j in range(2):
-                x = u + s * (j - 0.5) * 1.04
-                b(
-                    "basalt" if luggage else "vein",
-                    x,
-                    0.16,
-                    0.364 - j * 0.092,
-                    1.01,
-                    0.91,
-                    0.516 - j * 0.184,
-                )
-                case(
-                    x,
-                    0.16,
-                    0.71 - j * 0.184,
-                    (
-                        ("nickel" if j else "iron")
-                        if luggage
-                        else ("denim" if j else "blush")
-                    ),
-                    1.31 - 0.37 * j,
-                )
-            for i in range(4):
-                b("backlit", u + 0.31 * (i - 1.5), -0.59, 1.55, 0.028, 0.048, 2.88)
+        furnish(name, w, h, a, b, tube, p, text, till)
     elif name == "Apple":
         for k in range(6):
             b("LED", mid, -0.39 - 0.841 * k, h - 0.21, span - 0.41, 0.792, 0.035)

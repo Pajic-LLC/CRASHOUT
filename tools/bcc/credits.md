@@ -37,3 +37,5 @@ Additional CC0 scans from [Poly Haven](https://polyhaven.com/license) include fi
 ## Arcade entrances
 
 The [Aritzia presentation, pages 33 and 97](https://d1io3yog0oux5.cloudfront.net/_3797ace970583f55cb140a94ba5f066e/aritzia/db/3577/34667/pdf/Aritzia-Investor-Day-2026-Oct-27.pdf#page=33) shows arched recesses, lounge seating, neutral hanging garments, wood and stone at the Miami boutique. The [AllSaints Brickell listing](https://www.allsaints.com/us/stores/united-states/miami/allsaints-miami-brickell) and [Kiton directory](https://www.simon.com/mall/brickell-city-centre/stores/kiton) help identify tenants. The game uses original geometry. Fixtures, quantities, merchandise, secondary signs and circulation are artistic estimates. Some stores in the real mall have changed since the linked panoramas.
+
+The [TUMI Brickell listing](https://www.tumi.com/store/0000001230) documents monogramming and the product families. The counter, wall modules, bags and cases are modeled interpretations.
