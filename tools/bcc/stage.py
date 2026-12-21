@@ -325,7 +325,15 @@ for mesh, k, n in scene["meshes"]:
     )
 
 
+site_shell = []
+
+
 def box(x1, x2, y1, y2, base=-0.25, top=4):
+    # Retain the street plane and the datum slabs as solids. Group fixed
+    # obstructions and flights into spatially compact collision meshes.
+    if top > 0.10:
+        site_shell.append((x1, x2, y1, y2, base, top))
+        return
     rows.append(
         f'entity {uid("solid"+str(len(rows)))} spatial {(x1+x2)/2} {(base+top)/2} {-(y1+y2)/2} 1 transform 0 0 0 1 {x2-x1} {top-base} {y2-y1} rigid_box static .5 .5 .5 0 0 0 0 0 0 1 0 discrete solid'
     )
@@ -335,10 +343,10 @@ box(-125, 220, -142, 198, -1, -0.048)
 for x1, x2 in [(64, 70.5), (81.5, 88)]:
     box(x1, x2, -8, 84, -0.2, 0)
 for rect in [
-    (-84, 63.72, -2, 21.78),
-    (-84, 63.69, 54.98, 79),
-    (88.75, 191, -0.67, 21.79),
-    (88.79, 102.95, 54.98, 79),
+    (-84, 56.87, -2, 21.78),
+    (-84, 56.84, 54.98, 79),
+    (95.6, 191, -0.67, 21.79),
+    (95.63, 102.95, 54.98, 79),
     (128.91, 191, 49.44, 79),
     (86.5, 102.42, 100.9, 186),
     (140, 191, 100.9, 186),
@@ -396,11 +404,13 @@ for level in sorted({f["level"] for f in fronts}):
     rows.append(
         f'entity {uid("shop-block"+str(level))} spatial 0 0 0 1 transform 0 0 0 1 1 1 1 resource static_collision_mesh {identifier}'
     )
-box(122.96, 191, 27, 50)
+box(128.78, 191, 27, 50)
 box(57.84, 58.75, 39.35, 40.92)
 box(58.39, 61.38, 31.28, 45.37, 4.69, 5.42)
-box(67.315, 85.415, 32.11, 44.97, 4.46, 10.71)
-box(114.43, 127.44, 82, 97.42, 4.46, 10.71)
+box(67.315, 85.415, 32.11, 44.97, 4.46, 5.42)
+box(67.315, 85.415, 39.23, 44.97, 5.42, 10.71)
+box(114.43, 127.44, 82, 97.42, 4.46, 5.42)
+box(121.61, 127.44, 82, 97.42, 5.42, 10.71)
 for x in (68.63, 83.45):
     for y in (3, 11.43, 17.5, 26, 44.63, 54.74, 66.3, 73.53):
         box(x - 0.82, x + 0.82, y - 1.71, y + 1.71, -0.1, 1.15)
@@ -458,17 +468,17 @@ for limits in concourse.SLABS:
 
 box(*concourse.DECK, base=4.6, top=5.442)
 box(172.14, 190.12, 31.29, 45.24, 10.11, 10.71)
-box(176.9, 190.12, 31.4, 45.11, 5.42, 10.11)
-box(172.46, 173.85, 35.65, 40.91, 10.71, 15.16)
+box(183.75, 190.12, 31.4, 45.11, 5.42, 10.11)
+
 for x, y, length, deg in concourse.ISLANDS:
     theta = -math.radians(deg) / 2
     rows.append(
         f'entity {uid("garden"+str(x))} spatial {x} 5.677 {-y} 1 transform 0 {math.sin(theta)} 0 {math.cos(theta)} {length} .47 1.57 rigid_box static .5 .5 .5 0 0 0 0 0 0 1 0 discrete solid'
     )
 
-
 # Office frontage and enclosed coffee bar.
-box(173.85, 180.09, 35.6, 40.96, 10.71, 15.1)
+box(179.29, 180.09, 35.6, 40.96, 10.71, 15.1)
+box(178.09, 178.89, 36.71, 39.85, 10.71, 11.77)
 box(189.99, 190.16, 31.29, 45.21, 10.71, 11.87)
 for cy in (33.02, 43.58):
     box(180.4, 188, cy - 0.69, cy + 0.69, 10.71, 11.37)
@@ -484,6 +494,21 @@ for j in range(27):
     y = -33.85 - 2.48 * j
     x = 188.51 - 0.227 * (2.48 * j + 0.94)
     box(x - 0.48, x + 0.25, y - 2.49, y, -0.15, 6.12)
+
+
+groups = {}
+for limits in site_shell:
+    x, X, y, Y, z, Z = limits
+    group = (int((x + X) // 128), int((y + Y) // 128))
+    groups.setdefault(group, []).append(limits)
+for j, limits in enumerate(groups.values()):
+    identifier = uid(f"site-shell-{j}")
+    put(f"assets/meshes/site-collision-{j}.vmesh", shell_mesh(identifier, limits))
+    resources.add(identifier)
+    rows.append(
+        f'entity {uid("site-block"+str(j))} spatial 0 0 0 1 transform 0 0 0 1 1 1 1 resource static_collision_mesh {identifier}'
+    )
+print("Site collision", len(site_shell), "solids in", len(groups), "meshes")
 
 
 def light(x, y, z, sun=False, watts=41):

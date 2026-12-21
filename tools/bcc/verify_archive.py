@@ -75,6 +75,11 @@ for z, x, store in [(7.02, 175, "ZARA"), (12.31, 171, "PASIÓN DEL CIELO")]:
     hit, pt, _, _, ob, _ = scene.ray_cast(
         deps, Vector((x, 38.28, z)), Vector((1, 0, 0)), distance=3.1
     )
+    # Look beside the open portal, into the fixed light.
+    if not hit or ob.get("store") != store:
+        hit, pt, n, idx, ob, _ = scene.ray_cast(
+            deps, Vector((x, 40.32, z)), Vector((1, 0, 0)), distance=3.1
+        )
     assert hit and ob.get("store") == store, (store, ob)
 print("Checked east garden aisles, inlay, Zara and cafe sightlines")
 
@@ -121,7 +126,7 @@ print("830 Brickell lobby glazing and depth verified")
 # Test the geometry, including non-convex portions of the restaurant footprints.
 ledger = json.loads((root / "tenants.json").read_text())["fronts"]
 deep = [f for f in ledger if f.get("modeled_depth_m")]
-assert len(deep) == sum("entry" in r for r in ledger) and len(deep) > 80
+assert len(deep) == len(ledger) == 115
 blocked = []
 for f in deep:
     obj = next(
@@ -135,10 +140,22 @@ for f in deep:
     tangent = (e - s).normalized()
     normal = Vector((-tangent.y, tangent.x, 0))
     portal = (s + e) * 0.5 + tangent * f["entry"][0]
+    if "portal" in f:
+        portal = Vector(f["portal"])
+        normal = Vector((*f["approach"], 0))
+        tangent = Vector((normal.y, -normal.x, 0))
+    # Test the complete public approach and the path to the back fixtures
+    # for the corner refits. Start before the old exterior fins and rails.
+    crossing = f.get("detail") == "crossings"
+    approach, reach = (1.44, 4.9) if crossing else (0.29, 1.65)
     for lateral in [-0.31, 0, 0.31]:
         for height in [0.36, 1.22, 1.72]:
-            org = portal + tangent * lateral + Vector((0, 0, height)) - normal * 0.29
-            hit, pt, n, idx, other, _ = scene.ray_cast(deps, org, normal, distance=1.94)
+            org = (
+                portal + tangent * lateral + Vector((0, 0, height)) - normal * approach
+            )
+            hit, pt, n, idx, other, _ = scene.ray_cast(
+                deps, org, normal, distance=approach + reach
+            )
             if hit:
                 blocked.append(
                     [
@@ -150,6 +167,7 @@ for f in deep:
                         tuple(round(v, 3) for v in pt),
                     ]
                 )
+    normal = Vector((-((e - s).normalized()).y, ((e - s).normalized()).x, 0))
     proj = [(v.co - s).dot(normal) for v in obj.data.vertices]
     assert max(proj) > 6.6, (f["name"], max(proj))
     # Probe above the main display plinths and below the lintel.

@@ -13,6 +13,7 @@ if "--" in sys.argv:
 
     graph = bpy.context.evaluated_depsgraph_get()
     rows = []
+    plan = json.loads((w / "tenants.json").read_text())["fronts"]
     for ob in bpy.context.scene.objects:
         run = ob.get("retail_run")
         if run not in ("Miami W", "Miami E", "Miami NW", "Miami NE"):
@@ -45,7 +46,21 @@ if "--" in sys.argv:
                 graph, start, -direction, distance=2.87
             )
             hits.append(target.name if ok else "")
-        visible = hits.count(ob.name)
+        f = next(
+            f
+            for f in plan
+            if f["run"] == run
+            and f["name"] == ob["store"]
+            and f["level"] == ob["level"]
+        )
+        sign = 1 if run.endswith("W") else -1
+        yc = (f["start"][1] + f["end"][1]) / 2 + sign * f["entry"][0]
+        # Allow rays through the actual aperture to miss. Any other
+        # object masking the doorway remains a failure.
+        visible = hits.count(ob.name) + sum(
+            not hit and abs(y0 + (y1 - y0) * (j + 0.5) / 17 - yc) < f["entry"][1]
+            for j, hit in enumerate(hits)
+        )
         print(ob.name, visible, "/ 17", set(hits) - {ob.name})
         assert visible >= 14, (ob.name, hits)
         rows.append(

@@ -52,7 +52,29 @@ def dress(name, prog, span, h, mid, b, tube, p, a, text, table, light, bar, rng)
                     )
                 )
         a.add(
-            color,
+            (
+                "cloth_" + color
+                if color
+                in (
+                    "denim",
+                    "iron",
+                    "carbon",
+                    "camel",
+                    "blush",
+                    "marine",
+                    "mocha",
+                    "oyster",
+                    "chalk",
+                    "olive",
+                    "saffron",
+                    "cotton",
+                    "oxblood",
+                    "lacquer",
+                    "burgundy",
+                    "celadon",
+                )
+                else color
+            ),
             folds,
             [
                 (i + j, i + 12 + j, i + 12 + (j + 1) % 12, i + (j + 1) % 12)

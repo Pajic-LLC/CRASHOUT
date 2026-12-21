@@ -11,8 +11,29 @@ def cut():
     from shops import volumes
 
     cuts = list(volumes(LINES, ROWS))
+    cuts += [(113.1, 116, 88.09, 91.49, 5.42), (88.73, 91.14, 10.78, 28.79, 5.42)]
     for o in list(bpy.context.scene.objects):
-        if o.get("checkpoint") not in (
+        if o.get("checkpoint") in (6, 7, 177, 178):
+            active = [
+                q
+                for q in cuts
+                if (q[0] < 64 and q[1] > 56 or q[0] < 96 and q[1] > 88) and q[2] < 28.8
+            ]
+        elif o.get("checkpoint") in (
+            191,
+            192,
+            193,
+            200,
+            201,
+            202,
+            203,
+            204,
+            215,
+            216,
+            217,
+        ):
+            active = cuts[-2:-1]
+        elif o.get("checkpoint") not in (
             28,
             165,
             166,
@@ -20,10 +41,12 @@ def cut():
             197,
         ) and not o.name.startswith(("Galleries |", "Street elevations |")):
             continue
+        else:
+            active = cuts
         bm = bmesh.new()
         bm.from_mesh(o.data)
         bm.transform(o.matrix_world)
-        for x, X, y, Y, z in cuts:
+        for x, X, y, Y, z in active:
             lo = (x, y, z + 0.071)
             hi = (X, Y, z + 3.91)
 
@@ -129,7 +152,11 @@ def fit(name, prog, w, h, gate, a, b, tube, pane, p, sign, ang, rng):
     )
     for s in (-1, 1):
         b(wall, mid + s * (span / 2 - 0.083), -2.74, h / 2, 0.154, 6.03, h)
-    b(wall, mid, -5.67, h / 2, span, 0.13, h)
+    if name == "Apple":
+        for lo, hi in ((mid - span / 2, -15.72), (-13.42, mid + span / 2)):
+            b(wall, (lo + hi) / 2, -5.67, h / 2, hi - lo, 0.13, h)
+    else:
+        b(wall, mid, -5.67, h / 2, span, 0.13, h)
     for s, gap in zip((-1, 1), inset):
         if gap:
             b(wall, s * (w - gap) / 2, 0.023, h / 2, gap, 0.091, h)
@@ -489,7 +516,7 @@ def fit(name, prog, w, h, gate, a, b, tube, pane, p, sign, ang, rng):
             b("LED", mid, -0.39 - 0.841 * k, h - 0.21, span - 0.41, 0.792, 0.035)
         for i in range(8):
             u = mid + (i - 3.5) * 4.41
-            if abs(u) < 2.43:
+            if abs(u) < 2.43 or u < -13:
                 continue
             for d in [-0.81, -3.43]:
                 table(u, d, 3.61)

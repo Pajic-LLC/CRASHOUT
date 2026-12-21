@@ -77,6 +77,10 @@ from shops import available, collider_bounds
 
 expected = [r for r in data if available(r["run"], r["level"] - 1, r["name"])]
 assert all(("entry" in r) == (r in expected) for r in data)
+assert len(expected) == len(data) == 115
+assert sum(r.get("detail") == "crossings" for r in expected) == 20
+assert sum("portal" in r for r in expected) == 2
+all_bounds = list(collider_bounds(expected))
 for r in expected:
     s, e = line(r).coords
     dx, dy = (e[0] - s[0]) / line(r).length, (e[1] - s[1]) / line(r).length
@@ -85,9 +89,14 @@ for r in expected:
         for t in [-0.2, 0.2, 0.6, 1, 1.35, 1.65]:
             x = (s[0] + e[0]) / 2 + dx * (g + a) - dy * t
             y = (s[1] + e[1]) / 2 + dy * (g + a) + dx * t
-            for x0, x1, y0, y1, z0, z1 in collider_bounds([r]):
+            if "portal" in r:
+                x, y = r["portal"][0] + a, r["portal"][1] - t
+            for x0, x1, y0, y1, z0, z1 in all_bounds:
                 assert not (
-                    x0 < x < x1 and y0 < y < y1 and z1 > r["start"][2] + 0.21
+                    x0 < x < x1
+                    and y0 < y < y1
+                    and z1 > r["start"][2] + 0.21
+                    and z0 < r["start"][2] + 1.88
                 ), (r["name"], a, t, x, y)
 print("Door collision strips checked", len(expected))
 summary = dict(

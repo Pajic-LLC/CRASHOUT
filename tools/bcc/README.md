@@ -4,7 +4,7 @@ This pipeline restores the archived [v34 exterior](../../sources/brickell-exteri
 
 ## Rebuild on macOS
 
-Use Blender 4.5.2, Git LFS for project content, Python 3.11 with numpy, Pillow, scipy and shapely, and the Apple Metal VICE toolchain. Use VICE 642295b79 (based on 42c223c4) for this scene. Other projects retain their production pin. The scan step downloads twelve texture sets and checks the files against the Poly Haven API. Use the macOS Supplemental fonts to regenerate the same sign outlines. Set absolute paths in BLENDER, VICE, VICE_BUILD, VICE_DXC, VICE_METAL_SHADER_CONVERTER, TYLER and M3. TYLER points to the separate fitted Tyler.blend with packed body maps, and M3 points to the private original GLB validated by m3_preview.py.
+Use Blender 4.5.2, Git LFS for project content, Python 3.11 with numpy, Pillow, scipy and shapely, and the Apple Metal VICE toolchain. Use VICE 0521c3da5 for this scene. Other projects retain their production pin. The scan step downloads twelve texture sets and checks the files against the Poly Haven API. Use the macOS Supplemental fonts to regenerate the same sign outlines. Set absolute paths in BLENDER, VICE, VICE_BUILD, VICE_DXC, VICE_METAL_SHADER_CONVERTER, TYLER and M3. TYLER points to the separate fitted Tyler.blend with packed body maps, and M3 points to the private original GLB validated by m3_preview.py.
 
 ```sh
 cmake -S "$VICE" -B "$VICE_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release -DVICE_BUILD_LAB=OFF -DVICE_BUILD_EDITOR=OFF -DVICE_BUILD_TESTS=OFF -DVICE_BUILD_TOOLS=ON -DVICE_BUILD_PLAYER=ON -DVICE_ENABLE_JOLT_RIGID_BODY=ON -DVICE_DXC_EXECUTABLE="$VICE_DXC"
@@ -32,7 +32,7 @@ The audit script reopens the model and compares the actual contextual roof trian
 
 ## Retail controls
 
-The order in retail.py is a working interpretation of the four level maps. The compiler records the visible ends of each display run in tenants.json. Corner returns, anchors spanning several floors and exterior faces count as separate fronts. Open frontages use walk-in volumes. Some corner and bridge windows still have shallow displays. Their designs and proportions are interpreted. No shop depth, individual threshold, fire exit or circulation width is survey verified. The checks in fronts.py validate the geometry for overlaps beyond the jamb, six known anchor assignments and actual inclusion of every room program and scanned surface in the export.
+The order in retail.py is a working interpretation of the four level maps. The compiler records the visible ends of each display run in tenants.json. Corner returns, anchors spanning several floors and exterior faces count as separate fronts. Open frontages use walk-in volumes. Partial returns remain shallow where the next unit occupies the corner. Two upper windows use interior access. Their designs and proportions are interpreted. No shop depth, individual threshold, fire exit or circulation width is survey verified. The checks in fronts.py validate the geometry for overlaps beyond the jamb, six known anchor assignments and actual inclusion of every room program and scanned surface in the export.
 
 Dates and directories disagree in places. The interactive map takes priority over the printable list for placements like Express and Sandro. The [retailer listing for lululemon](https://shop.lululemon.com/stores/us/miami/miami-worldcenter) supports the west ground floor location at 129A. The printed list assigns Zadig & Voltaire to unit 113. Street View informed soffit slats, flooring, joint lines, rails, cladding and display styles. Quinto, Valentino and the coffee frontage are visual reference choices from different dates. Some small shops, kiosks, upper floor returns, back of house spaces and the garage are absent. The exterior window distribution outside the named runs is an approximation.
 
@@ -73,9 +73,9 @@ The bundled survey includes the three Eighth Street retail footprints. The slab 
 
 ## Shop access
 
-There are 95 modeled rooms across 115 frontages. Each room extends 6.65 metres behind its public face. This is a gameplay depth estimate. Twenty shallow frontage segments remain, including several corner returns and bridges. The shop count and the frontage count differ. Floor plans, doors and merchandise are approximate. Check the door and fixture coordinates in tenants.json against the geometry when changing a bay. The plates, fixed side lights, sliding leaves, partitions, counters and collision strips use local coordinates from the same frontage. Small furniture and displays do not all have independent collision.
+All 115 frontage segments now have modeled interiors. The last 20 comprise 18 direct openings and two upper display windows with side entrances. At level two, the avenue side of Apple connects through the West S room and EAST has an interior passage next to Sephora. The location of Quinto is indicated by lift signage. The restaurant on floor five is outside the model. The 6.65 m full-depth leg is a gameplay estimate. The shop count and the frontage count differ. Floor plans, doors and merchandise are approximate. Check the door and fixture coordinates in tenants.json against the geometry when changing a bay. The plates, fixed side lights, sliding leaves, partitions, counters and collision strips use local coordinates from the same frontage. Small furniture and displays do not all have independent collision.
 
-The archive verifier casts nine rays per entrance across the threshold and records any obstruction. The geometry test covers the opening. It does not prove a continuous playable route to every level. The shop fixtures use real geometry, including folded and hanging garments, service counters, shelving and illuminated cases. Some assets are still shared between stores.
+The archive verifier casts nine rays per entrance. For the last 20 it checks from 1.44 m outside to 4.9 m inside. The collider test checks the same threshold against every retail shell. The geometry test covers the opening. It does not prove a continuous playable route to every level. The shop fixtures use real geometry, including folded and hanging garments, service counters, shelving and illuminated cases. Some assets are still shared between stores.
 
 ## Character playback
 
@@ -83,14 +83,18 @@ Rebuild the fitted actor through actor.py. A stale rig can share the correct ske
 
 ### Static collision and route checks
 
-The doors, walls, floor slabs and display counters are batched by level into four collision-only meshes. They are independent of the visible material groups. Run the following from the project root with the normal BCC Python environment.
+The doors, walls, floor slabs and display counters are batched by level into four collision-only meshes. Site obstructions and stair flights use another 17 static meshes grouped by horizontal position. These meshes are independent of the visible material groups. Run the following from the project root with the normal BCC Python environment.
 
 ```sh
 python tools/bcc/test_shop_access.py
 python tools/bcc/check_gait.py "$BUILD/tyler/tyler.vrig"
-python tools/bcc/check.py "$BUILD/build.json" "$CAPTURE" "$BUILD/check" gait enter bags tumiinside jacobs
+python tools/bcc/check.py "$BUILD/build.json" "$CAPTURE" "$BUILD/check" gait enter applewalk henrywalk bags tumiinside jacobs
+python tools/bcc/tour.py "$BUILD/build.json" "$CAPTURE" "$BUILD/check" "$BUILD/tenants.json"
 ```
 
 The entry tape uses the on-foot follow controller and starts from the Eighth Street spawn. With that controller and the matching player, run `python tools/bcc/verify_entry.py "$BUILD/check" "$BUILD/tenants.json"`. It checks all 35 input-driven follow-camera samples are present and verifies the street approach and the final location behind the TUMI threshold. Use separate routes when testing legacy controllers with different yaw behavior.
 
 The gait tape records 32 samples ten ticks apart on the 120 Hz simulation clock. Use the packaged runtime trace for wall cadence. A replay shown at twelve samples per second represents simulation time.
+
+
+The additional applewalk tape runs from the same spawn between the planters to Apple on South Miami Avenue. The henrywalk tape turns east into The Henry. Add applewalk or henrywalk as the third argument of verify_entry.py to check the corresponding turn and doorway. These routes require the matching gameplay controller. The tour uses VICE_REFERENCE_CAMERA_LIST to inspect each of the twenty rooms and seven approaches. Each view uses seven fixed-camera frames with a check against the recorded position on the final frame. No Google image content is used for textures. Installed merchandise, colors, wall treatments and artwork are original interpretations. Rebuild the probes for a lighting comparison. The local preview reuses the previous eighteen captures.

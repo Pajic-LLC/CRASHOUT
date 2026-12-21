@@ -212,7 +212,7 @@ ROWS = {
     "Miami NW": [[(66, "BOSS", 12, "iron")]],
     "Miami E": [
         [(11, "VALENTINO", 13, "stone"), (26.9, "THE HENRY", 16, "denim")],
-        [(11, "Quinto", 16, "carbon")],
+        [(11, "EAST", 16, "carbon")],
     ],
     "Miami NE": [[(64, "Vuori", 12, "walnut")]],
     "Miami bridge": [[], [(85.41, "CHANEL", 14, "iron")]],
@@ -234,6 +234,29 @@ def construct(label, dest):
         lacquer=(0.65, 0.007, 0.016),
     ).items():
         material(k, rgb, 0.52)
+    material("oak", (0.72, 0.46, 0.241), 0.56)
+    # Keep coat yarn, velour and canvas off the painted wall material.
+    from kit import palette
+
+    for shade in (
+        "denim",
+        "iron",
+        "carbon",
+        "camel",
+        "blush",
+        "marine",
+        "mocha",
+        "oyster",
+        "chalk",
+        "olive",
+        "saffron",
+        "cotton",
+        "oxblood",
+        "lacquer",
+        "burgundy",
+        "celadon",
+    ):
+        material("cloth_" + shade, tuple(palette[shade].diffuse_color[:3]), 0.85)
     fontdir = Path("/System/Library/Fonts/Supplemental")
     fonts = {}
 
@@ -277,7 +300,11 @@ def construct(label, dest):
                 )
     for x, y, w, d in [(76.365, 38.51, 18.1, 12.94), (120.94, 89.78, 13.01, 15.76)]:
         a.box("silver", (x, y, 4.94), (w, d, 0.96))
-        a.box("carbon", (x, y, 7.69), (w, d - 2.9, 4.54))
+        # Preserve the far bridge envelope behind each shop.
+        if x < 100:
+            a.box("carbon", (x, 41.6, 7.69), (w, 5.0, 4.54))
+        else:
+            a.box("carbon", (124.49, y, 7.69), (6.04, d - 2.9, 4.54))
         a.box("gallery", (x, y, 10.37), (w, d, 0.68))
         for j in range(1, round(w / 1.48)):
             xx = x - w / 2 + j * w / round(w / 1.48)
@@ -285,7 +312,7 @@ def construct(label, dest):
             for dy in [-0.32, 0, 0.32]:
                 a.box("iron", (xx + 0.58, y + dy * d, 4.444), (0.195, 0.195, 0.04))
                 a.box("LED", (xx + 0.58, y + dy * d, 4.42), (0.127, 0.127, 0.011))
-    a.box("carbon", (123.34, 38.55, 2.28), (0.57, 22.4, 4.62))
+
     a.box("cement", (58.27, 40.13, 2.26), (0.85, 1.57, 4.54))
     for j in range(4):
         a.box("silver", (61.36, 38.32, 4.569 - j * 0.246), (0.115, 14.16, 0.229))
@@ -304,6 +331,8 @@ def construct(label, dest):
     ledger = []
 
     def unit(line, level, left, right, name, program, surround):
+        if line == "East S" and level == 1 and name == "SEPHORA":
+            left = 91.14
         edge, ang, _ = LINES[line]
         center = (left + right) / 2
         x, y = (center, edge) if abs(sin(ang)) < 0.5 else (edge, center)
@@ -344,6 +373,7 @@ def construct(label, dest):
                 b("nickel", (j - 4) * 1.07, 1.06, 2.28, 0.023, 0.034, 4.56)
             a.finish()
             return
+        extra = shops.crossing(line, name)
         deep = shops.available(line, level, name)
         if deep:
             ledger[-1]["modeled_depth_m"] = 6.65
@@ -374,16 +404,35 @@ def construct(label, dest):
         gate = width * side
         radius = min(1.78, width * 0.119 + 0.26)
         if deep:
-            gate = 0.0
-            radius = min(1.68, width * 0.24)
+            left_cut, right_cut = shops.returns(line, level, name)
+            gate = (left_cut - right_cut) * 0.5
+            radius = min(1.68, (width - left_cut - right_cut) * 0.24)
+            if extra:
+                ledger[-1]["returns_m"] = [left_cut, right_cut]
+                ledger[-1]["detail"] = "crossings"
             if name == "Aritzia":
                 surround, trim, ink = "stone", "walnut", "bronze"
             ledger[-1].update(entry=[gate, radius], fixtures=[])
+            if level == 1 and line in ("Miami W", "Miami E"):
+                # A secondary frontage is a window onto the street. Enter from
+                # the perpendicular interior passage, never through the air.
+                xlink, ylink = (59.57, 21.927) if name == "Apple" else (89.955, 10.987)
+                ledger[-1].update(
+                    portal=[xlink, ylink, z],
+                    approach=[0, -1],
+                    entry=[0, 1.03],
+                    access="internal",
+                )
         h = (
             3.21
             if name in ("BOSS", "CHANEL", "Apple", "ZARA")
             else rng.choice([3.08, 3.32, 3.51, 3.62])
         )
+        if "portal" in ledger[-1]:
+            pane("vitrine", gate - radius, gate + radius, 1.05, 0.09, h)
+            for i in (-1, 0, 1):
+                b(trim, gate + i * radius * 0.5, 1.052, h * 0.5, 0.039, 0.041, h)
+
         b(surround, 0, 0.34, (4.52 + h) / 2, width, 1.56, 4.52 - h)
         b("iron", 0, 0.56, h - 0.029, width, 1.15, 0.061)
         b(trim, 0, 1.14, h + 0.035, width, 0.035, 0.025)
@@ -418,7 +467,10 @@ def construct(label, dest):
                 tube(trim, (u, 0.613, 0.68), (u, 0.613, 1.78), 0.021)
                 for ht in [0.744, 1.71]:
                     tube(trim, (u, 0.613, ht), (u, 0.477, ht), 0.018)
-            b(surround, s * (width / 2 - 0.117), 0.43, h / 2, 0.234, 1.46, h)
+            if name == "EAST" and s < 0:
+                b(surround, s * (width / 2 - 0.117), 1.023, h / 2, 0.234, 0.274, h)
+            else:
+                b(surround, s * (width / 2 - 0.117), 0.43, h / 2, 0.234, 1.46, h)
         pane("vitrine", gate - radius, gate + radius, 0.495, 2.78 if deep else 0.09, h)
         b(trim, gate, 0.5, 2.75, 2 * radius, 0.107, 0.061)
         if deep:
@@ -441,21 +493,43 @@ def construct(label, dest):
                         ledger[-1]["fixtures"].append(fixture)
                 b(k, u, d, zc, w, l, t, r)
 
-            boutiques.fit(
-                name,
-                program,
-                width,
-                h,
-                gate,
-                a,
-                interior,
-                tube,
-                pane,
-                p,
-                sign,
-                ang,
-                rng,
-            )
+            if extra:
+                import crossings
+
+                crossings.fit(
+                    line,
+                    name,
+                    level,
+                    width,
+                    h,
+                    gate,
+                    left_cut,
+                    right_cut,
+                    a,
+                    interior,
+                    tube,
+                    pane,
+                    p,
+                    sign,
+                    ang,
+                    rng,
+                )
+            else:
+                boutiques.fit(
+                    name,
+                    program,
+                    width,
+                    h,
+                    gate,
+                    a,
+                    interior,
+                    tube,
+                    pane,
+                    p,
+                    sign,
+                    ang,
+                    rng,
+                )
         else:
             pane("room", gate - radius, gate + radius, 0.04, 0.09, h)
         textile = [
@@ -823,7 +897,8 @@ def construct(label, dest):
                 end = start + span / count
                 if deep:
                     if (
-                        program == 12
+                        not extra
+                        and program == 12
                         and name != "LEVI’S"
                         and span > 1.95
                         and (lo > gate or width > 12)

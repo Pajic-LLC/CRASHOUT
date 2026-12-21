@@ -15,6 +15,7 @@ SURFACES = {
     "cement": ("brushed_concrete_03", 3, 3, 0.92, 0.48),
 }
 KEYS = {
+    "oak": "deck",
     "sand": "paving",
     "pearl": "stone",
     "teak": "walnut",
@@ -44,7 +45,7 @@ def install(folder, palette, material):
         if k not in palette:
             material(k, (0.79, 0.78, 0.77))
     for k, m in palette.items():
-        key = KEYS.get(k, k)
+        key = "fabric" if k.startswith("cloth_") else KEYS.get(k, k)
         if key not in SURFACES:
             continue
         name, w, h, rough, power = SURFACES[key]
@@ -53,6 +54,7 @@ def install(folder, palette, material):
         m["surface"] = key
         m["tint"] = list(
             {
+                "oak": (0.83, 0.586, 0.332),
                 "sand": (0.99, 0.891, 0.78),
                 "pearl": (0.97, 0.941, 0.89),
                 "bark": (0.51, 0.46, 0.37),
@@ -75,6 +77,9 @@ def install(folder, palette, material):
                 "shell": (0.813, 0.832, 0.86),
             }.get(k, (0.96, 0.95, 0.94))
         )
+
+        if k.startswith("cloth_"):
+            m["tint"] = [min(1.0, c * 1.31) for c in m.diffuse_color[:3]]
 
         def node(kind, x, y):
             n = nt.nodes.new("ShaderNode" + kind)

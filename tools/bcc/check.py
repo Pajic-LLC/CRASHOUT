@@ -98,6 +98,8 @@ for name in sys.argv[4:]:
     if view not in views and view not in (
         "arrival",
         "enter",
+        "applewalk",
+        "henrywalk",
         "gait",
         "plazawalk",
         "dinner",
@@ -109,6 +111,20 @@ for name in sys.argv[4:]:
         raise ValueError(f"Unknown capture view {view}")
     if view in views:
         env["VICE_REFERENCE_FIXED_CAMERA"] = camera(*views[view])
+    if view == "henrywalk":
+        events += "2 key 38 1\n3 key 5 1\n864 key 38 0\n"
+        for i in range(6):
+            t = 866 + 9 * i
+            events += f"{t} key 32 1\n{t+2} key 32 0\n"
+        events += "926 key 38 1\n1340 key 16 1\n1400 key 16 0\n1549 key 38 0\n1550 key 5 0\n"
+        frames, stride = 25, 70
+    if view == "applewalk":
+        events += "2 key 38 1\n3 key 5 1\n543 key 38 0\n"
+        for i in range(6):
+            t = 545 + 9 * i
+            events += f"{t} key 33 1\n{t+2} key 33 0\n"
+        events += "605 key 38 1\n1090 key 38 0\n1091 key 5 0\n"
+        frames, stride = 25, 48
     if view == "enter":
         events += "2 key 38 1\n3 key 5 1\n1653 key 38 0\n"
         for start, code in [(1655, 33), (2790, 32)]:
@@ -227,7 +243,17 @@ for name in sys.argv[4:]:
         for i in (
             range(frames)
             if view
-            in ("walk", "arcade", "stairs", "promenade", "plazawalk", "enter", "gait")
+            in (
+                "walk",
+                "arcade",
+                "stairs",
+                "promenade",
+                "plazawalk",
+                "enter",
+                "applewalk",
+                "henrywalk",
+                "gait",
+            )
             else [frames - 1]
         ):
             im = Image.open(scratch / f"{i}-display.ppm")
@@ -243,6 +269,8 @@ for name in sys.argv[4:]:
                         "promenade",
                         "plazawalk",
                         "enter",
+                        "applewalk",
+                        "henrywalk",
                         "gait",
                     )
                     else ""

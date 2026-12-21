@@ -78,6 +78,20 @@ def build(label, db):
                 for yy in [80.5, 98.88]:
                     b("pearl", (121, yy, z - 0.43), (13.48, 3.4, 0.86))
                 for xx in (114.39, 127.4):
+                    if xx == 114.39 and z == 5.42:
+                        # MAC level-two portal faces the west walkway.
+                        for lo, hi in [(82.21, 88.1), (91.49, 97.19)]:
+                            b(
+                                "glass",
+                                (xx, (lo + hi) / 2, z + 0.555),
+                                (0.045, hi - lo, 1.11),
+                            )
+                            b(
+                                "nickel",
+                                (xx, (lo + hi) / 2, z + 1.13),
+                                (0.076, hi - lo, 0.051),
+                            )
+                        continue
                     b("glass", (xx, 89.7, z + 0.555), (0.045, 14.98, 1.11))
                     b("nickel", (xx, 89.7, z + 1.13), (0.076, 14.98, 0.051))
             else:

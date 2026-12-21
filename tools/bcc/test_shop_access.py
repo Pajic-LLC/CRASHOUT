@@ -1,7 +1,7 @@
 """Pure geometry regression tests for storefront collision generation."""
 
 import unittest
-from shops import collider_bounds, available, shell_mesh
+from shops import collider_bounds, available, shell_mesh, returns
 
 
 class Doors(unittest.TestCase):
@@ -75,10 +75,41 @@ class Doors(unittest.TestCase):
             with self.assertRaises(ValueError):
                 shell_mesh("bad", bad)
 
+    def test_corner_return_and_upper_window(self):
+        front = dict(
+            start=(0, 0, 0),
+            end=(12, 0, 0),
+            entry=(2.68, 1.25),
+            fixtures=[],
+            name="SANDRO",
+            run="East W",
+            returns_m=returns("East W", 1, "SANDRO"),
+        )
+
+        def solid(x, y):
+            return any(
+                a <= x <= b and c <= y <= d and e <= 1 <= f
+                for a, b, c, d, e, f in collider_bounds([front])
+            )
+
+        self.assertTrue(solid(3, 1.31))
+        self.assertFalse(solid(3, 4))
+        self.assertFalse(any(solid(8.68, j / 10) for j in range(-10, 65)))
+        front.update(
+            name="Apple",
+            run="Miami W",
+            portal=[0, 0, 0],
+            access="internal",
+            returns_m=(0, 0),
+        )
+        self.assertTrue(solid(8.68, 0))
+        self.assertFalse(solid(11.95, 4))
+        self.assertTrue(solid(11.95, 5.8))
+
     def test_shared_corners(self):
         self.assertTrue(available("East NE", 1, "DIOR"))
-        self.assertFalse(available("East E", 1, "DIOR"))
-        self.assertFalse(available("Miami bridge", 1, "CHANEL"))
+        self.assertTrue(available("East E", 1, "DIOR"))
+        self.assertTrue(available("Miami bridge", 1, "CHANEL"))
         self.assertTrue(available("North cap", 0, "Aritzia"))
 
 
