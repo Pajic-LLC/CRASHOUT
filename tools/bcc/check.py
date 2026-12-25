@@ -72,7 +72,14 @@ views = {
 }
 # The local controller follows sustained strafe input and needs a
 # compensating turn at the west stairs. Preserve the base-game tapes.
-follow = (Path(build["manifest_path"]).parent / "game/on_foot_follow.hpp").is_file()
+source_root = Path(build["manifest_path"]).parent / "game"
+shared_controls = source_root / "gameplay_controls.hpp"
+# Current builds use the exact versioned shared SDK; historical review tapes
+# still recognize their explicit old source. This is a route selection, not
+# evidence of a passed native test.
+follow = ((source_root / "on_foot_follow.hpp").is_file() or
+          (shared_controls.is_file() and
+           "#include <vice/runtime/standard_gameplay_camera.hpp>" in shared_controls.read_text(encoding="utf-8")))
 views.update(
     {
         "menswear": ((5, 1.66, -48.94), (4.4, 1.5, -53.22), 73),

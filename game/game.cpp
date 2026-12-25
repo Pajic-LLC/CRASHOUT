@@ -9,11 +9,13 @@
 #include <utility>
 #include <vice/runtime/module_api.hpp>
 #include "gameplay_controls.hpp"
+#include "vehicle_view_bindings.hpp"
+#include "radio_catalog.generated.hpp"
 namespace {
 using namespace vice::runtime::module;
 #include "foot_bindings.hpp"
 #include "secondary_bindings.hpp"
-#include "follow_camera.hpp"
+
 #include "locomotion.hpp"
 constexpr EntityId id(unsigned n) {
   EntityId v{};
@@ -109,9 +111,11 @@ class Crashout final : public Game {
     }
   }
 #endif
-  bool forward_ = false, back_ = false, left_ = false, right_ = false,
-       brake_ = false, orbit_ = false;
-  FollowCamera camera_;
+  crashout_gamepad::Controller controls_;
+  // Preregistered autonomous smoke route retains the original shared chase
+  // policy without introducing real-user input into save/restart evidence.
+  gameplay::FollowCamera smoke_camera_;
+  bool demo_=false,radio_display_failed_=false;
   Locomotion gait_;
   ArcadeAudio sound_;
   ArcadeCrowd crowd_;
@@ -198,8 +202,10 @@ public:
         c.read_vehicle(id(2), vehicle_controller) != Result::success ||
         c.read_character_attachment(id(1), carrier) != Result::success)
       return false;
-    camera_.restore(c, id(4), initial_camera, carrier.attached ? initial_car : initial_player);
-    sound_.initialize(c,id(1));
+    const bool seated=carrier.attached&&same_entity(carrier.carrier,id(2));
+    if(!controls_.camera.restore(c,id(4),initial_camera,initial_player,seated?&initial_car:nullptr)||
+       !smoke_camera_.restore(c,id(4),initial_camera,seated?initial_car:initial_player))return false;
+    controls_.set_seated(c,id(2),seated);
 #if __has_include("brickell_lighting_bindings.hpp")
     crowd_.initialize(c, brickell_lighting::transit);
 #else
@@ -273,21 +279,23 @@ public:
         return false;
     } else if (relation_result != Result::success)
       return false;
+    demo_=field(session,3).boolean!=0;
     ++field(session, 1).integer;
     if (!fact(c, 1, id(5), session))
       return false;
     c.log(LogLevel::info,
           "CRASHOUT First Block: WASD/arrows move or drive, E enter/exit, F "
           "talk, Space brake. Prototype content.");
-    return c.set_component(id(5), session) == Result::success;
+    if(c.set_component(id(5), session)!=Result::success)return false;
+    sound_.initialize(c,id(1));
+    return true;
   }
   void on_event(Context &c, const Event &e) override {
-    if (e.kind == EventKind::window_focus_changed && !(e.flags & 1U))
-      forward_ = back_ = left_ = right_ = brake_ = orbit_ = false;
-    if (e.kind == EventKind::mouse_button && e.code == 1U)
-      orbit_ = (e.flags & 1U) != 0;
-    if (e.kind == EventKind::mouse_move && orbit_)
-      camera_.orbit(static_cast<float>(e.delta_x)*.003F, static_cast<float>(e.delta_y)*.002F);
+    if(demo_)return;
+    CharacterAttachmentSnapshot seat{};
+    const bool seated=c.read_character_attachment(id(1),seat)==Result::success&&seat.attached&&same_entity(seat.carrier,id(2));
+    controls_.set_seated(c,id(2),seated);
+    if(controls_.event(c,e,seated&&sound_.admitted(),id(1)))return;
     if (e.kind != EventKind::key)
       return;
     const auto k = static_cast<Key>(e.code);
@@ -301,29 +309,8 @@ public:
       if (k == Key::j && has_studs) toggle_finish(c, gold_, 8657, 8683, 8772);
       if (k == Key::k) toggle_finish(c, indigo_, 8653, 8761, 8771);
 #endif
-      if(k==Key::q) camera_.orbit(-.26179939F,0);
-      if(k==Key::r) camera_.orbit(.26179939F,0);
-      if(k==Key::c) camera_.zoom();
-      if(k==Key::g) gait_.toggle_jog();
-      if(k==Key::t) sound_.next_station(c);
-      if(k==Key::b) camera_.shoulder();
-      if(k==Key::z) camera_.change_fov(-.06981317F);
-      if(k==Key::x) camera_.change_fov(.06981317F);
-      if(k==Key::v || k==Key::n) {
-        EntitySnapshot actor;
-        if(c.read_entity(id(1),actor)==Result::success) camera_.inspect(actor,k==Key::n);
-      }
+      if(k==Key::g) controls_.toggle_jog();
     }
-    if (k == Key::w || k == Key::up)
-      forward_ = down;
-    if (k == Key::s || k == Key::down)
-      back_ = down;
-    if (k == Key::a || k == Key::left)
-      left_ = down;
-    if (k == Key::d || k == Key::right)
-      right_ = down;
-    if (k == Key::space)
-      brake_ = down;
     if (k == Key::e && down && !(e.flags & 2U))
       toggle(c);
     if (k == Key::f && down && !(e.flags & 2U)) {
@@ -337,16 +324,37 @@ public:
   }
   void on_update(Context &c, double seconds) override {
     ComponentData session, condition;
-    EntitySnapshot player, car;
+    EntitySnapshot player, car, view;
     CharacterAttachmentSnapshot attachment;
     VehicleSnapshot vehicle;
     if (c.read_component(id(5), id(4000), session) != Result::success ||
         c.read_component(id(2), id(4001), condition) != Result::success ||
         c.read_entity(id(1), player) != Result::success ||
         c.read_entity(id(2), car) != Result::success ||
+        c.read_entity(id(4), view) != Result::success ||
         c.read_character_attachment(id(1), attachment) != Result::success ||
-        c.read_vehicle(id(2), vehicle) != Result::success)
-      return;
+        c.read_vehicle(id(2), vehicle) != Result::success){
+      controls_.set_seated(c,id(2),false);controls_.invalidate();return;
+    }
+    demo_=field(session,3).boolean!=0;
+    auto seated=attachment.attached&&same_entity(attachment.carrier,id(2));
+    crashout_gamepad::PadActions actions{};
+    if(!demo_){
+      controls_.set_seated(c,id(2),seated);
+      if(std::exchange(radio_display_failed_,false))controls_.cancel_radio();
+      actions=controls_.sample(c,seated&&sound_.admitted(),sound_);
+      if(actions.mount){
+        toggle(c);
+        if(c.read_character_attachment(id(1),attachment)!=Result::success||
+           c.read_entity(id(1),player)!=Result::success)return;
+        seated=attachment.attached&&same_entity(attachment.carrier,id(2));
+        controls_.set_seated(c,id(2),seated);
+        actions.jump=false;
+      }
+      controls_.camera.sync_seat(view,player,seated?&car:nullptr);
+      if(actions.cycle)(void)controls_.camera.cycle(controls_.radio_owns());
+      if(actions.talk&&!seated){if(talk(c,session,condition))sound_.reply(c,id(3));}
+    }
     // Damage is CRASHOUT meaning applied to a real generic VICE contact, never
     // a distance trigger.
     bool touching = false;
@@ -385,6 +393,8 @@ public:
     CharacterSnapshot locomotion;
     if(c.read_character(id(1),locomotion)!=Result::success) return;
     const float dt=static_cast<float>(std::clamp(seconds,0.,.25));
+    if(!std::isfinite(dt)||dt<=0)return;
+    if(!demo_)controls_.advance_camera(locomotion,seated?&car:nullptr,dt);
     const auto walk=[&](Vector3 desired) {
       // Accelerate from authoritative measured velocity, including external contacts.
       Vector3 v{locomotion.velocity.x-locomotion.ground_velocity.x,0,locomotion.velocity.z-locomotion.ground_velocity.z};
@@ -433,23 +443,10 @@ public:
         checked(c, walk({}), session);
         checked(c, c.control_vehicle(id(2), 0, 0, 1), session);
       }
-    } else if (attachment.attached)
-      checked(c,
-              c.control_vehicle(id(2), float(forward_) - float(back_),
-                                float(right_) - float(left_),
-                                brake_ ? 1.F : 0.F),
-              session);
-    else {
-      float f = float(forward_) - float(back_),
-            s = float(right_) - float(left_);
-
-      const float yaw = camera_.heading();
-      const float walk_speed = gait_.speed(brake_) / std::max(1.F, std::hypot(f, s));
-      checked(
-          c,
-          walk({walk_speed * (f * std::sin(yaw) - s * std::cos(yaw)), 0,
-                walk_speed * (f * std::cos(yaw) + s * std::sin(yaw))}),
-          session);
+    } else if (seated) {
+      checked(c,controls_.drive(c,id(2),vehicle,car,dt),session);
+    } else if(!attachment.attached) {
+      checked(c,controls_.walk(c,id(1),locomotion,dt,actions.jump),session);
     }
     const float actual_speed=std::hypot(locomotion.velocity.x,locomotion.velocity.z);
     const float gait_speed=std::hypot(locomotion.velocity.x-locomotion.ground_velocity.x,
@@ -511,20 +508,43 @@ public:
       if(speed>12){velocity.x*=12/speed;velocity.y*=12/speed;velocity.z*=12/speed;}
       checked(c,c.set_body_velocity(id(binding.entity),velocity,{error.x*gain,error.y*gain,error.z*gain}),session);
     }
-    checked(c, camera_.update(c, id(4), attachment.attached ? id(2) : id(1),
-                              attachment.attached ? car : player, attachment.attached != 0, dt),
-            session);
-    sound_.update(c,id(1),car,locomotion,attachment.attached != 0,dt);
+    if(demo_){
+      checked(c,smoke_camera_.update(c,id(4),attachment.attached?id(2):id(1),
+                attachment.attached?car:player,attachment.attached!=0,dt),session);
+    }else{
+      // Legacy opt-in detached six-pane M3 geometry remains a game binding,
+      // not an engine camera workaround. Use the authored interior only after
+      // the complete original pane contract; otherwise original bonnet eye.
+      const bool cockpit=crashout_gamepad::follow_glass(c,car,{id(8790),id(8791),id(8792),id(8793),id(8794),id(8795)});
+      const auto anchors=crashout_gamepad::view_anchors(c,id(1),locomotion,attachment,seated?&car:nullptr,cockpit);
+      checked(c,controls_.camera.apply(c,id(4),id(1),view,player,seated?&car:nullptr,anchors,dt),session);
+    }
+    sound_.update(c,id(1),car,locomotion,seated,dt);
     crowd_.update(c,player,dt);
     checked(c, c.set_component(id(2), condition), session);
     (void)c.set_component(id(5), session);
   }
   void on_frame(Context &, Frame &f) override {
     f.clear_color = {.3F, .57F, .72F, 1};
+    auto view=sound_.view(!demo_&&controls_.seated()&&controls_.radio_active(),controls_.radio_preview());
+    bool presented=false;
+    try{
+      const auto result=vice::runtime::radio_ui::present(view);
+      presented=result==vice::runtime::radio_ui::PresentResult::presented;
+      if(view.visible&&result==vice::runtime::radio_ui::PresentResult::unavailable)vice::runtime::radio_ui::shutdown();
+    }catch(...){
+      // Native presentation failure must not leave a stale wheel or focus
+      // effect; the authoritative next update cancels, not retunes.
+      vice::runtime::radio_ui::shutdown();
+    }
+    if(view.visible&&!presented)radio_display_failed_=true;
+    controls_.note_radio_presentation(view.visible&&presented);
+    vice::runtime::radio_ui::request_focus(f,presented);
   }
+  void on_stop(Context &) override {vice::runtime::radio_ui::shutdown();}
 };
 } // namespace
 extern "C" VICE_GAME_MODULE_EXPORT bool vice_game_module_load(std::uint32_t version,
   const vice::runtime::module::HostApi* host,vice::runtime::module::ModuleApi* out) noexcept {
-  return vice::runtime::module::detail::load<Crashout>(version,host,out) && crashout_gamepad::wrap(out);
+  return vice::runtime::module::detail::load<Crashout>(version,host,out);
 }

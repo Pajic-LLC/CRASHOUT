@@ -1,254 +1,191 @@
-// Noncombat controls shared by the current CRASHOUT module and legacy packaged entry point.
-// Preserve original character/vehicle rules, camera collision solver, gamepad radio and saves.
+// Game-specific input-to-role bindings. VICE owns native sampling, camera,
+// movement, steering, radio selection, and lamp policy; no private poller.
 #pragma once
+#include <vice/runtime/standard_gameplay_camera.hpp>
+#include <vice/runtime/radio/wheel_selection.hpp>
+#include <vice/runtime/radio/native_wheel.hpp>
 #include <vice/runtime/module_api.hpp>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
-#include <new>
-#include "radio_pad.hpp"
-#include "driving_dynamics.hpp"
-#include "on_foot_follow.hpp"
-#include "ego_camera.hpp"
+
+#ifndef VICE_GAME_SDK_VEHICLE_LAMP_DRIVER_V1
+#error "CRASHOUT requires the versioned VICE shared vehicle lamp SDK"
+#endif
+
 namespace crashout_gamepad {
 using namespace vice::runtime::module;
-using Pad=crashout_radio_native::Pad;
-constexpr float pi=3.14159265359f;
-inline float wrap_angle(float angle){return std::remainder(angle,2*pi);}
+namespace gp=vice::runtime::module::gameplay;
+namespace radio=vice::runtime::radio_ui;
 inline EntityId ent(unsigned n){EntityId i{};i.bytes[0]=0xc9;i.bytes[6]=0x40;i.bytes[8]=0x80;for(int j=0;j<4;++j)i.bytes[15-j]=static_cast<unsigned char>(n>>(8*j));return i;}
 inline bool same(EntityId a,EntityId b){return std::memcmp(a.bytes,b.bytes,16)==0;}
-inline float heading(const EntitySnapshot &e){auto q=e.rotation;return std::atan2(2.f*(q[3]*q[1]+q[0]*q[2]),1.f-2.f*(q[1]*q[1]+q[2]*q[2]));}
-inline float trigger(float x){return std::clamp((x-.045f)/.955f,0.f,1.f);}
-struct Stick{float x,y;};
-inline Stick stick(float x,float y,float dead=.16f){
- const float l=std::hypot(x,y);if(!(l>dead))return {};
- const float f=std::min(1.f,(l-dead)/(1.f-dead))/l;
- return {x*f,y*f};
-}
-struct Controller {
- ModuleApi base{};Pad pad{},last{}; bool focused=true,ready=false,seated=false,has_yaw=false,mouse=false,keyboard_wheel=false,ignore_look=false,jump=false;
- bool demo=false,previous_seat=false;
- float desired_yaw=0,desired_pitch=-.094f,quiet=0,dt=0;
- crashout_drive::Handling handling;
- FootFollow foot;
- EgoCamera ego;
- const HostApi *native=nullptr;
- static inline thread_local Controller* active=nullptr;
- void dispatch(const HostApi*h,const Event&e){base.event(base.state,h,&e);}
- void mousebutton(const HostApi*h,bool down){Event e{};e.kind=EventKind::mouse_button;e.code=1;e.flags=down?1:0;dispatch(h,e);}
- void orbit(const HostApi*h,float yaw,float pitch){
-   if(std::abs(yaw)+std::abs(pitch)<1e-7f)return;
-   const float newpitch=std::clamp(desired_pitch+pitch,-.48f,.12f);
-   Event e{};e.kind=EventKind::mouse_move;e.delta_x=yaw/.003f;e.delta_y=(newpitch-desired_pitch)/.002f;
-   if(!mouse)mousebutton(h,true);dispatch(h,e);if(!mouse)mousebutton(h,false);
-   desired_yaw=wrap_angle(desired_yaw+yaw);desired_pitch=newpitch;
- }
- void key(const HostApi*h,Key k){Event e{};e.kind=EventKind::key;e.code=static_cast<unsigned>(k);e.flags=1;dispatch(h,e);e.flags=0;dispatch(h,e);}
- // The native render-frame callback is read-only. Poll there, but deliver
- // discrete gameplay actions exactly once from the next writable sim tick.
- // Keep separate taps in order even if several render frames precede a tick.
- Key pending_keys[8]{}; unsigned pending_count=0;
- void queue_key(Key k){if(pending_count<8)pending_keys[pending_count++]=k;}
- void dispatch_pending(const HostApi*h){
-   const unsigned n=pending_count;pending_count=0;
-   for(unsigned i=0;i<n;++i){
-     if(pending_keys[i]==Key::c)cycle(h);
-     else key(h,pending_keys[i]);
-   }
- }
- template<class Upstream>
- void frame_input(const HostApi*h,const Pad& p,Upstream&& upstream){
-   crashout_radio_native::ScopedFramePad snapshot(p);
-   sample(h,p);
-   upstream();
- }
- void sample(const HostApi*,Pad p){
-   if(!p.connected||!focused){pending_count=0;ready=false;pad=last={};jump=false;return;}
-   if(!ready){last=p;pad={};if(!p.north&&!p.off&&!p.view&&!p.action&&!p.hold&&!p.look_back && trigger(p.rt)==0 && trigger(p.lt)==0 && std::hypot(p.move_x,p.move_y)<.16f)ready=true;return;}
-   pad=p;
-   const bool wheel=seated&&(p.hold||last.hold||keyboard_wheel);
-   if(wheel){ignore_look=true;jump=false;}
-   else{
-     if(p.north&&!last.north)queue_key(Key::e);
-     if(p.action&&!last.action&&!seated)queue_key(Key::f);
-     if(p.view&&!last.view)queue_key(Key::c);
-     if(p.off&&!last.off&&!seated)jump=true;
-   }
-   if(ignore_look&&!wheel&&std::hypot(p.x,p.y)<.20f)ignore_look=false;
-   last=p;
- }
- void cycle(const HostApi*h){
-   if(keyboard_wheel||(seated&&pad.hold))return;
-   foot.inspector=false;
-   ego.mode=(ego.mode+1)%4;
-   if(ego.active())ego.initialize(desired_yaw);
-   else key(h,Key::c); // Each third-person state uses the existing zoom behavior.
-   const char* label=ego.active()?"First-person camera":ego.mode==0?"Standard camera":ego.mode==1?"Wide camera":"Close camera";
-   Context(h).log(LogLevel::info,label);
- }
- void event(const HostApi*h,const Event &e){
-   if(focused&&e.kind==EventKind::key&&static_cast<Key>(e.code)==Key::c){
-     if((e.flags&3)==1)cycle(h);
-     return;
-   }
-   if(focused&&ego.active()&&!keyboard_wheel&&(!seated||!pad.hold)){
-     if(e.kind==EventKind::mouse_move){
-       ego.aim(static_cast<float>(-e.delta_x)*.003f,static_cast<float>(-e.delta_y)*.002f,seated);return;
-     }
-     if(e.kind==EventKind::key){
-       const auto k=static_cast<Key>(e.code);
-       if(k==Key::q||k==Key::r){if((e.flags&3)==1)ego.aim(k==Key::q?-.26179939f:.26179939f,0.f,seated);return;}
-       if(k==Key::v||k==Key::n||k==Key::b)return;
-     }
-   }
-   if(e.kind==EventKind::window_focus_changed)foot.unfocus();
-   if(focused&&e.kind==EventKind::key){
-     const auto k=static_cast<Key>(e.code);bool down=e.flags&1,edge=(e.flags&3)==1;
-     constexpr std::array<Key,8> dirs={Key::w,Key::s,Key::a,Key::d,Key::up,Key::down,Key::left,Key::right};
-     for(size_t i=0;i<dirs.size();++i)if(k==dirs[i])foot.keys[i]=down;
-     if(k==Key::space)foot.sprint=down;
-     if(edge&&k==Key::g)foot.jog=!foot.jog;
-     if(edge&&(k==Key::q||k==Key::r))foot.manual();
-     if(edge&&!seated&&(k==Key::v||k==Key::n))foot.inspector=!foot.inspector;
-     if(edge&&k==Key::c)foot.inspector=false;
-   }
-   if(e.kind==EventKind::window_focus_changed){pending_count=0;focused=(e.flags&1)!=0;mouse=false;ready=false;pad=last={};keyboard_wheel=false;jump=false;handling.reset();}
-   if(e.kind==EventKind::mouse_button&&e.code==1)mouse=(e.flags&1)!=0;
-   if(e.kind==EventKind::key){
-     auto k=static_cast<Key>(e.code);if(k==Key::t){keyboard_wheel=seated&&(e.flags&1)!=0;if(keyboard_wheel)ignore_look=true;}
-     if(focused && !keyboard_wheel && !pad.hold && (e.flags&3)==1 && (k==Key::q||k==Key::r)){desired_yaw=wrap_angle(desired_yaw+(k==Key::q?-.26179939f:.26179939f));quiet=0;}
-   }
-   if(e.kind==EventKind::mouse_move&&focused&&mouse&&!keyboard_wheel&&!pad.hold){
-     Event m=e;m.delta_x=-e.delta_x;m.delta_y=-e.delta_y;
-     if(std::abs(m.delta_x)+std::abs(m.delta_y)>0){
-       quiet=0;foot.manual();desired_yaw=wrap_angle(desired_yaw+static_cast<float>(m.delta_x)*.003f);
-       desired_pitch=std::clamp(desired_pitch+static_cast<float>(m.delta_y)*.002f,-.48f,.12f);
-     }
-     dispatch(h,m);return;
-   }
-   dispatch(h,e);
- }
- void advance(const HostApi*h,float delta){
-   native=h;dt=std::clamp(delta,0.f,.25f);Context c(h);
-   // A render poll may queue Y or View just before another render poll opens
-   // the radio. Withdraw those unsent game actions once the picker owns input.
-   if(focused&&!(seated&&(keyboard_wheel||pad.hold)))dispatch_pending(h);
-   else pending_count=0;
-   CharacterAttachmentSnapshot seat{};EntitySnapshot car{},cam{};
-   if(c.read_character_attachment(ent(1),seat)!=Result::success||c.read_entity(ent(4),cam)!=Result::success){base.update(base.state,h,delta);return;}
-   const bool car_valid=c.read_entity(ent(2),car)==Result::success;
-   seated=seat.attached&&same(seat.carrier,ent(2))&&car_valid;
-   ComponentData session{};demo=false;
-   if(c.read_component(ent(5),ent(4000),session)==Result::success)for(unsigned i=0;i<session.field_count;++i)if(session.fields[i].id==3)demo=session.fields[i].boolean!=0;
-   if(demo){base.update(base.state,h,delta);previous_seat=seated;return;}
-   const bool first_pose=!has_yaw;
-   if(first_pose || seated!=previous_seat){desired_yaw=seated?heading(car):wrap_angle(heading(cam)-pi);has_yaw=true;quiet=0;handling.reset();jump=false;foot.reset();}
-   const bool transition=seated!=previous_seat;
-   bool entered=seated&&!previous_seat;previous_seat=seated;
-   if(ego.active()&&(transition||first_pose)){
-     EntitySnapshot p{};
-     ego.initialize(seated?heading(car):(first_pose?desired_yaw:
-       (c.read_entity(ent(1),p)==Result::success?heading(p):desired_yaw)));
-   }
-   if(!ego.active())ego.restore(c,ent(4));
-   const bool owning=seated&&(keyboard_wheel||pad.hold);
-   auto move=stick(pad.move_x,pad.move_y); const bool analog=move.x||move.y;
-   const float forward=analog?move.y:foot.kb_y(), strafe=analog?move.x:foot.kb_x();
-   if(!seated&&focused&&!ego.active())foot.input(strafe,forward,desired_yaw,dt);
-   if(ego.active()&&focused&&!owning&&!entered){
-     auto look=ignore_look?Stick{}:stick(pad.x,pad.y,.16f);
-     if(look.x||look.y)ego.aim(-look.x*std::abs(look.x)*3.1f*dt,look.y*std::abs(look.y)*1.62f*dt,seated);
-     ego.idle(dt,seated,pad.look_back,look.x||look.y);
-   }
-   if(!ego.active()&&focused&&!owning&&!entered){
-     auto look=ignore_look?Stick{}:stick(pad.x,pad.y,.16f);
-     if(seated&&pad.look_back){orbit(h,wrap_angle(heading(car)+pi-desired_yaw)*-std::expm1(-dt*14.f),0);quiet=1.4f;}
-     else if(look.x||look.y){quiet=0;foot.manual();orbit(h,-look.x*std::abs(look.x)*3.3f*dt,look.y*std::abs(look.y)*1.5f*dt);}
-     else if(seated){
-       quiet+=dt;
-       if(quiet>.9f){
-         const float speed=std::hypot(car.linear_velocity.x,car.linear_velocity.z);
-         const float gain=-std::expm1(-dt*std::clamp(2.5f+speed*.08f,2.5f,4.3f));
-         orbit(h,wrap_angle(heading(car)-desired_yaw)*gain,(-.094f-desired_pitch)*gain);
-       }
-     }
-   }
-   if(!ego.active()&&!seated&&focused){
-     CharacterSnapshot actor{};
-     if(c.read_character(ent(1),actor)==Result::success){
-       const bool looking=mouse||(!ignore_look&&(stick(pad.x,pad.y).x||stick(pad.x,pad.y).y));
-       const auto turn=foot.follow(desired_yaw,desired_pitch,actor.velocity.x-actor.ground_velocity.x,
-         actor.velocity.z-actor.ground_velocity.z,forward,dt,looking);
-       if(turn.yaw||turn.pitch)orbit(h,turn.yaw,turn.pitch);
-     }
-   }
-   HostApi routed{};std::memcpy(&routed,h,std::min<size_t>(sizeof(routed),h->size));routed.size=std::min<std::uint32_t>(sizeof(routed),h->size);
-   if(routed.control_vehicle)routed.control_vehicle=vehicle;
-   if(routed.control_character)routed.control_character=character;
-   Controller *old=active;active=this;base.update(base.state,&routed,delta);active=old;
-   // The six IDs are only authored for the opt-in detached BMW cockpit panes.
-   const bool cockpit=car_valid&&EgoCamera::follow_glass(c,car,{ent(8790),ent(8791),ent(8792),ent(8793),ent(8794),ent(8795)});
-   if(ego.active())(void)ego.apply(c,ent(4),ent(1),seat,seated?&car:nullptr,cockpit);
-   jump=false;native=nullptr;
- }
- static Result vehicle(void*ctx,EntityId id,float throttle,float steer,float brake)noexcept{
-   auto &s=*active;
-   if(s.seated&&same(id,ent(2))){
-     Context c(s.native);VehicleSnapshot car{}; EntitySnapshot body{};
-     if(c.read_vehicle(id,car)==Result::success){
-       if(c.read_entity(id,body)==Result::success){
-         float h=heading(body);
-         s.handling.observe(body.linear_velocity.x*std::cos(h)-body.linear_velocity.z*std::sin(h),body.angular_velocity.y);
-       }
-       auto st=stick(s.pad.move_x,s.pad.move_y);
-       auto cmd=s.handling.update(s.dt,car.forward_speed,std::max(std::max(throttle,0.f),trigger(s.pad.rt)),
-         std::max(std::max(-throttle,0.f),trigger(s.pad.lt)),std::clamp(steer+st.x,-1.f,1.f),brake>.5f||s.pad.rb);
-       return s.native->control_vehicle(ctx,id,cmd.throttle,cmd.steer,cmd.brake);
-     }
-   }
-   return s.native->control_vehicle(ctx,id,throttle,steer,brake);
- }
- static Result character(void*ctx,EntityId id,Vector3 delta,float initialJump)noexcept{
-   auto &s=*active;
-   if(!s.seated&&same(id,ent(1))&&s.focused){
-     auto v=stick(s.pad.move_x,s.pad.move_y);
-     const bool analog=v.x||v.y;
-     // Match the sidecar's authored walk/jog/sprint speeds and acceleration for keyboard.
-     // Only override keyboard when its original camera-relative basis actually diverges.
-     const bool kb=!analog&&(s.foot.kb_x()||s.foot.kb_y())&&(s.ego.active()||(s.foot.moving&&std::abs(wrap_angle(s.foot.basis-s.desired_yaw))>.0001f));
-     if(kb){v={s.foot.kb_x(),s.foot.kb_y()};float n=std::max(1.f,std::hypot(v.x,v.y));v.x/=n;v.y/=n;}
-     if(v.x||v.y||s.jump){
-       Context c(s.native);CharacterSnapshot actor{};
-       if(c.read_character(id,actor)==Result::success){
-         if(v.x||v.y){
-           float mag=std::min(1.f,std::hypot(v.x,v.y));
-           const float speed=kb?(s.foot.sprint?4.1f:s.foot.jog?2.43f:1.28f):s.pad.south?4.1f:(1.28f+1.15f*std::clamp((mag-.62f)/.38f,0.f,1.f));
-           float h=s.ego.active()?s.ego.yaw:(s.foot.moving?s.foot.basis:s.desired_yaw),wx=speed*(v.y*std::sin(h)-v.x*std::cos(h)),wz=speed*(v.y*std::cos(h)+v.x*std::sin(h));
-           float vx=actor.velocity.x-actor.ground_velocity.x,vz=actor.velocity.z-actor.ground_velocity.z;
-           float dx=wx-vx,dz=wz-vz,len=std::hypot(dx,dz);
-           float step=len>0?std::min(1.f,(kb?(vx*wx+vz*wz<0?5.2f:3.15f):(vx*wx+vz*wz<0?7.f:5.f))*s.dt/len):0;
-           delta={vx+dx*step,0,vz+dz*step};
-         }
-         if(s.jump&&actor.ground_state==CharacterGroundState::grounded)initialJump=4.4f;
-       }
-     }
-   }
-   return s.native->control_character(ctx,id,delta,initialJump);
- }
+
+struct PadActions {bool mount=false,talk=false,cycle=false,jump=false;};
+
+class Controller {
+    gp::Handling handling_;
+    VehicleLampDriver lamps_;
+    radio::KeyboardWheel radio_keys_;
+    radio::Selector radio_selection_;
+    std::array<bool,8> keys_{};
+    bool focused_=true,seated_=false,space_=false,jog_=false,radio_presented_=false;
+    bool lamp_key_held_=false,lamp_key_edge_=false,lamp_pad_edge_=false;
+    GamepadSnapshot pad_{};
+    std::uint64_t previous_sequence_=0;
+    bool seen_sequence_=false,pad_ready_=false;
+    static constexpr auto buttons_mask=(1U<<14U)-1U;
+
+    [[nodiscard]] static bool valid_pad(const GamepadSnapshot& p) noexcept {
+        auto s=[](float a){return std::isfinite(a)&&a>=-1.F&&a<=1.F;};
+        auto t=[](float a){return std::isfinite(a)&&a>=0.F&&a<=1.F;};
+        return p.size>=sizeof(p)&&p.connected==1&&p.focused==1&&p.armed==1&&p.sequence!=0&&p.reserved==0&&
+            ((p.buttons|p.pressed|p.released)&~buttons_mask)==0&&s(p.left_x)&&s(p.left_y)&&s(p.right_x)&&s(p.right_y)&&
+            t(p.left_trigger)&&t(p.right_trigger);
+    }
+    [[nodiscard]] bool held(GamepadButton b) const noexcept {return (pad_.buttons&gamepad_mask(b))!=0;}
+    void clear_lamp_edges() noexcept {lamp_key_edge_=lamp_pad_edge_=false;}
+    [[nodiscard]] gp::Stick keyboard_move() const noexcept {
+        return {float(keys_[3]||keys_[7])-float(keys_[2]||keys_[6]),
+                float(keys_[0]||keys_[4])-float(keys_[1]||keys_[5])};
+    }
+public:
+    gp::CameraController camera;
+    [[nodiscard]] bool seated()const noexcept{return seated_;}
+    [[nodiscard]] bool focused()const noexcept{return focused_;}
+    [[nodiscard]] bool radio_active()const noexcept{return radio_selection_.active();}
+    // Frame callback records only a successfully presented native view for
+    // this exact opening; no tune is allowed before any actual visible frame.
+    void note_radio_presentation(bool presented) noexcept {radio_presented_=radio_selection_.active()&&presented;}
+
+    [[nodiscard]] int radio_preview()const noexcept{return radio_selection_.preview();}
+    [[nodiscard]] bool radio_owns()const noexcept{return radio_keys_.owns_input()||radio_selection_.owns_input();}
+    [[nodiscard]] bool jog()const noexcept{return jog_;}
+    void toggle_jog()noexcept{jog_=!jog_;}
+
+    void set_seated(Context& c,EntityId vehicle,bool next) noexcept {
+        if(seated_==next)return;
+        if(seated_&&!next)lamps_.release(c,vehicle);
+        seated_=next;handling_.reset();clear_lamp_edges();
+        if(!next){radio_keys_.reset();radio_selection_.cancel();radio_presented_=false;}
+    }
+
+    // Writable event callback. The wheel owns its keys/mouse only after a
+    // real admitted scene/provider. Unrelated game actions remain in game.cpp.
+    bool event(Context& c,const Event& e,bool eligible,EntityId actor) noexcept {
+        using E=EventKind;using K=Key;
+        if(e.kind==E::window_focus_changed){
+            focused_=(e.flags&1U)!=0;keys_.fill(false);space_=false;pad_={};pad_ready_=false;
+            clear_lamp_edges();lamp_key_held_=false;handling_.reset();camera.reset_input();radio_selection_.cancel();radio_presented_=false;
+            (void)radio_keys_.event(e,false,false);return true;
+        }
+        if(!focused_)return true;
+        if(radio_keys_.event(e,eligible,radio_selection_.owner()==radio::Owner::pad))return true;
+        const bool owns=radio_owns();
+        if(e.kind==E::mouse_button&&e.code==1U){
+            const bool down=(e.flags&1U)!=0;
+            if(!down||!owns)camera.mouse_button(down);
+            return true;
+        }
+        if(e.kind==E::mouse_move){camera.mouse_move(float(e.delta_x),float(e.delta_y),owns);return true;}
+        if(e.kind!=E::key)return false;
+        const auto k=static_cast<K>(e.code);const bool down=(e.flags&1U)!=0,fresh=down&&(e.flags&2U)==0;
+        constexpr std::array<K,8> dirs={K::w,K::s,K::a,K::d,K::up,K::down,K::left,K::right};
+        for(unsigned i=0;i<dirs.size();++i)if(dirs[i]==k){keys_[i]=down;return true;}
+        if(k==K::space){space_=down;return true;}
+        if(k==K::l){if(fresh&&!lamp_key_held_&&seated_&&!owns)lamp_key_edge_=!lamp_key_edge_;lamp_key_held_=down;return true;}
+        if(!fresh)return false;
+        if(k==K::c){(void)camera.cycle(owns);return true;}
+        if(k==K::q||k==K::r){camera.nudge(k==K::q?-.26179939F:.26179939F,owns);return true;}
+        if(k==K::b){if(!owns)camera.shoulder();return true;}
+        if(k==K::z||k==K::x){(void)camera.change_fov(k==K::z?-.06981317F:.06981317F,owns);return true;}
+        if(k==K::v||k==K::n){EntitySnapshot snapshot{};if(!owns&&c.read_entity(actor,snapshot)==Result::success)(void)camera.inspect(snapshot,k==K::n,owns);return true;}
+        return owns; // no interaction/action can leak through a modal picker
+    }
+
+    // One engine-owned authoritative sample per simulation update. No local
+    // GameController/XInput, no frame poll and no synthetic action release.
+    template<class Receiver> PadActions sample(Context& c,bool eligible,Receiver& receiver) noexcept {
+        GamepadSnapshot p{};
+        if(c.read_gamepad(p)!=Result::success)p={};
+        const bool valid=focused_&&valid_pad(p);
+        const bool fresh=valid&&(!seen_sequence_||(p.sequence>previous_sequence_&&p.sequence-previous_sequence_==1));
+        if(p.sequence&&(!seen_sequence_||p.sequence>previous_sequence_)){previous_sequence_=p.sequence;seen_sequence_=true;}
+        // A repeated/gapped/unavailable transport cannot supply held motion
+        // or replay an edge. Observe a fresh physical neutral before rearming
+        // this consumer even if the host's earlier armed bit was still set.
+        bool usable=false,neutral=false;
+        if(!fresh)pad_ready_=false;
+        else if(pad_ready_)usable=true;
+        else{
+            neutral=p.buttons==0&&p.pressed==0&&p.released==0&&std::hypot(p.left_x,p.left_y)<=.15F&&
+                std::hypot(p.right_x,p.right_y)<=.15F&&p.left_trigger<=.045F&&p.right_trigger<=.045F;
+            if(neutral)pad_ready_=true;
+        }
+        pad_=usable?p:GamepadSnapshot{};
+        if(!usable){
+            clear_lamp_edges_pad();
+            if(neutral){p.pressed=p.released=0;} // neutral may arm radio, never an action
+            else p.connected=p.focused=p.armed=0; // cancels stale pad-owned wheel
+        }
+        const bool radio_eligible=eligible&&focused_;
+        if(!radio_selection_.active())radio_presented_=false;
+        const auto k=radio_keys_.take(radio_eligible,radio_selection_.owner()==radio::Owner::pad);
+        if(auto choice=radio_selection_.keyboard(k,radio_eligible,receiver.tuned(),receiver);choice&&radio_presented_)
+            (void)receiver.select(c,*choice);
+        if(auto choice=radio_selection_.gamepad(p,radio_eligible,receiver.tuned(),receiver);choice&&radio_presented_)
+            (void)receiver.select(c,*choice);
+        if(!radio_selection_.active())radio_presented_=false;
+        PadActions actions{};
+        if(!usable||radio_owns()){if(radio_owns())clear_lamp_edges();return actions;}
+        auto edge=[&](GamepadButton b){return (p.pressed&gamepad_mask(b))!=0;};
+        actions.mount=edge(GamepadButton::face_north);actions.cycle=edge(GamepadButton::view);
+        actions.talk=!seated_&&edge(GamepadButton::dpad_right);
+        actions.jump=!seated_&&edge(GamepadButton::face_west);
+        if(seated_&&edge(GamepadButton::dpad_up))lamp_pad_edge_=!lamp_pad_edge_;
+        return actions;
+    }
+    void clear_lamp_edges_pad() noexcept {lamp_pad_edge_=false;}
+    void cancel_radio() noexcept {radio_keys_.reset();radio_selection_.cancel();radio_presented_=false;camera.reset_input();}
+    void invalidate() noexcept {keys_.fill(false);space_=false;pad_={};pad_ready_=false;lamp_key_held_=false;clear_lamp_edges();handling_.reset();cancel_radio();}
+
+
+    [[nodiscard]] gp::Stick movement() const noexcept {
+        if(!focused_)return {};
+        const auto analog=gp::shape_stick(pad_.left_x,pad_.left_y);
+        return (analog.x||analog.y)?analog:gp::normalize_demand(keyboard_move());
+    }
+    [[nodiscard]] bool analog_movement() const noexcept {const auto v=gp::shape_stick(pad_.left_x,pad_.left_y);return v.x!=0||v.y!=0;}
+    [[nodiscard]] gp::Stick measured(const CharacterSnapshot& p) const noexcept {
+        return {p.velocity.x-p.ground_velocity.x,p.velocity.z-p.ground_velocity.z};
+    }
+    void advance_camera(const CharacterSnapshot& p,const EntitySnapshot* car,float dt) noexcept {
+        camera.advance(movement(),gp::shape_stick(pad_.right_x,pad_.right_y),measured(p),car,
+                       held(GamepadButton::right_thumb),radio_owns(),focused_,dt);
+    }
+    Result walk(Context& c,EntityId actor,const CharacterSnapshot& p,float dt,bool jump) noexcept {
+        const auto demand=gp::camera_relative(movement(),camera.movement_basis());
+        const auto command=gp::ground_velocity_command(measured(p),demand,analog_movement(),
+            space_||held(GamepadButton::face_south),jog_,dt);
+        const float boost=jump&&p.ground_state==CharacterGroundState::grounded?4.4F:0.F;
+        return c.control_character(actor,{command.x,0,command.y},boost);
+    }
+    // Vehicle motion belongs to the shared rack/powertrain; lighting tracks
+    // accepted service intent and gearbox, never drag/handbrake approximation.
+    Result drive(Context& c,EntityId car,const VehicleSnapshot& v,const EntitySnapshot& body,float dt) noexcept {
+        if(!seated_||!std::isfinite(v.forward_speed)||!gp::valid_pose_entity(body)||
+           !std::isfinite(body.linear_velocity.x)||!std::isfinite(body.linear_velocity.z)||!std::isfinite(body.angular_velocity.y)){
+            clear_lamp_edges();return Result::invalid_argument;
+        }
+        const float h=gp::heading(body);
+        handling_.observe(body.linear_velocity.x*std::cos(h)-body.linear_velocity.z*std::sin(h),body.angular_velocity.y);
+        const auto kb=keyboard_move(),st=gp::shape_stick(pad_.left_x,pad_.left_y);
+        const auto cmd=handling_.update(dt,v.forward_speed,std::max(std::max(kb.y,0.F),gp::shape_trigger(pad_.right_trigger)),
+            std::max(std::max(-kb.y,0.F),gp::shape_trigger(pad_.left_trigger)),std::clamp(kb.x+st.x,-1.F,1.F),
+            space_||held(GamepadButton::right_shoulder));
+        const auto result=c.control_vehicle(car,cmd.throttle,cmd.steer,cmd.brake);
+        if(result==Result::success)(void)lamps_.apply(c,car,lamp_key_edge_!=lamp_pad_edge_,cmd.reverse_gear,cmd.service_brake);
+        clear_lamp_edges();return result;
+    }
 };
-inline bool wrap(ModuleApi *out)noexcept{
- auto s=new(std::nothrow) Controller{};
- if(!s){out->destroy(out->state);*out={};return false;}
- s->base=*out;out->state=s;
- out->start=[](void*r,const HostApi*h)noexcept{auto&s=*static_cast<Controller*>(r);return s.base.start(s.base.state,h);};
- out->event=[](void*r,const HostApi*h,const Event*e)noexcept{if(e)static_cast<Controller*>(r)->event(h,*e);};
- out->update=[](void*r,const HostApi*h,double dt)noexcept{static_cast<Controller*>(r)->advance(h,static_cast<float>(dt));};
- out->frame=[](void*r,const HostApi*h,Frame*f)noexcept{
-   auto&s=*static_cast<Controller*>(r);
-   s.frame_input(h,crashout_radio_native::poll(),[&]{s.base.frame(s.base.state,h,f);});
- };
- out->stop=[](void*r,const HostApi*h)noexcept{auto&s=*static_cast<Controller*>(r);s.base.stop(s.base.state,h);};
- out->destroy=[](void*r)noexcept{auto*s=static_cast<Controller*>(r);s->base.destroy(s->base.state);delete s;};
- return true;
-}
-}  // namespace crashout_gamepad
+} // namespace crashout_gamepad

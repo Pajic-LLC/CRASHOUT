@@ -2,12 +2,6 @@
 
 class Locomotion {
 public:
-  void toggle_jog() { jogging_ = !jogging_; }
-
-  float speed(bool sprint) const {
-    return sprint ? 4.10F : jogging_ ? 2.43F : 1.28F;
-  }
-
   Result animate(Context &context, EntityId actor, float speed, float seconds, bool seated) {
     if (seated) {
       blended_speed_ = 0;
@@ -35,6 +29,5 @@ public:
   }
 
 private:
-  bool jogging_ = false;
   float blended_speed_ = 0;
 };

@@ -23,6 +23,9 @@ def build(vice, smoke=False, initial_phase=0, *, brickell_bundle=None, tyler=Non
           glass_qa_engine=None):
     if smoke and brickell_bundle:
         raise ValueError("The vehicle regression requires the original First Block World")
+    if glass_qa_engine is None:
+        from engine_shader_sync import verify_built_cli
+        verify_built_cli(ROOT, vice)
     manifest = json.loads((ROOT / 'build-inputs.json').read_text())
     inputs = {}
     for name in manifest['files']:
@@ -70,7 +73,13 @@ def build(vice, smoke=False, initial_phase=0, *, brickell_bundle=None, tyler=Non
         cache = Path(os.environ['LOCALAPPDATA'])
     else:
         cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
-    stage = (cache_root or cache / 'Pajic/CRASHOUT') / digest.hexdigest() / 'project'
+    default_root = cache / 'Pajic/CRASHOUT'
+    if (os.name == 'nt' and os.environ.get('GITHUB_ACTIONS') == 'true' and
+            os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted'):
+        # MSBuild FileTracker cannot open deep .tlog paths below LocalAppData.
+        # Keep the full immutable key, shortening only the disposable CI parent.
+        default_root = Path(os.environ['RUNNER_TEMP']) / 'co'
+    stage = (cache_root or default_root) / digest.hexdigest() / 'project'
     stage.mkdir(parents=True, exist_ok=True)
     for name, content in inputs.items():
         dest = stage / name

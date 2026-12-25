@@ -2,6 +2,16 @@ name: CRASHOUT consumer
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      require_validated_engine:
+        description: Verify the current validated release before a stable promotion
+        type: boolean
+        default: true
+      expected_vice_engine_version:
+        description: Optional exact proposed VICE X.Y.Z version
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
@@ -15,8 +25,20 @@ jobs:
           python-version: "3.12"
       - name: Test engine pin validation
         run: python tests/engine_pin.py
+      - name: Test exact stock shader synchronization
+        run: python tests/test_engine_shader_sync.py
       - name: Require a published immutable engine pin
-        run: python tools/bootstrap.py --directory "$RUNNER_TEMP/vice-publication" --verify-published
+        shell: python
+        env:
+          REQUIRE_VALIDATED: ${{ inputs.require_validated_engine }}
+          EXPECTED_VICE_VERSION: ${{ inputs.expected_vice_engine_version }}
+        run: |
+          import os, pathlib, subprocess, sys
+          args=[sys.executable,'tools/bootstrap.py','--directory',str(pathlib.Path(os.environ['RUNNER_TEMP'])/'vice-publication')]
+          args += ['--verify-validated' if os.environ.get('REQUIRE_VALIDATED') == 'true' else '--verify-published']
+          if os.environ.get('EXPECTED_VICE_VERSION'):
+              args += ['--expect-engine-version',os.environ['EXPECTED_VICE_VERSION']]
+          subprocess.run(args,check=True)
   presentation-contract:
     runs-on: ubuntu-latest
     steps:
@@ -27,6 +49,8 @@ jobs:
       - run: python -m pip install Pillow
       - name: Check the fixed gameplay route contract
         run: python tools/presentation.py --check-spec
+      - name: Test macOS shader preflight failure handling
+        run: python tests/test_macos_shader_preflight.py
       - name: Verify the glass review evidence contract
         run: python tests/test_glass_review.py
   first-block:
@@ -42,12 +66,27 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
+      - name: Verify provisioned macOS shader compilers
+        if: runner.os == 'macOS'
+        run: python3 tools/verify_macos_shaders.py
       - name: Build pinned public VICE dependency
         shell: python
         run: |
           import os, pathlib, subprocess, sys
           dependency=pathlib.Path(os.environ['RUNNER_TEMP'])/'crashout-dependency'
-          subprocess.run([sys.executable,'tools/bootstrap.py','--directory',str(dependency)],check=True)
+          args=[sys.executable,'tools/bootstrap.py','--directory',str(dependency)]
+          if sys.platform == 'darwin':
+              sys.path.insert(0,'tools')
+              from verify_macos_shaders import executable
+              args += ['--dxc',str(executable('VICE_DXC','dxc')),
+                       '--metal-shader-converter',str(executable('VICE_METAL_SHADER_CONVERTER','metal-shaderconverter'))]
+          subprocess.run(args,check=True)
+      - name: Verify exact shared SDK vehicle controls, radio and lamp adapters
+        shell: python
+        run: |
+          import os, pathlib, subprocess, sys
+          sdk=pathlib.Path(os.environ['RUNNER_TEMP'])/'crashout-dependency/VICE/engine/runtime/include'
+          subprocess.run([sys.executable,'tools/test_vehicle_lamps.py','--vice-include',str(sdk),'--cmake'],check=True)
       - name: Build game and execute save/restart loop
         shell: python
         run: |
@@ -55,6 +94,11 @@ jobs:
           build=pathlib.Path(os.environ['RUNNER_TEMP'])/'crashout-dependency/build/tools/vice_cli'
           choices=[build/'Release/vice.exe',build/'vice',build/'vice.exe']
           vice=next(p for p in choices if p.is_file())
+          if sys.platform == 'darwin':
+              sys.path.insert(0,'tools')
+              from verify_macos_shaders import executable
+              for env,tool in (('VICE_DXC','dxc'),('VICE_METAL_SHADER_CONVERTER','metal-shaderconverter')):
+                  os.environ[env]=str(executable(env,tool))
           subprocess.run([sys.executable,'tools/smoke.py','--vice',str(vice),'--output','evidence/first-block.json'],check=True)
           subprocess.run([sys.executable,'tools/build.py','--vice',str(vice)],check=True)
       - name: Preserve authoritative inspection evidence
