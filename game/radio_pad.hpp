@@ -24,7 +24,7 @@ struct Pad {
     float x = 0, y = 0; // right stick: right/up positive
     bool off = false; // west face button / Xbox X, explicit OFF while holding
     float move_x=0,move_y=0,rt=0,lt=0;
-    bool south=false,north=false,rb=false,action=false,view=false,look_back=false;
+    bool south=false,north=false,rb=false,action=false,view=false,look_back=false,lights=false;
 };
 
 // A render frame crosses gameplay and radio layers. They must observe the
@@ -60,7 +60,7 @@ struct Apple {
         profile=sel("extendedGamepad"), dpad=sel("dpad"), left=sel("left"),
         b=sel("buttonB"), off=sel("buttonX"), right=sel("rightThumbstick"), xx=sel("xAxis"), yy=sel("yAxis"),
         value=sel("value"), pressed=sel("isPressed"), fresh=sel("new"), drain=sel("drain"),
-        retain=sel("retain"), release=sel("release"),left_stick=sel("leftThumbstick"),right_dpad=sel("right"),a=sel("buttonA"),y=sel("buttonY"),rb=sel("rightShoulder"),rt=sel("rightTrigger"),lt=sel("leftTrigger"),opts=sel("buttonOptions"),r3=sel("rightThumbstickButton"),responds=sel("respondsToSelector:");
+        retain=sel("retain"), release=sel("release"),left_stick=sel("leftThumbstick"),right_dpad=sel("right"),up_dpad=sel("up"),a=sel("buttonA"),y=sel("buttonY"),rb=sel("rightShoulder"),rt=sel("rightTrigger"),lt=sel("leftTrigger"),opts=sel("buttonOptions"),r3=sel("rightThumbstickButton"),responds=sel("respondsToSelector:");
 
     template<class R, class... A> R message(id target, SEL method, A... args) const {
         return reinterpret_cast<R (*)(id, SEL, A...)>(send)(target, method, args...);
@@ -76,7 +76,7 @@ struct Apple {
         p.move_x=message<float>(message<id>(ls,xx),value);p.move_y=message<float>(message<id>(ls,yy),value);
         p.rt=message<float>(message<id>(pad,rt),value);p.lt=message<float>(message<id>(pad,lt),value);
         p.south=button(pad,a);p.north=button(pad,y);p.rb=button(pad,rb);p.action=button(dp,right_dpad);
-        p.view=button(pad,opts);p.look_back=button(pad,r3);return p;
+        p.view=button(pad,opts);p.look_back=button(pad,r3);p.lights=button(dp,up_dpad);return p;
     }
 
     id bound = nullptr;
@@ -142,7 +142,7 @@ struct Windows {
         p.move_x=axis(g.sThumbLX);p.move_y=axis(g.sThumbLY);p.rt=g.bRightTrigger/255.f;p.lt=g.bLeftTrigger/255.f;
         p.south=(g.wButtons&XINPUT_GAMEPAD_A)!=0;p.north=(g.wButtons&XINPUT_GAMEPAD_Y)!=0;
         p.rb=(g.wButtons&XINPUT_GAMEPAD_RIGHT_SHOULDER)!=0;p.action=(g.wButtons&XINPUT_GAMEPAD_DPAD_RIGHT)!=0;
-        p.view=(g.wButtons&XINPUT_GAMEPAD_BACK)!=0;p.look_back=(g.wButtons&XINPUT_GAMEPAD_RIGHT_THUMB)!=0;return p;
+        p.view=(g.wButtons&XINPUT_GAMEPAD_BACK)!=0;p.look_back=(g.wButtons&XINPUT_GAMEPAD_RIGHT_THUMB)!=0;p.lights=(g.wButtons&XINPUT_GAMEPAD_DPAD_UP)!=0;return p;
     }
     Pad sample() {
         if (!state) return {};

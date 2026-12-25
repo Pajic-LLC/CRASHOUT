@@ -8,6 +8,9 @@
 #include <new>
 #include "radio_pad.hpp"
 #include "driving_dynamics.hpp"
+#if defined(CRASHOUT_REQUIRE_VEHICLE_LAMPS) && !defined(VICE_GAME_SDK_VEHICLE_LAMP_DRIVER_V1)
+#error "This vehicle lighting playtest requires the reviewed VICE vehicle lamp SDK."
+#endif
 #include "on_foot_follow.hpp"
 #include "ego_camera.hpp"
 namespace crashout_gamepad {
@@ -30,6 +33,11 @@ struct Controller {
  bool demo=false,previous_seat=false;
  float desired_yaw=0,desired_pitch=-.094f,quiet=0,dt=0;
  crashout_drive::Handling handling;
+#if defined(VICE_GAME_SDK_VEHICLE_LAMP_DRIVER_V1)
+ VehicleLampDriver lamps;
+#endif
+ bool lamp_pad_edge=false,lamp_key_edge=false,lamp_key_held=false;
+ void clear_lamp_edges() noexcept {lamp_pad_edge=lamp_key_edge=false;}
  FootFollow foot;
  EgoCamera ego;
  const HostApi *native=nullptr;
@@ -63,12 +71,13 @@ struct Controller {
    upstream();
  }
  void sample(const HostApi*,Pad p){
-   if(!p.connected||!focused){pending_count=0;ready=false;pad=last={};jump=false;return;}
-   if(!ready){last=p;pad={};if(!p.north&&!p.off&&!p.view&&!p.action&&!p.hold&&!p.look_back && trigger(p.rt)==0 && trigger(p.lt)==0 && std::hypot(p.move_x,p.move_y)<.16f)ready=true;return;}
+   if(!p.connected||!focused){pending_count=0;lamp_pad_edge=false;ready=false;pad=last={};jump=false;return;}
+   if(!ready){last=p;pad={};if(!p.north&&!p.off&&!p.view&&!p.action&&!p.hold&&!p.look_back&&!p.lights && trigger(p.rt)==0 && trigger(p.lt)==0 && std::hypot(p.move_x,p.move_y)<.16f)ready=true;return;}
    pad=p;
    const bool wheel=seated&&(p.hold||last.hold||keyboard_wheel);
    if(wheel){ignore_look=true;jump=false;}
    else{
+     if(seated&&p.lights&&!last.lights)lamp_pad_edge=!lamp_pad_edge;
      if(p.north&&!last.north)queue_key(Key::e);
      if(p.action&&!last.action&&!seated)queue_key(Key::f);
      if(p.view&&!last.view)queue_key(Key::c);
@@ -101,7 +110,12 @@ struct Controller {
        if(k==Key::v||k==Key::n||k==Key::b)return;
      }
    }
-   if(e.kind==EventKind::window_focus_changed)foot.unfocus();
+   if(e.kind==EventKind::window_focus_changed){foot.unfocus();clear_lamp_edges();lamp_key_held=false;}
+   if(focused&&e.kind==EventKind::key&&static_cast<Key>(e.code)==Key::l){
+     bool down=(e.flags&1U)!=0;
+     if(seated&&!keyboard_wheel&&!pad.hold&&down&&!lamp_key_held&&!(e.flags&2U))lamp_key_edge=!lamp_key_edge;
+     lamp_key_held=down;
+   }
    if(focused&&e.kind==EventKind::key){
      const auto k=static_cast<Key>(e.code);bool down=e.flags&1,edge=(e.flags&3)==1;
      constexpr std::array<Key,8> dirs={Key::w,Key::s,Key::a,Key::d,Key::up,Key::down,Key::left,Key::right};
@@ -135,15 +149,19 @@ struct Controller {
    if(focused&&!(seated&&(keyboard_wheel||pad.hold)))dispatch_pending(h);
    else pending_count=0;
    CharacterAttachmentSnapshot seat{};EntitySnapshot car{},cam{};
-   if(c.read_character_attachment(ent(1),seat)!=Result::success||c.read_entity(ent(4),cam)!=Result::success){base.update(base.state,h,delta);return;}
+   if(c.read_character_attachment(ent(1),seat)!=Result::success||c.read_entity(ent(4),cam)!=Result::success){clear_lamp_edges();base.update(base.state,h,delta);return;}
    const bool car_valid=c.read_entity(ent(2),car)==Result::success;
    seated=seat.attached&&same(seat.carrier,ent(2))&&car_valid;
    ComponentData session{};demo=false;
    if(c.read_component(ent(5),ent(4000),session)==Result::success)for(unsigned i=0;i<session.field_count;++i)if(session.fields[i].id==3)demo=session.fields[i].boolean!=0;
-   if(demo){base.update(base.state,h,delta);previous_seat=seated;return;}
+   if(demo){clear_lamp_edges();base.update(base.state,h,delta);previous_seat=seated;return;}
    const bool first_pose=!has_yaw;
    if(first_pose || seated!=previous_seat){desired_yaw=seated?heading(car):wrap_angle(heading(cam)-pi);has_yaw=true;quiet=0;handling.reset();jump=false;foot.reset();}
    const bool transition=seated!=previous_seat;
+   if(transition||!focused||keyboard_wheel||pad.hold)clear_lamp_edges();
+#if defined(VICE_GAME_SDK_VEHICLE_LAMP_DRIVER_V1)
+   if(previous_seat&&!seated)lamps.release(c,ent(2));
+#endif
    bool entered=seated&&!previous_seat;previous_seat=seated;
    if(ego.active()&&(transition||first_pose)){
      EntitySnapshot p{};
@@ -203,9 +221,15 @@ struct Controller {
        auto st=stick(s.pad.move_x,s.pad.move_y);
        auto cmd=s.handling.update(s.dt,car.forward_speed,std::max(std::max(throttle,0.f),trigger(s.pad.rt)),
          std::max(std::max(-throttle,0.f),trigger(s.pad.lt)),std::clamp(steer+st.x,-1.f,1.f),brake>.5f||s.pad.rb);
-       return s.native->control_vehicle(ctx,id,cmd.throttle,cmd.steer,cmd.brake);
+       const auto result=s.native->control_vehicle(ctx,id,cmd.throttle,cmd.steer,cmd.brake);
+#if defined(VICE_GAME_SDK_VEHICLE_LAMP_DRIVER_V1)
+       if(result==Result::success) (void)s.lamps.apply(c,id,s.lamp_key_edge!=s.lamp_pad_edge,cmd.reverse_gear,cmd.service_brake);
+#endif
+       s.clear_lamp_edges();
+       return result;
      }
    }
+   if(same(id,ent(2)))s.clear_lamp_edges();
    return s.native->control_vehicle(ctx,id,throttle,steer,brake);
  }
  static Result character(void*ctx,EntityId id,Vector3 delta,float initialJump)noexcept{

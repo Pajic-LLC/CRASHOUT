@@ -38,4 +38,18 @@ int main() {
     a.reset();
     auto stopped = a.update(0, 0, 0, 0, 0, false);
     assert(stopped.throttle == 0 && stopped.steer == 0 && stopped.brake == 0);
+    crashout_drive::Handling lamps;
+    const auto coast=lamps.update(.2f,5,0,0,0,false);
+    assert(coast.brake>0 && !coast.service_brake && !coast.reverse_gear);
+    const auto park=lamps.update(.2f,0,0,0,0,true);
+    assert(park.brake>.5f && !park.service_brake);
+    assert(lamps.update(.2f,5,0,1,0,false).service_brake);
+    assert(!lamps.update(.1f,0,0,1,0,false).reverse_gear);
+    const auto reversed=lamps.update(.2f,0,0,1,0,false);
+    assert(reversed.reverse_gear && !reversed.service_brake);
+    const auto released=lamps.update(.2f,-3,0,0,0,false);
+    assert(released.reverse_gear && !released.service_brake && released.brake>0);
+    const auto opposing=lamps.update(.1f,-3,1,0,0,false);
+    assert(opposing.reverse_gear && opposing.service_brake);
+    assert(lamps.update(.22f,0,1,0,0,false).reverse_gear==false);
 }
