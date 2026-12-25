@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from bootstrap import ENGINE_URL, confirm_publication, read_lock
+from bootstrap import ENGINE_URL, confirm_publication, read_lock, verify_validated_channel
 
 
 class EnginePin(unittest.TestCase):
@@ -49,6 +49,25 @@ class EnginePin(unittest.TestCase):
             git(remote, 'merge', '--ff-only', 'staging')
             self.assertEqual(confirm_publication(dict(revision=staged), clone), staged)
             self.assertEqual(git(clone, 'rev-parse', 'HEAD'), published)
+
+
+    def test_validated_release_target(self):
+        sha = "a" * 40
+        lock = {"revision": sha, "engine_version": "0.7.2"}
+        legacy = {"version": 1, "revision": sha}
+        current = {"version": 2, "revision": sha, "engine_version": "0.7.2"}
+        self.assertEqual(verify_validated_channel({"revision": sha}, legacy), sha)
+        self.assertEqual(verify_validated_channel(lock, current), sha)
+        for channel in ({"version": 1, "revision": None}, {**current, "version": 3},
+                        {**current, "version": True}, {**current, "revision": "main"},
+                        {**current, "engine_version": None}, {**current, "engine_version": "0.07.2"},
+                        {**current, "engine_version": "v0.7.2"}):
+            with self.subTest(channel=channel), self.assertRaises(ValueError):
+                verify_validated_channel(lock, channel)
+        for drifted in ({"revision": sha}, {**lock, "revision": "b" * 40},
+                        {**lock, "engine_version": "0.7.1"}):
+            with self.subTest(lock=drifted), self.assertRaisesRegex(ValueError, "drift"):
+                verify_validated_channel(drifted, current)
 
 
 if __name__ == '__main__':

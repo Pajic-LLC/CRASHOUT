@@ -2,6 +2,16 @@ name: CRASHOUT consumer
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      require_validated_engine:
+        description: Verify the current validated release before a stable promotion
+        type: boolean
+        default: true
+      expected_vice_engine_version:
+        description: Optional exact proposed VICE X.Y.Z version
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
@@ -16,7 +26,17 @@ jobs:
       - name: Test engine pin validation
         run: python tests/engine_pin.py
       - name: Require a published immutable engine pin
-        run: python tools/bootstrap.py --directory "$RUNNER_TEMP/vice-publication" --verify-published
+        shell: python
+        env:
+          REQUIRE_VALIDATED: ${{ inputs.require_validated_engine }}
+          EXPECTED_VICE_VERSION: ${{ inputs.expected_vice_engine_version }}
+        run: |
+          import os, pathlib, subprocess, sys
+          args=[sys.executable,'tools/bootstrap.py','--directory',str(pathlib.Path(os.environ['RUNNER_TEMP'])/'vice-publication')]
+          args += ['--verify-validated' if os.environ.get('REQUIRE_VALIDATED') == 'true' else '--verify-published']
+          if os.environ.get('EXPECTED_VICE_VERSION'):
+              args += ['--expect-engine-version',os.environ['EXPECTED_VICE_VERSION']]
+          subprocess.run(args,check=True)
   presentation-contract:
     runs-on: ubuntu-latest
     steps:
