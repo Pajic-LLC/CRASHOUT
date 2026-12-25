@@ -367,7 +367,9 @@ float2 vice_environment_uv(float3 direction, float rotation_radians) {
     return float2(frac(longitude / (2.0 * VICE_PI) + 0.5), latitude / VICE_PI);
 }
 
-float3 vice_atmosphere_radiance(float3 view_direction) {
+// In-scattered light only. The separate sky pass adds the unscattered solar disk
+// to the background; including it here would paint the disk on foreground geometry.
+float3 vice_aerial_radiance(float3 view_direction) {
     view_direction = normalize(view_direction);
     const float3 sun_direction = normalize(atmosphere_sun_direction_intensity.xyz);
     const float sun_intensity = max(atmosphere_sun_direction_intensity.w, 0.0);
@@ -375,7 +377,6 @@ float3 vice_atmosphere_radiance(float3 view_direction) {
     const float rayleigh_strength = max(atmosphere_parameters.x, 0.0);
     const float mie_strength = max(atmosphere_parameters.y, 0.0);
     const float g = clamp(atmosphere_parameters.z, 0.0, 0.98);
-    const float sun_radius = max(atmosphere_secondary.x, 0.0001);
     const float horizon_falloff = max(atmosphere_secondary.y, 0.01);
     const float mu = clamp(dot(view_direction, sun_direction), -1.0, 1.0);
     const float rayleigh_phase = (3.0 / (16.0 * VICE_PI)) * (1.0 + mu * mu);
@@ -391,8 +392,6 @@ float3 vice_atmosphere_radiance(float3 view_direction) {
     sky *= 0.35 + 0.65 * (1.0 - extinction);
     const float horizon = exp(-altitude / horizon_falloff);
     sky += sun_color * sun_intensity * horizon * float3(0.018, 0.011, 0.006);
-    const float sun_disk = smoothstep(cos(sun_radius * 2.2), cos(sun_radius * 0.55), mu);
-    sky += sun_color * sun_intensity * sun_disk * 7.5;
     const float sun_height = saturate(sun_direction.y * 0.5 + 0.5);
     const float3 ground = max(atmosphere_ground_albedo.rgb, 0.0) *
         sun_color * (0.12 + sun_intensity * 0.07 * sun_height);
@@ -552,6 +551,39 @@ float point_shadow_depth(uint slot, uint face, float2 uv) {
     return point_shadow_map_1_5.Sample(shadow_sampler, uv);
 }
 
+#if defined(VICE_NEUTRAL_POINT_PCF_DISPATCH9)
+// API-neutral backup: bind the same selected depth face only once. Every
+// stock Sample coordinate, original nearest/clamp sampler and <= stays intact.
+float candidate_point_filter(Texture2D<float> map, float2 uv, float texel, float depth) {
+    float visibility = 0.0;
+    [unroll]
+    for (int y = -1; y <= 1; ++y) {
+        [unroll]
+        for (int x = -1; x <= 1; ++x) {
+            const float stored_depth = map.Sample(shadow_sampler, uv + float2((float)x, (float)y) * texel);
+            visibility += depth <= stored_depth ? 1.0 : 0.0;
+        }
+    }
+    return visibility / 9.0;
+}
+float point_shadow_candidate_dispatch(uint slot, uint face, float2 uv, float texel, float compare_depth) {
+    if (slot == 0) {
+        if (face == 0) return candidate_point_filter(point_shadow_map_0_0, uv, texel, compare_depth);
+        if (face == 1) return candidate_point_filter(point_shadow_map_0_1, uv, texel, compare_depth);
+        if (face == 2) return candidate_point_filter(point_shadow_map_0_2, uv, texel, compare_depth);
+        if (face == 3) return candidate_point_filter(point_shadow_map_0_3, uv, texel, compare_depth);
+        if (face == 4) return candidate_point_filter(point_shadow_map_0_4, uv, texel, compare_depth);
+        return candidate_point_filter(point_shadow_map_0_5, uv, texel, compare_depth);
+    }
+    if (face == 0) return candidate_point_filter(point_shadow_map_1_0, uv, texel, compare_depth);
+    if (face == 1) return candidate_point_filter(point_shadow_map_1_1, uv, texel, compare_depth);
+    if (face == 2) return candidate_point_filter(point_shadow_map_1_2, uv, texel, compare_depth);
+    if (face == 3) return candidate_point_filter(point_shadow_map_1_3, uv, texel, compare_depth);
+    if (face == 4) return candidate_point_filter(point_shadow_map_1_4, uv, texel, compare_depth);
+    return candidate_point_filter(point_shadow_map_1_5, uv, texel, compare_depth);
+}
+#endif
+
 float4 point_shadow_metadata(uint slot) {
     return slot == 0 ? point_shadow_metadata_0 : point_shadow_metadata_1;
 }
@@ -576,6 +608,9 @@ float point_shadow_visibility(uint slot, float3 world_position) {
     const float2 uv = float2(projected.x * 0.5 + 0.5, projected.y * -0.5 + 0.5);
     if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0) return 1.0;
     const float compare_depth = projected.z - (0.0015 + 0.0010 * saturate(distance_to_light / metadata.z));
+#if defined(VICE_NEUTRAL_POINT_PCF_DISPATCH9)
+    return point_shadow_candidate_dispatch(slot, face, uv, metadata.w, compare_depth);
+#else
     float visibility = 0.0;
     [unroll]
     for (int y = -1; y <= 1; ++y) {
@@ -586,6 +621,7 @@ float point_shadow_visibility(uint slot, float3 world_position) {
         }
     }
     return visibility / 9.0;
+#endif
 }
 
 float3 evaluate_light(
@@ -605,9 +641,11 @@ float3 evaluate_light(
         to_light = normalize(-light.position_or_direction.xyz);
     } else {
         const float3 delta = light.position_or_direction.xyz - world_position;
+        const float range = max(light.parameters.x, 0.0001);
+        // The compact falloff is identically zero outside this sphere.
+        [branch] if (dot(delta, delta) > range * range) return 0.0;
         const float distance = max(length(delta), 0.0001);
         to_light = delta / distance;
-        const float range = max(light.parameters.x, 0.0001);
         const float smooth_range = saturate(1.0 - distance / range);
         attenuation = smooth_range * smooth_range;
         if (light.position_or_direction.w > 2.0) {
@@ -663,6 +701,9 @@ float3 vice_surface_normal(
                                material.normal_scale * material.normal_scale);
     const float3 position_dx = ddx(input.world_position);
     const float3 position_dy = ddy(input.world_position);
+    // Keep derivatives and virtual page feedback unconditional. With no lateral
+    // perturbation and positive tangent Z, normalization returns the mesh normal.
+    [branch] if (material.normal_scale == 0.0 && sampled_normal.z > 0.0) return geometric_normal;
     const float determinant = uv_dx.x * uv_dy.y - uv_dx.y * uv_dy.x;
     // Test relative to UV scale so distant and densely sampled surfaces keep their normal maps.
     if (determinant * determinant <= 1e-8 * dot(uv_dx, uv_dx) * dot(uv_dy, uv_dy))
@@ -683,12 +724,14 @@ float3 vice_surface_normal(
                      geometric_normal * sampled_normal.z);
 }
 
-float3 vice_runtime_reflection_specular(float2 pixel_position, float3 raster_specular) {
+float3 vice_runtime_reflection_specular(float2 pixel_position, float3 raster_specular, out float traced_weight) {
+    traced_weight = 0.0;
     if (ambient_occlusion_metadata.y < 0.5) return raster_specular;
     const float4 reflection = ray_reflection_radiance_texture.Load(
         int3(int2(pixel_position), 0)
     );
-    return lerp(raster_specular, max(reflection.rgb, 0.0), saturate(reflection.a));
+    traced_weight = saturate(reflection.a);
+    return lerp(raster_specular, max(reflection.rgb, 0.0), traced_weight);
 }
 
 float3 vice_environment_source_0(
@@ -703,7 +746,8 @@ float3 vice_environment_source_0(
     float occlusion,
     float ray_ambient_occlusion,
     float2 pixel_position,
-    out float3 diffuse_gi, out float3 diffuse_environment, out float3 specular_environment
+    out float3 diffuse_gi, out float3 diffuse_environment, out float3 specular_environment,
+    out float2 fallback_weights, out float3 fallback_specular
 ) {
     const float4 metadata = environment_metadata;
     const float3 projected = vice_box_project_direction(
@@ -726,7 +770,9 @@ float3 vice_environment_source_0(
         environment_sampler, vice_environment_uv(projected, metadata.y),
         saturate(roughness_value) * metadata.z
     ).rgb * metadata.x * ray_ambient_occlusion;
-    const float3 specular = vice_runtime_reflection_specular(pixel_position, raster_specular);
+    float traced_weight;
+    const float3 specular = vice_runtime_reflection_specular(pixel_position, raster_specular, traced_weight);
+    fallback_weights = 1.0 - float2(gi_reliability, traced_weight);
     const float2 brdf = environment_brdf_0.Sample(
         environment_sampler, float2(saturate(normal_view), saturate(roughness_value))
     ).rg;
@@ -736,6 +782,7 @@ float3 vice_environment_source_0(
     diffuse_gi = max(gi_sample.rgb, 0.0) * diffuse_response * gi_reliability;
     diffuse_environment = raster_diffuse_irradiance * ray_ambient_occlusion * diffuse_response * (1.0 - gi_reliability);
     specular_environment = specular * fresnel * metadata.w;
+    fallback_specular = raster_specular * fresnel * metadata.w * fallback_weights.y;
     // The ray buffers are scene-linear radiance. Reconstructed hits already
     // include the lights and environment that illuminated the previous frame.
     return diffuse_gi + diffuse_environment + specular_environment;
@@ -759,18 +806,26 @@ ViceProbeLighting vice_local_probe_lighting(
     Texture2D<float4> irradiance, Texture2D<float4> radiance, Texture2D<float4> lut,
     float3 position, float3 normal, float3 reflection_direction,
     float4x4 probe_from_frame, float4 half_extents_enabled, float4 rotation,
-    float4 metadata, float3 diffuse_response, float3 f0, float nv, float roughness
+    float4 metadata, float3 diffuse_response, float3 f0, float nv, float roughness, float2 residual
 ) {
-    const float3 projected = vice_box_project_direction(
-        position, reflection_direction, probe_from_frame, half_extents_enabled, rotation);
-    const float3 diffuse = irradiance.SampleLevel(
-        environment_sampler, vice_environment_uv(normal, metadata.y), 0.0).rgb * (metadata.x / VICE_PI);
-    const float3 specular = radiance.SampleLevel(
-        environment_sampler, vice_environment_uv(projected, metadata.y), roughness * metadata.z).rgb;
-    const float2 brdf = lut.SampleLevel(environment_sampler, float2(nv, roughness), 0.0).rg;
+    // The caller blends in local probes only for the residual left by
+    // traced radiance. Avoid evaluating lobes whose residual is exactly zero.
     ViceProbeLighting lighting;
-    lighting.diffuse = diffuse * diffuse_response;
-    lighting.specular = specular * (f0 * brdf.x + brdf.y) * metadata.x;
+    lighting.diffuse = 0.0;
+    lighting.specular = 0.0;
+    [branch] if (residual.x > 0.0 && any(diffuse_response != 0.0)) {
+        const float3 diffuse = irradiance.SampleLevel(
+            environment_sampler, vice_environment_uv(normal, metadata.y), 0.0).rgb * (metadata.x / VICE_PI);
+        lighting.diffuse = diffuse * diffuse_response;
+    }
+    [branch] if (residual.y > 0.0) {
+        const float3 projected = vice_box_project_direction(
+            position, reflection_direction, probe_from_frame, half_extents_enabled, rotation);
+        const float3 specular = radiance.SampleLevel(
+            environment_sampler, vice_environment_uv(projected, metadata.y), roughness * metadata.z).rgb;
+        const float2 brdf = lut.SampleLevel(environment_sampler, float2(nv, roughness), 0.0).rg;
+        lighting.specular = specular * (f0 * brdf.x + brdf.y) * metadata.x;
+    }
     return lighting;
 }
 
@@ -781,6 +836,7 @@ float vice_ray_ambient_occlusion_visibility(float2 pixel_position) {
     );
 }
 
+[earlydepthstencil]
 float4 vice_gpu_pbr_fs(VertexOut input, bool front_face : SV_IsFrontFace) : SV_Target0 {
     const uint material_index = instance_materials[input.scene_instance_index].x;
     const ViceGpuMaterialRecord material = material_records[material_index];
@@ -869,10 +925,12 @@ float4 vice_gpu_pbr_fs(VertexOut input, bool front_face : SV_IsFrontFace) : SV_T
     if (lighting_view == 5) return float4(direct_specular, 1.0);
     if (lighting_view == 6) return float4(directional_visibility.xxx, 1.0);
     float3 diffuse_gi, diffuse_environment, specular_environment;
+    float2 fallback_weights;
+    float3 fallback_specular;
     vice_environment_source_0(
         input.model_position, normal, reflection_direction, f0, base_sample.rgb, metallic_value,
         normal_view, roughness_value, occlusion, ray_ambient_occlusion, input.position.xy,
-        diffuse_gi, diffuse_environment, specular_environment
+        diffuse_gi, diffuse_environment, specular_environment, fallback_weights, fallback_specular
     );
     const float weight_1 = vice_local_probe_weight(input.world_position, environment_probe_from_model_1,
         environment_probe_half_extents_1, environment_secondary_metadata.w);
@@ -888,7 +946,7 @@ float4 vice_gpu_pbr_fs(VertexOut input, bool front_face : SV_IsFrontFace) : SV_T
                 environment_irradiance_1, environment_specular_1, environment_brdf_1,
                 input.world_position, normal, reflection_direction, environment_probe_from_model_1,
                 environment_probe_half_extents_1, environment_probe_rotation_1,
-                environment_secondary_metadata, diffuse_response, f0, normal_view, roughness_value);
+                environment_secondary_metadata, diffuse_response, f0, normal_view, roughness_value, fallback_weights);
             diffuse += weight_1 * source.diffuse;
             specular += weight_1 * source.specular;
         }
@@ -897,14 +955,18 @@ float4 vice_gpu_pbr_fs(VertexOut input, bool front_face : SV_IsFrontFace) : SV_T
                 environment_irradiance_2, environment_specular_2, environment_brdf_2,
                 input.world_position, normal, reflection_direction, environment_probe_from_model_2,
                 environment_probe_half_extents_2, environment_probe_rotation_2,
-                environment_tertiary_metadata, diffuse_response, f0, normal_view, roughness_value);
+                environment_tertiary_metadata, diffuse_response, f0, normal_view, roughness_value, fallback_weights);
             diffuse += weight_2 * source.diffuse;
             specular += weight_2 * source.specular;
         }
         const float normalize_weights = 1.0 / (weight_1 + weight_2);
-        diffuse_gi *= 1.0 - local_weight;
-        diffuse_environment = lerp(diffuse_environment, diffuse * normalize_weights, local_weight);
-        specular_environment = lerp(specular_environment, specular * normalize_weights, local_weight);
+        // A local probe replaces only the untraced sky. Never cross-fade
+        // away a known surface hit, or remove contact visibility at box edges.
+        const float visibility = normalize_weights * ray_ambient_occlusion;
+        diffuse_environment = lerp(diffuse_environment,
+            diffuse * (visibility * fallback_weights.x), local_weight);
+        specular_environment += local_weight * (
+            specular * (visibility * fallback_weights.y) - fallback_specular);
     }
     const float3 environment = diffuse_gi + diffuse_environment + specular_environment;
     if (lighting_view == 7) return float4(diffuse_gi, 1.0);
@@ -934,7 +996,7 @@ float4 vice_gpu_pbr_fs(VertexOut input, bool front_face : SV_IsFrontFace) : SV_T
         if (distance_to_camera > 0.0001) {
             const float density = max(atmosphere_parameters.w, 0.0);
             const float transmittance = exp(-density * distance_to_camera);
-            const float3 aerial_radiance = vice_atmosphere_radiance(normalize(camera_relative));
+            const float3 aerial_radiance = vice_aerial_radiance(normalize(camera_relative));
             surface = surface * transmittance + aerial_radiance * (1.0 - transmittance);
         }
     }

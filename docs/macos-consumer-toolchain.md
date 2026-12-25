@@ -11,3 +11,5 @@ python3 tools/bootstrap.py --directory /path/to/dedicated-dependency \
 ```
 
 When using the explicit variables, keep them set for the game smoke and normal build as well. Do not treat a compiler probe, an absent job or a canceled run as consumer validation.
+
+The reviewed preflight compiles actual SM 6.6 vertex and fragment DXIL, validates DXIL containers and converter reflection, and uses the normal engine converter flags and exact tool hashes. It cannot substitute for the real cook. The versioned consumer candidate also requires both native CTest fixtures against the locked SDK, the complete existing save/restart smoke and ordinary game build. No unauthenticated receipt or skipped job counts as native qualification. Do not register an owner Mac with a public pull-request runner.

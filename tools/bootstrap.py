@@ -23,6 +23,8 @@ def verify_validated_channel(lock, channel):
         raise ValueError("VICE validated channel does not contain an approved exact SHA")
     if lock.get("revision") != approved:
         raise ValueError(f"VICE lock drift: {lock.get('revision')} does not match {approved}")
+    if schema == 1 and ("engine_version" in lock or "engine_version" in channel):
+        raise ValueError("Legacy VICE channel cannot validate a versioned engine lock")
     if schema == 2:
         version = channel.get("engine_version")
         if not isinstance(version, str) or ENGINE_VERSION.fullmatch(version) is None:
@@ -32,9 +34,22 @@ def verify_validated_channel(lock, channel):
     return approved
 
 
+
+def strict_json(contents):
+    def ordered(pairs):
+        data = {}
+        for key, value in pairs:
+            if key in data:
+                raise ValueError("Duplicate VICE lock/channel field")
+            data[key] = value
+        return data
+    def nonfinite(_):
+        raise ValueError("Nonfinite VICE lock/channel field")
+    return json.loads(contents, object_pairs_hook=ordered, parse_constant=nonfinite)
+
 def read_lock(path):
-    lock = json.loads(path.read_text(encoding='utf-8'))
-    if lock.get('version') != 1 or lock.get('repository') != ENGINE_URL:
+    lock = strict_json(path.read_text(encoding='utf-8'))
+    if not isinstance(lock, dict) or type(lock.get('version')) is not int or lock.get('version') != 1 or lock.get('repository') != ENGINE_URL:
         raise ValueError('Expected version 1 lock for the official Pajic-LLC/VICE repository')
     if any(not isinstance(lock.get(key), str) or SHA.fullmatch(lock[key]) is None
            for key in ('revision', 'baseline')):
@@ -91,9 +106,11 @@ if __name__=='__main__':
         if remote != lock['repository']:raise RuntimeError('Dependency origin differs from lock')
     if a.verify_published or a.verify_validated:
         head = confirm_publication(lock, source)
-        result = {'revision': lock['revision'], 'vice_main': head}
+        from engine_shader_sync import verify_versioned
+        shader_sync = verify_versioned(ROOT, source)
+        result = {'revision': lock['revision'], 'vice_main': head, 'stock_shader_sync': shader_sync['status']}
         if a.verify_validated:
-            channel = json.loads(subprocess.check_output(
+            channel = strict_json(subprocess.check_output(
                 ['git', '-C', source, 'show', f'{head}:release/validated-engine.json'], text=True))
             verify_validated_channel(lock, channel)
             if 'engine_version' in channel:
@@ -103,9 +120,11 @@ if __name__=='__main__':
     if subprocess.run(['git','-C',source,'cat-file','-e',lock['revision']+'^{commit}'],
                       stderr=subprocess.DEVNULL).returncode:
         run('git','-C',source,'fetch','origin',lock['revision'])
-    run('git','-C',source,'checkout','--detach',lock['revision'])
+    run('git','-c','core.autocrlf=false','-C',source,'checkout','--detach',lock['revision'])
     actual=subprocess.check_output(['git','-C',str(source),'rev-parse','HEAD'],text=True).strip()
     if actual!=lock['revision']:raise RuntimeError('Engine revision mismatch')
+    from engine_shader_sync import verify_versioned
+    verify_versioned(ROOT, source)
     shader_flags=[]
     if a.dxc:shader_flags.append('-DVICE_DXC_EXECUTABLE='+str(a.dxc.resolve()))
     if a.metal_shader_converter:shader_flags.append('-DVICE_METAL_SHADER_CONVERTER_EXECUTABLE='+str(a.metal_shader_converter.resolve()))

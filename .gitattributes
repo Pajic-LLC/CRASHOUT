@@ -1,0 +1,5 @@
+# These are byte-exact compatibility snapshots of the official pinned engine.
+# Preserve their Git blob bytes on native Windows and macOS checkouts.
+assets/shaders/vice_surface_v3.hlsl -text
+tools/brickell_shaders/vice_surface_v3.hlsl -text
+tools/brickell_shaders/vice_gpu_pbr_surface.hlsl -text

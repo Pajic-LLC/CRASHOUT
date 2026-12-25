@@ -1,0 +1,6 @@
+# Development vehicle lights
+The occupied car toggles dipped headlamps with L or D-pad Up. The live driving controller publishes its selected gear and actual service-brake request, not raw trigger values or aggregate physics braking. Coasting and the parking brake alone do not illuminate the service lamps. Releasing the seat clears brake and reverse, leaving the light switch unchanged. The radio picker owns its controls while open.
+
+With a verified VICE checkout run `python3 tools/test_vehicle_lamps.py --vice-include /path/to/VICE/engine/runtime/include` (C++23 GCC/Clang). This runs the real game role/input adapter and original shared handling assertions plus the actual station receiver fixture. This versioned development candidate requires the shared VICE lamp, camera, controls and radio SDK; an old unversioned engine cannot build it. No fixture is a native visual or physical-controller claim.
+
+In a scene advertised to have working lamps, cook separate opted-in emitters and local light mounts per car in VICE, and visually qualify the resulting private car in the real build. Original windows, housing, trim, and lens-cover materials are not emitters. No licensed meshes, camera data or new engine pin are included here.

@@ -25,6 +25,8 @@ jobs:
           python-version: "3.12"
       - name: Test engine pin validation
         run: python tests/engine_pin.py
+      - name: Test exact stock shader synchronization
+        run: python tests/test_engine_shader_sync.py
       - name: Require a published immutable engine pin
         shell: python
         env:
@@ -79,6 +81,12 @@ jobs:
               args += ['--dxc',str(executable('VICE_DXC','dxc')),
                        '--metal-shader-converter',str(executable('VICE_METAL_SHADER_CONVERTER','metal-shaderconverter'))]
           subprocess.run(args,check=True)
+      - name: Verify exact shared SDK vehicle controls, radio and lamp adapters
+        shell: python
+        run: |
+          import os, pathlib, subprocess, sys
+          sdk=pathlib.Path(os.environ['RUNNER_TEMP'])/'crashout-dependency/VICE/engine/runtime/include'
+          subprocess.run([sys.executable,'tools/test_vehicle_lamps.py','--vice-include',str(sdk),'--cmake'],check=True)
       - name: Build game and execute save/restart loop
         shell: python
         run: |

@@ -23,6 +23,9 @@ def build(vice, smoke=False, initial_phase=0, *, brickell_bundle=None, tyler=Non
           glass_qa_engine=None):
     if smoke and brickell_bundle:
         raise ValueError("The vehicle regression requires the original First Block World")
+    if glass_qa_engine is None:
+        from engine_shader_sync import verify_built_cli
+        verify_built_cli(ROOT, vice)
     manifest = json.loads((ROOT / 'build-inputs.json').read_text())
     inputs = {}
     for name in manifest['files']:
