@@ -3,7 +3,7 @@
 #include <cmath>
 
 namespace crashout_drive {
-struct Command { float throttle=0, steer=0, brake=0; };
+struct Command { float throttle=0, steer=0, brake=0; bool reverse_gear=false, service_brake=false; };
 
 // Game-side steering rack, powertrain and assists. Inputs are intentions, never
 // world transforms: the VICE four-contact tyre/suspension solver still owns motion.
@@ -18,15 +18,16 @@ struct Handling {
         speed=finite(speed); dt=std::clamp(finite(dt),0.f,.25f);
         accel=unit(accel); brake_reverse=unit(brake_reverse);
         right=std::clamp(finite(right),-1.f,1.f);
-        if(dt<=0) return {power_,rack_,brake_};
+        if(dt<=0) return {power_,rack_,brake_,direction_<0,service_brake_};
         // Fixed upper integration stride keeps variable render rates and short hitches equivalent.
         const int count=std::max(1,static_cast<int>(std::ceil(dt*120.f)));
         for(int i=0;i<count;++i) step(dt/count,speed,accel,brake_reverse,right,handbrake);
-        return {power_,rack_,brake_};
+        return {power_,rack_,brake_,direction_<0,service_brake_};
     }
 private:
     float rack_=0,power_=0,brake_=0,side_=0,yaw_=0,slip_=0,shift_wait_=0;
     int direction_=1;
+    bool service_brake_=false;
     static float finite(float v) noexcept {return std::isfinite(v)?v:0.f;}
     static float unit(float v) noexcept {return std::clamp(finite(v),0.f,1.f);}
     static float approach(float x,float goal,float rate,float dt) noexcept {
@@ -81,6 +82,9 @@ private:
             // Engine drag when the driver lifts rather than instant braking or infinite coast.
             service=.042f*smooth(.15f,5.f,v);
         }
+        // Service brake is the resolved driver request, not coast drag,
+        // handbrake, post-release smoothing, or negative throttle.
+        service_brake_=(demand!=0 || (accel>.025f && brake_reverse>.025f)) && service>0;
         if(hand){ requested=0; service=std::max(service,.88f); shift_wait_=0; }
         // Opposing trigger always commands braking before reversing the driven wheels.
         if(service>.09f || requested*power_<0) power_=0;
