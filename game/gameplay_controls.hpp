@@ -26,7 +26,18 @@ inline Stick stick(float x,float y,float dead=.16f){
  return {x*f,y*f};
 }
 struct Controller {
-#ifdef CRASHOUT_M3_WHEELS
+#if defined(CRASHOUT_M3_WHEELS) || __has_include("motor_layers.hpp")
+#if __has_include("motor_layers.hpp")
+ bool follow_charger(Context& c,const EntitySnapshot& car) {
+   RenderMeshPose pose{};
+   std::copy_n(car.position,3,pose.position);
+   std::copy_n(car.rotation,4,pose.rotation);
+   bool ok=true;
+   for(unsigned j:{0U,1U,2U,3U,4U,5U,6U,7U,14U})
+      ok &= c.set_render_mesh_pose(ent(18970+j),pose)==Result::success;
+   return ok;
+ }
+#endif
  float roll[4]{};
  void wheels(Context &c,const EntitySnapshot &car) {
    VehicleSnapshot vehicle{};
@@ -35,10 +46,17 @@ struct Controller {
    // Use the actual contact order and steering limit of the staged carrier.
    for(int i=0;i<4;++i){
      const auto &tire=vehicle.wheels[i];
+#if __has_include("motor_layers.hpp")
+     if(tire.grounded)
+       roll[i]=std::remainder(roll[i]+dt*vehicle.forward_speed/.375f,2*pi);
+     const float y=tire.grounded?std::clamp(-tire.suspension_length+.059f,-.42f,-.23f):-.341f;
+     const auto pivot=EgoCamera::rotated(q,{i%2?.84f:-.84f,y,i<2?1.614f:-1.424f});
+#else
      if(tire.grounded)
        roll[i]=std::remainder(roll[i]+dt*vehicle.forward_speed/.326894f,2*pi);
      float y=tire.grounded?std::clamp(-tire.suspension_length+.006894f,-.46f,-.30f):-.393106f;
      const auto pivot=EgoCamera::rotated(q,{i%2?.78863f:-.78863f,y,i<2?1.494799f:-1.235527f});
+#endif
      const float steer=i<2?vehicle.steering*.25f:0.f;
      float s=std::sin(steer),t=std::cos(steer);
      for(int j=0;j<2;++j){
@@ -97,6 +115,7 @@ struct Controller {
  FootFollow foot;
  EgoCamera ego;
  const HostApi *native=nullptr;
+ bool reverse_selected=false,service_brake=false;
  static inline thread_local Controller* active=nullptr;
  void dispatch(const HostApi*h,const Event&e){base.event(base.state,h,&e);}
  void mousebutton(const HostApi*h,bool down){Event e{};e.kind=EventKind::mouse_button;e.code=1;e.flags=down?1:0;dispatch(h,e);}
@@ -250,12 +269,16 @@ struct Controller {
    if(routed.control_vehicle)routed.control_vehicle=vehicle;
    if(routed.control_character)routed.control_character=character;
    Controller *old=active;active=this;base.update(base.state,&routed,delta);active=old;
+#if __has_include("motor_layers.hpp")
+   const bool cockpit=car_valid&&follow_charger(c,car);
+#else
    // The six IDs are only authored for the opt-in detached BMW cockpit panes.
    const bool cockpit=car_valid&&EgoCamera::follow_glass(c,car,{ent(8790),ent(8791),ent(8792),ent(8793),ent(8794),ent(8795)});
+#endif
 #ifdef CRASHOUT_BCC_FLIGHTS
    flights(c);
 #endif
-#ifdef CRASHOUT_M3_WHEELS
+#if defined(CRASHOUT_M3_WHEELS) || __has_include("motor_layers.hpp")
    if(car_valid)wheels(c,car);
 #endif
    if(ego.active())(void)ego.apply(c,ent(4),ent(1),seat,seated?&car:nullptr,cockpit);
@@ -273,7 +296,12 @@ struct Controller {
        auto st=stick(s.pad.move_x,s.pad.move_y);
        auto cmd=s.handling.update(s.dt,car.forward_speed,std::max(std::max(throttle,0.f),trigger(s.pad.rt)),
          std::max(std::max(-throttle,0.f),trigger(s.pad.lt)),std::clamp(steer+st.x,-1.f,1.f),brake>.5f||s.pad.rb);
-       return s.native->control_vehicle(ctx,id,cmd.throttle,cmd.steer,cmd.brake);
+       const Result applied=s.native->control_vehicle(ctx,id,cmd.throttle,cmd.steer,cmd.brake);
+       if(applied==Result::success){
+         s.reverse_selected=s.handling.reverse_selected();
+         s.service_brake=s.handling.service_brake() || s.pad.rb || brake>.5f;
+       }
+       return applied;
      }
    }
    return s.native->control_vehicle(ctx,id,throttle,steer,brake);

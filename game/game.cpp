@@ -8,6 +8,10 @@
 #include <limits>
 #include <utility>
 #include <vice/runtime/module_api.hpp>
+#if __has_include("motor_layers.hpp")
+#include <vice/runtime/motor_audio.hpp>
+extern "C" VICE_GAME_MODULE_EXPORT void vice_enable_motor_audio_v1() {}
+#endif
 #include "gameplay_controls.hpp"
 namespace {
 using namespace vice::runtime::module;
@@ -57,7 +61,7 @@ bool schema(
   }
   return c.register_component_schema(s) == Result::success;
 }
-#if __has_include("m3_preview.hpp")
+#if __has_include("m3_preview.hpp") || __has_include("motor_layers.hpp")
 constexpr Vector3 driver_seat{.30F, -.686F, -.20F};
 #else
 constexpr Vector3 driver_seat{-.35F, -.64F, -.15F};
@@ -66,6 +70,14 @@ constexpr RelationKey knows() { return {id(1), id(4100), id(3)}; }
 constexpr RelationKey owns() { return {id(3), id(4101), id(2)}; }
 Quaternion multiply(Quaternion a,Quaternion b) {return {a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y,a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x,a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w,a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z};}
 Vector3 rotate(Quaternion q,Vector3 v) {auto p=multiply(multiply(q,{v.x,v.y,v.z,0}),{-q.x,-q.y,-q.z,q.w});return {p.x,p.y,p.z};}
+#if __has_include("motor_layers.hpp")
+#include "motor_layers.hpp"
+// Audio calibration for the supercharged V8 preview. Physics owns body motion.
+constexpr MotorTune motor_tune{
+    .idle=675, .limit=6700, .radius=.375F, .final_drive=2.62F, .reverse=3.30F,
+    .stall=2450, .shift_seconds=.145F, .induction_start=2360, .induction_full=3920,
+    .ratios={4.71F,3.14F,2.11F,1.67F,1.29F,1.F,.84F,.67F}, .gears=8};
+#endif
 #include "arcade_audio.hpp"
 #include "arcade_crowd.hpp"
 #if __has_include("brickell_lighting_bindings.hpp")
@@ -114,6 +126,11 @@ class Crashout final : public Game {
   FollowCamera camera_;
   Locomotion gait_;
   ArcadeAudio sound_;
+#if __has_include("motor_layers.hpp")
+  MotorDrive motor_;
+  VehicleLampDriver lamp_driver_;
+  bool lamp_toggle_=false;
+#endif
   ArcadeCrowd crowd_;
   bool checked(Context &c, Result r, ComponentData &session, std::source_location site=std::source_location::current()) {
     if (r == Result::success)
@@ -200,6 +217,16 @@ public:
       return false;
     camera_.restore(c, id(4), initial_camera, carrier.attached ? initial_car : initial_player);
     sound_.initialize(c,id(1));
+#if __has_include("motor_layers.hpp")
+    motor_ = {};
+    lamp_driver_.forget();
+    lamp_toggle_=false;
+    if (c.bind_motor(id(2),motor_layers,std::size(motor_layers),motor_tune.idle) != Result::success) {
+      c.log(LogLevel::error,"Vehicle sound bank failed to bind. Check VICE motor audio support.");
+      return false;
+    }
+    c.log(LogLevel::info,"Supercharged V8 motor bank active");
+#endif
 #if __has_include("brickell_lighting_bindings.hpp")
     crowd_.initialize(c, brickell_lighting::transit);
 #else
@@ -300,6 +327,9 @@ public:
       if (k == Key::h && has_hair) toggle_finish(c, espresso_, 8655, 8682, 8770);
       if (k == Key::j && has_studs) toggle_finish(c, gold_, 8657, 8683, 8772);
       if (k == Key::k) toggle_finish(c, indigo_, 8653, 8761, 8771);
+#endif
+#if __has_include("motor_layers.hpp")
+      if(k==Key::l) lamp_toggle_=!lamp_toggle_;
 #endif
       if(k==Key::q) camera_.orbit(-.26179939F,0);
       if(k==Key::r) camera_.orbit(.26179939F,0);
@@ -455,7 +485,7 @@ public:
     const float gait_speed=std::hypot(locomotion.velocity.x-locomotion.ground_velocity.x,
                                       locomotion.velocity.z-locomotion.ground_velocity.z);
     checked(c, gait_.animate(c,id(1),gait_speed,dt,attachment.attached != 0), session);
-#if __has_include("m3_preview.hpp")
+#if __has_include("m3_preview.hpp") || __has_include("motor_layers.hpp")
     if (attachment.attached) {
       // Carrier offsets follow the chassis, but the character retains its walking yaw.
       const auto &q = car.rotation;
@@ -514,6 +544,28 @@ public:
     checked(c, camera_.update(c, id(4), attachment.attached ? id(2) : id(1),
                               attachment.attached ? car : player, attachment.attached != 0, dt),
             session);
+#if __has_include("motor_layers.hpp")
+    // Driver demand precedes the handling controller's speed-dependent force cap.
+    // The handbrake already suppresses drive torque in that controller.
+    bool rev = false;
+    std::optional<bool> reverse;
+    bool service=false;
+    if (auto *input = crashout_gamepad::Controller::active; input && attachment.attached) {
+      service=input->service_brake;
+      reverse=input->reverse_selected;
+      const float gas = std::max(float(forward_),crashout_gamepad::trigger(input->pad.rt));
+      const float back = std::max(float(back_),crashout_gamepad::trigger(input->pad.lt));
+      const bool hand = brake_ || input->pad.rb;
+      rev = hand && std::abs(vehicle.forward_speed) < .5F;
+      vehicle.throttle = (hand && !rev) || (gas > .025F && back > .025F) ? 0.F : gas-back;
+    }
+    checked(c,lamp_driver_.apply(c,id(2),lamp_toggle_,reverse,service),session);
+    lamp_toggle_=false;
+    if (motor_.update(motor_tune,vehicle,dt,rev)) {
+      const float gain = attachment.attached ? .86F : .58F;
+      checked(c,c.control_motor(id(2),motor_.rpm,motor_.load,motor_.boost,gain),session);
+    }
+#endif
     sound_.update(c,id(1),car,locomotion,attachment.attached != 0,dt);
     crowd_.update(c,player,dt);
     checked(c, c.set_component(id(2), condition), session);
