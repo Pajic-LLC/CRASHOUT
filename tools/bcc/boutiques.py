@@ -10,7 +10,10 @@ def cut():
     from retail import LINES, ROWS
     from shops import volumes
 
+    # The bridge moved during the podium fit. Read its evaluated transform even if no font forced a redraw.
+    bpy.context.view_layer.update()
     cuts = list(volumes(LINES, ROWS))
+    cuts += [(26.012, 63.715, 9.74, 28.762, 5.42), (43.211, 63.711, -1.26, 10.0, 5.42)]
     cuts += [(113.1, 116, 88.09, 91.49, 5.42), (88.73, 91.14, 10.78, 28.79, 5.42)]
     for o in list(bpy.context.scene.objects):
         if o.get("checkpoint") in (6, 7, 177, 178):

@@ -86,7 +86,11 @@ views.update(
     }
 )
 for name in sys.argv[4:]:
-    env = dict(os.environ, VICE_GAMEPLAY_RENDER_PROFILE="standard", VICE_GAMEPLAY_RESIDENCY="dense")
+    env = dict(
+        os.environ,
+        VICE_GAMEPLAY_RENDER_PROFILE="standard",
+        VICE_GAMEPLAY_RESIDENCY="dense",
+    )
     view = name.split("-")[0]
     night = "night" in name
     tape = dest / (name + ".input")
@@ -98,7 +102,7 @@ for name in sys.argv[4:]:
     if view not in views and view not in (
         "arrival",
         "enter",
-        "applewalk",
+        "luluwalk",
         "henrywalk",
         "gait",
         "plazawalk",
@@ -107,6 +111,7 @@ for name in sys.argv[4:]:
         "promenade",
         "arcade",
         "stairs",
+        "ride",
     ):
         raise ValueError(f"Unknown capture view {view}")
     if view in views:
@@ -116,9 +121,11 @@ for name in sys.argv[4:]:
         for i in range(6):
             t = 866 + 9 * i
             events += f"{t} key 32 1\n{t+2} key 32 0\n"
-        events += "926 key 38 1\n1340 key 16 1\n1400 key 16 0\n1549 key 38 0\n1550 key 5 0\n"
+        events += (
+            "926 key 38 1\n1340 key 16 1\n1400 key 16 0\n1549 key 38 0\n1550 key 5 0\n"
+        )
         frames, stride = 25, 70
-    if view == "applewalk":
+    if view == "luluwalk":
         events += "2 key 38 1\n3 key 5 1\n543 key 38 0\n"
         for i in range(6):
             t = 545 + 9 * i
@@ -194,18 +201,30 @@ for name in sys.argv[4:]:
             )
         frames = 240
         stride = 24
-    if view in ("arcade", "stairs"):
+    if view in ("arcade", "stairs", "ride"):
         events += "2 key 38 1\n3 key 5 1\n1653 key 38 0\n"
         for i in range(6):
             tick = 1655 + i * 9
             events += f"{tick} key 33 1\n{tick+2} key 33 0\n"
-        if view == "stairs":
+        if view in ("stairs", "ride"):
             if follow:
                 events += "1715 key 38 1\n2180 key 38 0\n2285 key 16 1\n2467 key 16 0\n2490 key 32 1\n2492 key 32 0\n2500 key 32 1\n2502 key 32 0\n2510 key 32 1\n2512 key 32 0\n2550 key 38 1\n3070 key 38 0\n3071 key 5 0\n"
             else:
                 events += "1715 key 38 1\n2180 key 38 0\n2285 key 16 1\n2441 key 16 0\n2542 key 38 1\n3062 key 38 0\n3063 key 5 0\n"
             frames = 48
             stride = 68
+            if view == "ride":
+                # Approach the ascending lane, release all controls, then enter West 221.
+                events = (
+                    events[: events.index("2550 key")]
+                    + "2550 key 16 1\n2594 key 16 0\n2604 key 38 1\n2724 key 38 0\n2725 key 5 0\n"
+                )
+                events += "5350 key 5 1\n5351 key 38 1\n5436 key 38 0\n"
+                for j in range(5):
+                    tick = 5485 + j * 9
+                    events += f"{tick} key 33 1\n{tick+2} key 33 0\n"
+                events += "5545 key 38 1\n6050 key 38 0\n6051 key 5 0\n"
+                frames, stride = 53, 120
         else:
             events += "1715 key 38 1\n2590 key 38 0\n2591 key 5 0\n"
             frames = 120
@@ -241,6 +260,7 @@ for name in sys.argv[4:]:
         )
         shutil.copyfile(scratch / "frames.csv", dest / (name + ".csv"))
         from residency import check_residency
+
         with (scratch / "frames.csv").open() as trace:
             check_residency(csv.DictReader(trace), build)
         for i in (
@@ -250,10 +270,11 @@ for name in sys.argv[4:]:
                 "walk",
                 "arcade",
                 "stairs",
+                "ride",
                 "promenade",
                 "plazawalk",
                 "enter",
-                "applewalk",
+                "luluwalk",
                 "henrywalk",
                 "gait",
             )
@@ -269,10 +290,11 @@ for name in sys.argv[4:]:
                         "walk",
                         "arcade",
                         "stairs",
+                        "ride",
                         "promenade",
                         "plazawalk",
                         "enter",
-                        "applewalk",
+                        "luluwalk",
                         "henrywalk",
                         "gait",
                     )

@@ -21,6 +21,8 @@ for i, o in enumerate(original):
         60 <= i < 133
         or i in (137, 138, 24, 25, 26, 31, 35, 160, 205, 206, 207, 208, 209, 189)
         or i in (179, 214, 218, 219)
+        or "Diagonal landscape | foreground flag" in o.name
+        or "Diagonal landscape | farther pale banner" in o.name
         or o.hide_render
     ):
         bpy.data.objects.remove(o, do_unlink=True)
@@ -287,8 +289,7 @@ gallery(-3.4, 27.2, pi / 2, 22.18, 4)
 for y, length in [(49.62, 29.4), (100.2, 65)]:
     gallery(90.33 if y < 80 else 88.1, y + length, -pi / 2, length)
 gallery(62.17, 49.5, pi / 2, 29.1)
-gallery(62.17, -1.35, pi / 2, 10.27)
-gallery(18.4, -1.4, 0, 45.29)
+# Both street elevations have a continuous, closed rainscreen. Only interior galleries carry balconies.
 gallery(123.1, 78.78, -pi / 2, 29.54)
 gallery(108.73, 49.5, pi / 2, 29.26)
 # Deck carries the truss while keeping views between the upper railings open.
@@ -489,11 +490,13 @@ a = Batch(
 b = a.box
 for x1, x2, y, zmax in [
     (-83, -19, -2.42, 34),
-    (18.42, 63.72, -1.92, 31.4),
+    (18.42, 55.9, -1.92, 31.4),
     (89.6, 190, -1.31, 30.25),
     (88.8, 108, 78.94, 30.2),
     (134.4, 189.2, 100.03, 36.6),
 ]:
+    if x1 == 18.42:
+        zmax = 10
     angle = pi if y == 78.94 else 0
     normal = 1 if angle == pi else -1
     for h in range(4, int(zmax), 5):
@@ -540,30 +543,9 @@ for x1, x2, y, zmax in [
                 (xx + normal * half, v, 3.6),
             )
             b("backlit", (xx, v, 3.73), (2 * half, 0.049, 0.034))
-# Complete the glazed SW return with a set-back entrance and a folded aluminium head.
-for j in range(7):
-    y = -1.91 + (j + 0.5) * 1.485
-    b("iron", (62.23, y, 2.08), (0.23, 1.48, 4.17))
-    a.quad(
-        "room",
-        (62.4, y - 0.71, 0.093),
-        (62.4, y + 0.71, 0.093),
-        (62.4, y + 0.71, 3.58),
-        (62.4, y - 0.71, 3.58),
-    )
-    # Leave the two-storey avenue entry clear below the upper apron.
-    for k in range(1, 5):
-        b("silver", (63.63, y, 6.84 + k * 5.45), (0.43, 1.48, 5.41))
-        for f in range(7):
-            b("nickel", (63.91, y, 4.51 + k * 5.45 + 0.768 * f), (0.137, 1.48, 0.085))
 b("shell", (41.02, 3.42, 31.33), (45.16, 10.73, 0.419))
-label(
-    "B R I C K E L L   C I T Y   C E N T R E",
-    (41, -2.544, 17.95),
-    1.87,
-    mat="iron",
-    width=38,
-)
+import miami_corner
+
 # Slatted facade backing of west wing / middle of east wing
 for x, y, w, d, h in [
     (0, 13, 36.72, 28.36, 33.9),
@@ -744,9 +726,7 @@ for x, y, z, h in [
     for a in (116.18, 125.83)
     for b in (110, 125, 140, 155, 165)
 ] + [
-    (68.6, 3, 0, 9.23),
     (83.45, 3, 0, 8.05),
-    (68.6, 11.43, 0, 7.45),
     (83.45, 11.4, 0, 10.15),
     (68.6, 17.4, 0, 10.54),
     (68.7, 21.6, 0, 8.41),
@@ -787,26 +767,16 @@ for x, y, z, h in [
         @ donor.matrix_world
     )
 a.finish()
-# West entrance stairs and balustrades rise to the gallery instead of terminating at a blank return.
+# West entrance escalators and balustrades rise to the gallery instead of terminating at a blank return.
 a = Batch("West entrance | paired escalators and lit handrails")
-for y in (36.3, 38.4):
-    for i in range(38):
-        x = 58.32 - i * 0.287
-        a.box("nickel", (x, y, (i + 1) * 0.1425 - 0.108), (0.29, 1.47, 0.218))
-        a.box("ochre", (x + 0.122, y, (i + 1) * 0.1425 + 0.002), (0.029, 1.46, 0.015))
-    for side in (-0.81, 0.81):
+import escalators
 
-        def line(h):
-            return ((58.48, y + side, 0.12 + h), (47.42, y + side, 5.46 + h))
-
-        a.tube("iron", *line(1), 0.069)
-        a.tube("backlit", *line(0.186), 0.035)
-        a.quad("glass", line(-0.16)[0], line(-0.16)[1], line(1)[1], line(1)[0])
+escalators.build(a, 0)
 a.box("gallery", (45.04, 37.32, 5.14), (5, 15.28, 0.57))
 a.finish()
 import context, json
 
-context.build(db)
+context.build(db, label)
 import balconies
 
 balconies.fit(original)
@@ -824,8 +794,10 @@ import retail, finish
 import plaza, boutiques
 
 plaza.palette_init()
+miami_corner.palette_init()
 boutiques.cut()
 retail.construct(label, out.parent)
+miami_corner.envelope(label)
 inside.build(label, db)
 import eighth
 

@@ -1,7 +1,7 @@
 """Inspect the saved .blend, separately from generation.
 
 Cross-check the actual triangulated roof edges against the registered polygons.
-The 37 contextual outlines were authored from the same map, so this checks for
+The 46 contextual outlines were authored from the same map, so this checks for
 placement or export mistakes. It does not measure OSM's real-world accuracy.
 """
 

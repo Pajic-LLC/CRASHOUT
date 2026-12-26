@@ -82,6 +82,42 @@ shots.update(
         "zara": ((174.23, 7.04, -35.82), (177.84, 6.81, -34.23), 56),
     }
 )
+shots.update(
+    {
+        "apple": ((45, 7.06, -33.66), (45, 7.88, -27), 69),
+        "hall": ((45, 7.06, -27.19), (39, 6.91, -15), 66),
+        "forum": ((58.16, 7.06, -9.59), (54.06, 7.19, -1.23), 66),
+        "avenue": ((75.1, 5.66, -10.32), (63, 5.43, -13), 70),
+        "street": ((71.1, 1.67, -22.3), (63, 3.94, -12), 67),
+        "station": ((61.79, 1.67, -36.5), (54, 3.08, -37.34), 60),
+        "gallery": ((41.5, 7.06, -31.36), (51, 7.69, -35.56), 63),
+        "frameart": ((-92, 2.12, -27.8), (-92, 3.87, -36.5), 64),
+        "mary": ((37, 4.1, 137), (24, 5, 161), 56),
+    }
+)
+
+
+# West elevations. Geographic road-camera centres transformed by survey.py.
+def street_camera(x, y, bearing, pitch, hfov, height=2.61):
+    angle, elev = np.radians([bearing + 1.87, pitch])
+    target = (x + np.sin(angle), height + np.tan(elev), -y - np.cos(angle))
+    return (
+        (x, height, -y),
+        target,
+        np.degrees(2 * np.arctan(np.tan(np.radians(hfov / 2)) * 9 / 16)),
+    )
+
+
+shots.update(
+    {
+        "corner": street_camera(69.679, -8.980, 309, 22, 82),
+        "front": street_camera(72.965, 8.773, 266, 20, 90),
+        "return": street_camera(63.955, -12.011, 356, 24, 86),
+        "northwindow": street_camera(72.965, 8.773, 310, 15, 84),
+        "sidewalk": street_camera(70.5, 0.3, 308, 18, 91, 1.65),
+        "approach": street_camera(77.7, -10.1, 314, 14, 86, 1.65),
+    }
+)
 if len(sys.argv) > 5:
     shots = {k: shots[k] for k in sys.argv[5:]}
 hold = 7
@@ -125,6 +161,7 @@ with tempfile.TemporaryDirectory(dir=dest) as td, (dest / "tour.log").open("w") 
         frames = list(csv.DictReader(f))
     assert len(frames) == hold * len(shots)
     from residency import check_residency
+
     check_residency(frames, build)
     for j, (key, view) in enumerate(shots.items()):
         index = (j + 1) * hold - 1

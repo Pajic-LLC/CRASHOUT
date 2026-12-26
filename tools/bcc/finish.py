@@ -21,6 +21,9 @@ SURFACES = {
     "cement": ("brushed_concrete_03", 3, 3, 0.92, 0.48),
 }
 KEYS = {
+    "oxide": "cement",
+    "oxide light": "cement",
+    "oxide shade": "cement",
     "sand": "paving",
     "pearl": "stone",
     "teak": "walnut",
@@ -78,6 +81,9 @@ def install(folder, palette, material):
         m["tint"] = list(
             {
                 "oak": (1.0, 0.949, 0.829),
+                "oxide": (0.72, 0.321, 0.254),
+                "oxide light": (0.76, 0.348, 0.29),
+                "oxide shade": (0.645, 0.28, 0.238),
                 "sand": (0.99, 0.891, 0.78),
                 "pearl": (0.97, 0.941, 0.89),
                 "bark": (0.51, 0.46, 0.37),

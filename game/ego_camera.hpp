@@ -11,11 +11,11 @@ class EgoCamera {
  static constexpr float pi=3.14159265358979323846f;
  static float wrap(float a){return std::remainder(a,2*pi);}
  static float damp(float dt,float rate){return -std::expm1(-std::max(0.f,dt)*rate);}
+ public:
  static Vector3 rotated(const float*q,Vector3 v){
    const Vector3 k{2.f*(q[1]*v.z-q[2]*v.y),2.f*(q[2]*v.x-q[0]*v.z),2.f*(q[0]*v.y-q[1]*v.x)};
    return {v.x+q[3]*k.x+q[1]*k.z-q[2]*k.y,v.y+q[3]*k.y+q[2]*k.x-q[0]*k.z,v.z+q[3]*k.z+q[0]*k.y-q[1]*k.x};
  }
- public:
  unsigned mode=0; // Stock default, farther, closer, first-person.
  float yaw=0,pitch=0,look=0,quiet=0;
  bool stock_lens=false;

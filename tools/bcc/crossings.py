@@ -42,6 +42,12 @@ def fit(run, name, level, w, h, g, L, R, a, b, tube, pane, p, sign, ang, rng):
     )
     b(wall, g, -5.67, h * 0.5, 2 * half, 0.134, h)
     for s, gap in ((-1, L), (1, R)):
+        if (
+            run == "Miami W"
+            and name == "lululemon"
+            and ((p(0, 0, 0)[1] < 12) == (s == 1))
+        ):
+            continue
         if level == 1 and (
             (name == "Apple" and s == 1) or (name == "EAST" and s == -1)
         ):

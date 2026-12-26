@@ -2,9 +2,15 @@
 
 This pipeline restores the archived [v34 exterior](../../sources/brickell-exterior-review/README.md). Its SHA-256 is b2ba795ae1ca63d12c3e6b35e3d9f8639f434fe30c321dc834f6b33447210f45. No earlier playable district or geometry bundle enters the model. The build stages a separate project using game code, the fitted actor, NPCs, vehicle and audio. See [data and use restrictions](credits.md). This is a development build.
 
+## West Block and surroundings
+
+Apple occupies one connected space in Unit 221. Enter from the Level 2 gallery. The S Miami Avenue display shares that sales floor. The two lower avenue runs share one lululemon threshold. The October 2026 road panoramas show this tenant in place of the Lucid showroom visible in the supplied phone images. Fixture locations and the interior extent are inferred. The outer buildings include Frame Art and the west section of Mary Brickell Village. Their polygon and height records come from OpenStreetMap. Openings, signs and landscaping are interpretations. See credits.md for references.
+
+Five paired escalator banks share one authored table in escalators.py. Each lane animates one bank of grooved treads while Jolt uses fixed tread supports. Stand still inside a lane to ride. The landing transition, handrail and collision surface are simplified. The private M3 importer separates the four rolling groups from their calipers after checking the glazed donor. The driver view uses the published mesh pose API. Wheel phase follows chassis speed at contact and the interior steering wheel is fixed.
+
 ## Rebuild on macOS
 
-Use Blender 4.5.2, Git LFS for project content, Python 3.11 with numpy, Pillow, scipy and shapely, and the Apple Metal VICE toolchain. Use VICE 953a3d78f for this scene. Other projects retain their production pin. The scan step downloads eighteen texture sets and checks the files against the Poly Haven API. Use the macOS Supplemental fonts to regenerate the same sign outlines. Set absolute paths in BLENDER, VICE, VICE_BUILD, VICE_DXC, VICE_METAL_SHADER_CONVERTER, TYLER and M3. TYLER points to the separate fitted Tyler.blend with packed body maps, and M3 points to the private original GLB validated by m3_preview.py.
+Use Blender 4.5.2, Git LFS for project content, Python 3.11 with numpy, Pillow, scipy and shapely, and the Apple Metal VICE toolchain. Use the published VICE main revision 3fa6c6d263b1a5d837f5083b7ce19f465c598dcb in vice.lock.json. The scan step downloads eighteen texture sets and checks the files against the Poly Haven API. Use the macOS Supplemental fonts to regenerate the same sign outlines. Set absolute paths in BLENDER, VICE, VICE_BUILD, VICE_DXC, VICE_METAL_SHADER_CONVERTER, TYLER and M3. TYLER points to the separate fitted Tyler.blend with packed body maps, and M3 points to the private original GLB validated by m3_preview.py.
 
 ```sh
 cmake -S "$VICE" -B "$VICE_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release -DVICE_BUILD_LAB=OFF -DVICE_BUILD_EDITOR=OFF -DVICE_BUILD_TESTS=OFF -DVICE_BUILD_TOOLS=ON -DVICE_BUILD_PLAYER=ON -DVICE_ENABLE_JOLT_RIGID_BODY=ON -DVICE_DXC_EXECUTABLE="$VICE_DXC"
@@ -15,7 +21,7 @@ python tools/native_cadence.py "$PWD/_build-bcc/Brickell.app/Contents/MacOS/Laun
 
 ## Plan control
 
-The included survey.json is a fixed ODbL extract. To refresh it, download the bounding box in its source field as map.osm and run `python tools/bcc/survey.py map.osm new.json`. Review the result before replacing the snapshot. The local tangent approximation uses 100260 metres per degree longitude and 110790 metres per degree latitude. Seven bounding-box centres register the map by rotation and translation with no rescaling. The surrounding 37 buildings retain the extracted exterior rings and their way IDs. Their facade systems and some elevations are inferred. Mapped level counts and building-use tags inform the curtain walls. Where these are missing the generator estimates spacing by height. The canopy, circular deck pool and garage screens at 500 Brickell reference the [architect's description](https://arquitectonica.com/architecture/project/500-brickell/). The horizontal mullions of Brickell World Plaza follow [exterior photographs](https://www.iesve.com/case_studies/pdf/ies-case-study-600-brickell.pdf).
+The included survey.json is a fixed ODbL extract. To refresh it, download the bounding box in its source field as map.osm and run `python tools/bcc/survey.py map.osm new.json`. Review the result before replacing the snapshot. The local tangent approximation uses 100260 metres per degree longitude and 110790 metres per degree latitude. Seven bounding-box centres register the map by rotation and translation with no rescaling. The surrounding 46 buildings retain the extracted exterior rings and their way IDs. Their facade systems and some elevations are inferred. Mapped level counts and building-use tags inform the curtain walls. Where these are missing the generator estimates spacing by height. The canopy, circular deck pool and garage screens at 500 Brickell reference the [architect's description](https://arquitectonica.com/architecture/project/500-brickell/). The horizontal mullions of Brickell World Plaza follow [exterior photographs](https://www.iesve.com/case_studies/pdf/ies-case-study-600-brickell.pdf).
 
 A pool of eight residential rooms, four office and lounge programs and sixteen shop backgrounds supplies parallax views. Closed display windows and the surrounding towers share backgrounds. Open rooms have physical rear walls. The 115 display segments have a further layer of physical displays, returns, handles and glazing. The game uses the packed-source meshes and its own material bindings. The archive step embeds the 28 panoramas and 18 reflection captures in the Blender Image Editor along with coordinate records and the data checks in the Text Editor. The Blender viewport does not reproduce VICE parallax, reflection probe blending, game characters or lighting. Nine local day probes and nine night probes provide approximate reflections.
 
@@ -73,7 +79,7 @@ The bundled survey includes the three Eighth Street retail footprints. The slab 
 
 ## Shop access
 
-All 115 frontage segments now have modeled interiors. The last 20 comprise 18 direct openings and two upper display windows with side entrances. At level two, the avenue side of Apple connects through the West S room and EAST has an interior passage next to Sephora. The location of Quinto is indicated by lift signage. The restaurant on floor five is outside the model. The 6.65 m full-depth leg is a gameplay estimate. The shop count and the frontage count differ. Floor plans, doors and merchandise are approximate. Check the door and fixture coordinates in tenants.json against the geometry when changing a bay. The plates, fixed side lights, sliding leaves, partitions, counters and collision strips use local coordinates from the same frontage. Small furniture and displays do not all have independent collision.
+All 115 frontage segments now have modeled interiors. The last 20 segments include 17 direct openings, two upper display windows reached from inside, and one additional ground-floor window served by the adjacent lululemon entrance. At level two, the avenue side of Apple connects through the West S room and EAST has an interior passage next to Sephora. The location of Quinto is indicated by lift signage. The restaurant on floor five is outside the model. The 6.65 m full-depth leg is a gameplay estimate. The shop count and the frontage count differ. Floor plans, doors and merchandise are approximate. Check the door and fixture coordinates in tenants.json against the geometry when changing a bay. The plates, fixed side lights, sliding leaves, partitions, counters and collision strips use local coordinates from the same frontage. Small furniture and displays do not all have independent collision.
 
 The archive verifier casts nine rays per entrance. For the last 20 it checks from 1.44 m outside to 4.9 m inside. The collider test checks the same threshold against every retail shell. The geometry test covers the opening. It does not prove a continuous playable route to every level. The shop fixtures use real geometry, including folded and hanging garments, service counters, shelving and illuminated cases. Some assets are still shared between stores.
 
@@ -83,12 +89,12 @@ Rebuild the fitted actor through actor.py. A stale rig can share the correct ske
 
 ### Static collision and route checks
 
-The doors, walls, floor slabs and display counters are batched by level into four collision-only meshes. Site obstructions and stair flights use another 17 static meshes grouped by horizontal position. These meshes are independent of the visible material groups. Run the following from the project root with the normal BCC Python environment.
+The doors, walls, floor slabs and display counters are batched by level into four collision-only meshes. Site obstructions and escalator supports use another 17 static meshes grouped by horizontal position. These meshes are independent of the visible material groups. Run the following from the project root with the normal BCC Python environment.
 
 ```sh
 python tools/bcc/test_shop_access.py
 python tools/bcc/check_gait.py "$BUILD/tyler/tyler.vrig"
-python tools/bcc/check.py "$BUILD/build.json" "$CAPTURE" "$BUILD/check" gait enter applewalk henrywalk bags tumiinside jacobs
+python tools/bcc/check.py "$BUILD/build.json" "$CAPTURE" "$BUILD/check" gait enter luluwalk henrywalk bags tumiinside jacobs
 python tools/bcc/tour.py "$BUILD/build.json" "$CAPTURE" "$BUILD/check" "$BUILD/tenants.json"
 ```
 
@@ -97,7 +103,7 @@ The entry tape uses the on-foot follow controller and starts from the Eighth Str
 The gait tape records 32 samples ten ticks apart on the 120 Hz simulation clock. Use the packaged runtime trace for wall cadence. A replay shown at twelve samples per second represents simulation time.
 
 
-The additional applewalk tape runs from the same spawn between the planters to Apple on South Miami Avenue. The henrywalk tape turns east into The Henry. Add applewalk or henrywalk as the third argument of verify_entry.py to check the corresponding turn and doorway. These routes require the matching gameplay controller. The tour uses VICE_REFERENCE_CAMERA_LIST to inspect each of the twenty rooms and seven approaches. Each view uses seven fixed-camera frames with a check against the recorded position on the final frame. No Google image content is used for textures. Installed merchandise, colors, wall treatments and artwork are original interpretations. Rebuild the probes for a lighting comparison. The local preview reuses the previous eighteen captures.
+The additional luluwalk tape runs from the same spawn between the planters to lululemon on South Miami Avenue. The henrywalk tape turns east into The Henry. Add luluwalk or henrywalk as the third argument of verify_entry.py to check the corresponding turn and doorway. These routes require the matching gameplay controller. The tour uses VICE_REFERENCE_CAMERA_LIST to inspect each of the twenty rooms and seven approaches. Each view uses seven fixed-camera frames with a check against the recorded position on the final frame. No Google image content is used for textures. Installed merchandise, colors, wall treatments and artwork are original interpretations. Rebuild the probes for a lighting comparison. The local preview reuses the previous eighteen captures.
 
 ## Retail finish and GPU validation
 
@@ -114,3 +120,20 @@ python tools/bcc/tour.py "$BUILD/build.json" "$VICE_BUILD/tools/render_reference
 The packaged launcher and both gameplay capture scripts request `VICE_GAMEPLAY_RESIDENCY=dense`. This raises the geometry and texture limits to 1 GiB and 3 GiB respectively. The renderer allocates for the active resources. The standard shader, screen size and ray settings stay the same. In the local V27 preview, the older limits silently omitted walls, display bases and signs. Its 358 geometry and 67 texture resources increased to 418 and 104 in the new capture.
 
 Use `python tools/bcc/residency.py "$BUILD/build.json" "$BUILD/products/tour.csv"` to audit a saved trace while the staged source world is available. The check compares each frame with distinct render mesh and material texture references in the staged world. It catches resource count shortfalls. Extra vehicle or character resources can mask individual omissions, so visually inspect the walls, ceiling, counter bases and signs in the beauty view as well.
+
+## Verify the West Block route
+
+Use the player camera with the standard 1080p profile. The route starts on the avenue, releases the controls in the ascending lane, crosses the gallery and enters Apple. The verifier checks the camera trace, including a twenty-second interval without movement input. The tour is a separate inspection using fixed views.
+
+```sh
+python tools/bcc/check.py "$BUILD/build.json" "$CAPTURE" "$BUILD/walks" ride
+python tools/bcc/verify_ride.py "$BUILD/walks" "$BUILD/tenants.json"
+python tools/bcc/tour.py "$BUILD/build.json" "$CAPTURE" "$BUILD/views" "$BUILD/tenants.json" front corner return northwindow approach sidewalk apple hall station gallery forum mary
+```
+
+
+## Avenue camera comparison
+
+Use the three October 2026 panoramas in credits.md for the street facade. The earlier Lucid images are useful for the upper window and corner. They disagree on the lower storefront. The interactive map helps locate the tenant in the West Block but does not specify the facade design. The model splits the upper frontage between the paneled corner and the north picture window at local Y 11.94 m. Its first visible glass vertex is checked in avenue.py. The lightbox, beam profiles, flag folds, cladding pattern and store depth are inferred.
+
+The front, corner, return and northwindow captures in tour.py start at street camera positions transformed to scene metres. Camera heights, FOV and aim are approximate. Signs, image dates and spatial reference links are recorded for manual inspection. Do not treat a footprint test or a reachable threshold as verification of the elevation.

@@ -102,43 +102,10 @@ def build(label, db):
                 for xx in [65.53, 86.92]:
                     b("pearl", (xx, y, z - 0.32), (3.33, 13.7, 0.64))
     # Separate landings, illuminated treads, clear sides and rubber returns.
-    for x, y, base, top, sign in [
-        (38, 38.2, 5.42, 10.71, 1),
-        (55, 38.2, 10.71, 15.97, -1),
-        (113.8, 38.1, 0, 5.42, -1),
-        (112, 38.1, 5.42, 10.71, 1),
-    ]:
-        for lane in (-0.94, 0.94):
-            for j in range(38):
-                b(
-                    "nickel",
-                    (
-                        x + sign * j * 0.287,
-                        y + lane,
-                        base + (j + 1) * (top - base) / 38 - 0.093,
-                    ),
-                    (0.288, 1.62, 0.192),
-                )
-                b(
-                    "ochre",
-                    (
-                        x + sign * (j * 0.287 - 0.124),
-                        y + lane,
-                        base + (j + 1) * (top - base) / 38 + 0.008,
-                    ),
-                    (0.033, 1.57, 0.015),
-                )
-            for v in (-0.83, 0.83):
-                r = y + v + lane
-                q = (x, r, base)
-                p = (x + sign * 10.88, r, top)
-                for h, m, w in [
-                    (0.96, "iron", 0.061),
-                    (0.14, "backlit", 0.027),
-                    (-0.13, "silver", 0.152),
-                ]:
-                    a.tube(m, V(q) + V((0, 0, h)), V(p) + V((0, 0, h)), w, 9)
-                a.quad("glass", q, p, V(p) + V((0, 0, 0.98)), V(q) + V((0, 0, 0.98)))
+    import escalators
+
+    for index, (x, y, base, top, sign, gap) in enumerate(escalators.BANKS[1:], 1):
+        escalators.build(a, index)
         b("gallery", (x + sign * 12.34, y, top - 0.276), (3.22, 15.28, 0.56))
         if base:
             b("gallery", (x - 1.45 * sign, y, base - 0.276), (3.19, 15.28, 0.56))

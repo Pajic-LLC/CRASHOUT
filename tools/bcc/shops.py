@@ -115,6 +115,14 @@ def collider_bounds(fronts):
         else:
             yield rect(0, g - r + 0.073, -0.07, 0.79)
             yield rect(g + r - 0.073, w, -0.07, 0.79)
+        if "solid_xy" in f:
+            # The Apple double frontage is a single L-shaped room.
+            if f["run"] == "West S":
+                yield (26.01, 63.72, 9.74, 28.84, z - 0.24, z + 0.097)
+                yield (43.21, 63.72, -1.26, 9.74, z - 0.24, z + 0.097)
+            for x0, x1, y0, y1 in f["solid_xy"]:
+                yield x0, x1, y0, y1, z + 0.078, z + 1.12
+            continue
         left, right = f.get("returns_m", (0.0, 0.0))
         if left:
             yield rect(0, left, 1.25, 1.43)
@@ -132,12 +140,16 @@ def collider_bounds(fronts):
             yield (88.74, 88.86, 10.81, 28.79, 5.42, 8.89)
             yield (91.04, 91.13, 10.81, 28.79, 5.42, 8.89)
         else:
-            yield rect(left - 0.02, left + 0.18, 0.38, 6.63)
+            if f.get("access") != "shared":
+                yield rect(left - 0.02, left + 0.18, 0.38, 6.63)
         if f.get("access") == "internal" and f["name"] == "Apple":
             yield rect(w - right - 0.18, w - right + 0.02, 0.38, 3.09)
             yield rect(w - right - 0.18, w - right + 0.02, 5.19, 6.63)
         else:
-            yield rect(w - right - 0.18, w - right + 0.02, 0.38, 6.63)
+            if not (
+                f.get("run") == "Miami W" and f["name"] == "lululemon" and f["start"][1] < 0
+            ):
+                yield rect(w - right - 0.18, w - right + 0.02, 0.38, 6.63)
         for u, d, l, t in f["fixtures"]:
             yield rect(
                 w / 2 + u - l / 2,

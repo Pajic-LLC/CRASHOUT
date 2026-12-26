@@ -49,7 +49,8 @@ if "--" in sys.argv:
         f = next(
             f
             for f in plan
-            if f["run"] == run
+            if f["segment"] == ob["segment"]
+            and f["run"] == run
             and f["name"] == ob["store"]
             and f["level"] == ob["level"]
         )
@@ -98,6 +99,11 @@ else:
             )
             assert abs(face["start"][0] - pts[0][0]) < 0.001
             ys = [p[1] for p in pts]
+            if r["name"] == "Apple":
+                assert r["level"] == 2
+                assert (
+                    abs(min(ys) - 11.94) < 0.01 and 14.8 < max(ys) - min(ys) < 15.1
+                ), "Check north window extent"
             writer.writerow(
                 [
                     r["name"],

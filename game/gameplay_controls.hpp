@@ -26,6 +26,70 @@ inline Stick stick(float x,float y,float dead=.16f){
  return {x*f,y*f};
 }
 struct Controller {
+#ifdef CRASHOUT_M3_WHEELS
+ float roll[4]{};
+ void wheels(Context &c,const EntitySnapshot &car) {
+   VehicleSnapshot vehicle{};
+   if(c.read_vehicle(ent(2),vehicle)!=Result::success)return;
+   const auto *q=car.rotation;
+   // Use the actual contact order and steering limit of the staged carrier.
+   for(int i=0;i<4;++i){
+     const auto &tire=vehicle.wheels[i];
+     if(tire.grounded)
+       roll[i]=std::remainder(roll[i]+dt*vehicle.forward_speed/.326894f,2*pi);
+     float y=tire.grounded?std::clamp(-tire.suspension_length+.006894f,-.46f,-.30f):-.393106f;
+     const auto pivot=EgoCamera::rotated(q,{i%2?.78863f:-.78863f,y,i<2?1.494799f:-1.235527f});
+     const float steer=i<2?vehicle.steering*.25f:0.f;
+     float s=std::sin(steer),t=std::cos(steer);
+     for(int j=0;j<2;++j){
+       // The caliper steers with the axle but never spins with the disc.
+       float a=j?0.f:std::sin(roll[i]*.5f),b=j?1.f:std::cos(roll[i]*.5f);
+       float x=t*a,yaw=s*b,z=-s*a,w=t*b;
+       RenderMeshPose p{};
+       p.position[0]=car.position[0]+pivot.x;
+       p.position[1]=car.position[1]+pivot.y;
+       p.position[2]=car.position[2]+pivot.z;
+       p.rotation[0]=q[3]*x+q[0]*w+q[1]*z-q[2]*yaw;
+       p.rotation[1]=q[3]*yaw-q[0]*z+q[1]*w+q[2]*x;
+       p.rotation[2]=q[3]*z+q[0]*yaw-q[1]*x+q[2]*w;
+       p.rotation[3]=q[3]*w-q[0]*x-q[1]*yaw-q[2]*z;
+       (void)c.set_render_mesh_pose(ent(8800+2*i+j),p);
+     }
+   }
+ }
+#endif
+#ifdef CRASHOUT_BCC_FLIGHTS
+ struct Bank {float x,y,low,high,dir,gap;};
+ static constexpr Bank banks[]={BCC_BANKS};
+ static constexpr float belt=.52f;
+ double cycle_position=0;
+
+ void flights(Context &c) {
+   // Each periodic mesh moves as one unit. Rebase once per tread under the combs.
+   cycle_position=std::remainder(cycle_position+dt*belt/BCC_PITCH,1.);
+   unsigned lane=0;
+   for(const auto &b:banks)for(int sign:{1,-1}){
+     RenderMeshPose pose{};
+     pose.position[0]=b.dir*sign*cycle_position*BCC_PITCH;
+     pose.position[1]=sign*cycle_position*(b.high-b.low)/BCC_COUNT;
+     (void)c.set_render_mesh_pose(ent(BCC_ID+lane++),pose);
+   }
+ }
+ static void ride(Context &c,EntityId id,Vector3 &delta) {
+   CharacterSnapshot actor{};
+   if(c.read_character(id,actor)!=Result::success||actor.ground_state!=CharacterGroundState::grounded)return;
+   for(const auto &b:banks){
+     double u=(actor.position[0]-b.x)*b.dir, v=-actor.position[2]-b.y;
+     constexpr double run=BCC_COUNT*BCC_PITCH;
+     if(u<-.36||u>run+.12||std::abs(std::abs(v)-b.gap)>.71)continue;
+     double floor=b.low+std::clamp((u+BCC_PITCH*.5)/run,0.,1.)*(b.high-b.low);
+     if(std::abs(actor.position[1]-floor)>.36)continue;
+     // Set a belt velocity while idle. Never feed last frame's speed back as acceleration.
+     delta.x=belt*b.dir*(v<0?1:-1);
+     return;
+   }
+ }
+#endif
  ModuleApi base{};Pad pad{},last{}; bool focused=true,ready=false,seated=false,has_yaw=false,mouse=false,keyboard_wheel=false,ignore_look=false,jump=false;
  bool demo=false,previous_seat=false;
  float desired_yaw=0,desired_pitch=-.094f,quiet=0,dt=0;
@@ -188,6 +252,12 @@ struct Controller {
    Controller *old=active;active=this;base.update(base.state,&routed,delta);active=old;
    // The six IDs are only authored for the opt-in detached BMW cockpit panes.
    const bool cockpit=car_valid&&EgoCamera::follow_glass(c,car,{ent(8790),ent(8791),ent(8792),ent(8793),ent(8794),ent(8795)});
+#ifdef CRASHOUT_BCC_FLIGHTS
+   flights(c);
+#endif
+#ifdef CRASHOUT_M3_WHEELS
+   if(car_valid)wheels(c,car);
+#endif
    if(ego.active())(void)ego.apply(c,ent(4),ent(1),seat,seated?&car:nullptr,cockpit);
    jump=false;native=nullptr;
  }
@@ -233,6 +303,13 @@ struct Controller {
        }
      }
    }
+#ifdef CRASHOUT_BCC_FLIGHTS
+   if(!s.seated&&same(id,ent(1))&&initialJump==0&&!s.foot.kb_x()&&!s.foot.kb_y()&&
+      std::hypot(s.pad.move_x,s.pad.move_y)<.16f&&std::hypot(delta.x,delta.z)<.65f){
+     Context c(s.native);
+     ride(c,id,delta);
+   }
+#endif
    return s.native->control_character(ctx,id,delta,initialJump);
  }
 };

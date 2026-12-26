@@ -17,6 +17,8 @@ import centre, m3_preview
 
 w, vice, m3 = map(Path, sys.argv[-3:])
 dest = w / "stage"
+if (dest / "assets").exists():
+    raise FileExistsError("Stage into a new directory to avoid packaging obsolete meshes")
 maps = w / "maps"
 
 
@@ -43,7 +45,10 @@ verify_gait(w / "tyler" / "tyler.vrig")
 centre.install(inputs, w / "tyler", ("hair", "studs"))
 # Only opt into separate panes with the matching runtime pose follower.
 split_glass = b"follow_glass" in inputs.get("game/gameplay_controls.hpp", b"")
-m3_preview.install(inputs, m3, layered=True, split_cabin_glass=split_glass)
+wheel_groups = []
+m3_preview.install(
+    inputs, m3, layered=True, split_cabin_glass=split_glass, body_groups=wheel_groups
+)
 import tailoring
 
 tailoring.install(inputs, ident)
@@ -314,14 +319,24 @@ orm_texture {orm}
 emissive_texture {emit}
 {extra}""",
     )
+import escalators
+
+inputs["game/gameplay_controls.hpp"] = (
+    escalators.bindings().encode() + inputs["game/gameplay_controls.hpp"]
+)
 for mesh, k, n in scene["meshes"]:
+    actor = (
+        ident(escalators.BASE + scene["flights"][mesh])
+        if mesh in scene["flights"]
+        else uid("entity" + mesh)
+    )
     resources.add(mesh)
     put(
         "assets/meshes/" + mesh + ".vmesh",
         (w / "mesh" / (mesh + ".vmesh")).read_bytes(),
     )
     rows.append(
-        f'entity {uid("entity"+mesh)} spatial 0 0 0 1 transform 0 0 0 1 1 1 1 resource render_mesh {mesh} resource render_material {uid("mat"+k)}'
+        f'entity {actor} spatial 0 0 0 1 transform 0 0 0 1 1 1 1 resource render_mesh {mesh} resource render_material {uid("mat"+k)}'
     )
 
 
@@ -433,15 +448,10 @@ for z in (5.42, 10.71, 15.97):
             box(114.15, 127.84, y - 1.7, y + 1.7, z - 0.86, z)
     for x in (110.12, 131.78):
         box(x - 2.04, x + 2.04, 100.86, 172, z - 0.68, z)
-for x, y, base, top, sign in [
-    (38, 38.2, 5.42, 10.71, 1),
-    (55, 38.2, 10.71, 15.97, -1),
-    (113.8, 38.1, 0, 5.42, -1),
-    (112, 38.1, 5.42, 10.71, 1),
-]:
-    for j in range(38):
-        cx = x + sign * j * 0.287
-        z = base + (top - base) * (j + 1) / 38
+for x, y, base, top, sign, gap in escalators.BANKS[1:]:
+    for j in range(escalators.N):
+        cx = x + sign * j * escalators.PITCH
+        z = base + (top - base) * (j + 1) / escalators.N
         box(cx - 0.144, cx + 0.144, y - 1.75, y + 1.75, z - 0.18, z)
     cx = x + sign * 12.34
     box(cx - 1.61, cx + 1.61, y - 7.64, y + 7.64, top - 0.56, top)
@@ -538,6 +548,12 @@ def light(x, y, z, sun=False, watts=41):
 
 
 light(0, 0, 32, True)
+# Diffusers in the West Block stay on during the day. Keep out of dusk lamp scaling.
+for x in (31.6, 42.1, 52.6):
+    for y in (14.1, 23.5):
+        rows.append(
+            f'entity {uid(f"ceiling/{x}/{y}")} spatial {x} 8.92 {-y} 1 transform 0 0 0 1 1 1 1 light point 1 .935 .84 64 10.3 enabled'
+        )
 for x, y, z in [
     (63, -52, 3.18),
     (59, -43, 3.33),
@@ -589,6 +605,12 @@ if split_glass:
     )
     resources.update(bindings.resources)
     rows.extend(bindings.entities)
+    import wheels
+
+    wheels.install(inputs, rows, resources, car, pose, wheel_groups)
+    inputs["game/gameplay_controls.hpp"] = (
+        b"#define CRASHOUT_M3_WHEELS 1\n" + inputs["game/gameplay_controls.hpp"]
+    )
 inputs["game/game.cpp"] = inputs["game/game.cpp"].replace(
     b"CRASHOUT First Block:", b"CRASHOUT Brickell City Centre:"
 )

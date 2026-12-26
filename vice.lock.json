@@ -1,23 +1,24 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "953a3d78fde968e733a99a14acc2daf8579f3a6a",
+  "revision": "3fa6c6d263b1a5d837f5083b7ce19f465c598dcb",
   "baseline": "d238264712a999ecba573872b24ef45b62284865",
   "capability_pr": "https://github.com/Pajic-LLC/VICE/pull/435",
-  "status": "Brickell retail geometry and scanned materials. VICE offers dense residency and tests depth before GPU PBR shading. Fidelity and frame time remain below target.",
+  "status": "Brickell West Block and escalator gameplay on published VICE main. Dense residency required. Scene accuracy and frame time remain below target.",
   "district_shaders": {
     "vice_surface_v3.hlsl": {
-      "sha256": "60e49c28fb9e67b2fa7c995cedd24c06463a29522ee1b01a930a8ce28f3067c0",
+      "sha256": "005eab4419cd4f257046e52dc43d255614d2b902b7af3e119c6da52659f30adb",
       "migrate_from": [
         "47fa91271e26a5900c247ca279cd56e41cfadefe5c6e47931c5379efc6e25291",
         "60e49c28fb9e67b2fa7c995cedd24c06463a29522ee1b01a930a8ce28f3067c0"
       ]
     },
     "vice_gpu_pbr_surface.hlsl": {
-      "sha256": "b19904aaa811ffcff66b744d448d367a322b06cf6da92add5e7c102c6e27ab4e",
+      "sha256": "efa198c3ce6c6916a56fafccb043adb25e7364bdead4323572d7b1f421f83a79",
       "migrate_from": [
         "ff8ed56a5c5e2b1ece93ec752afa98260471a7508f3221f06721833b5ff4db69",
-        "c3ee28aa89fdb8a42f5001c8cc85ce213df0c85df9b3ce4432211dd41936a4c0"
+        "c3ee28aa89fdb8a42f5001c8cc85ce213df0c85df9b3ce4432211dd41936a4c0",
+        "b19904aaa811ffcff66b744d448d367a322b06cf6da92add5e7c102c6e27ab4e"
       ]
     }
   }

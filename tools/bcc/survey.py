@@ -138,7 +138,22 @@ for i, p, t in items:
     if not q.is_valid or q.is_empty:
         continue
     x, y = q.centroid.coords[0]
-    if q.intersects(box(-84, -114, 191, 187)) and i not in (435374802, 435731870):
+    neighbours = {
+        435378384,
+        436110281,
+        435237577,
+        435578816,
+        435578493,
+        436109442,
+        435237191,
+        435532183,
+        436124777,
+    }
+    if (
+        i not in neighbours
+        and q.intersects(box(-84, -114, 191, 187))
+        and i not in (435374802, 435731870)
+    ):
         continue
     if not (-275 < x < 492 and -345 < y < 570):
         continue
@@ -147,13 +162,18 @@ for i, p, t in items:
         h = float(height) if height else float(t["building:levels"]) * 3.21
     except (KeyError, ValueError):
         continue
-    if (h < 24 or (not t.get("name") and h < 55)) and i not in (
-        435374802,
-        435731870,
-        435388983,
-        435844851,
-        467881434,
-        483446239,
+    if (
+        i not in neighbours
+        and (h < 24 or (not t.get("name") and h < 55))
+        and i
+        not in (
+            435374802,
+            435731870,
+            435388983,
+            435844851,
+            467881434,
+            483446239,
+        )
     ):
         continue
     if q.area < 240 or i in (

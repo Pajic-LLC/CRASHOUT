@@ -5,7 +5,7 @@ from kit import *
 from mathutils import geometry
 
 
-def build(db):
+def build(db, label):
     rng = random.Random(402)
     R = rng.uniform
     material("flint", (0.19, 0.22, 0.25), 0.49, 0.24)
@@ -34,6 +34,10 @@ def build(db):
         office = rec["use"] == "commercial" or i in (919062007, 483321588)
         bal = rec["use"] in ("apartments", "residential") or i in (300204846, 296968437)
         count = rec["levels"] or max(2, round(h / (3.21 if bal else 3.83)))
+        if i == 436110281:
+            count = 3
+        if i == 435378384:
+            count = 2
         step = h / count
         parapet = "silver" if office else "chalk"
         band = {
@@ -119,6 +123,77 @@ def build(db):
                             )
                 continue
             pane = w / n
+            if i in (435378384, 436110281):
+                village = i == 436110281
+                # Recessed arcade behind piers, projecting shade, perforated timber screens.
+                band = "chalk" if village else "basalt"
+                a.box("paving", at(w / 2, 1.91, -0.036), (w, 4, 0.164), ang)
+                a.box("stone", at(w / 2, 0.781, 4.024), (w, 1.93, 0.384), ang)
+                a.box("iron", at(w / 2, 1.76, 4.17), (w, 0.083, 0.114), ang)
+                if w > 6:
+                    for k in range(n):
+                        u = (k + 0.5) * pane
+                        a.box(
+                            "shell",
+                            at(k * pane + 0.117, 0.95, 1.943),
+                            (0.338, 0.453, 3.89),
+                            ang,
+                        )
+                        a.box(
+                            "basalt",
+                            at(k * pane + 0.117, 0.95, 0.35),
+                            (0.426, 0.54, 0.71),
+                            ang,
+                        )
+                        a.box(
+                            "backlit", at(u, 1.396, 3.805), (0.188, 0.186, 0.023), ang
+                        )
+                        if village:
+                            for t in range(13):
+                                a.box(
+                                    "teak",
+                                    at(k * pane + (t + 0.5) * pane / 13, 0.237, 5.108),
+                                    (0.103, 0.401, 2.05),
+                                    ang + 0.21,
+                                )
+                            a.box(
+                                "stone", at(u, 0.06, h - 1.19), (pane, 0.31, 2.39), ang
+                            )
+                            a.box(
+                                "iron", at(u, 0.48, h - 0.29), (pane, 0.98, 0.14), ang
+                            )
+                        else:
+                            a.box("chalk", at(u, 0.16, 9.41), (pane, 0.35, 8.13), ang)
+                            if k % 2 == 0:
+                                a.box(
+                                    "basalt",
+                                    at(u, 0.35, 8.13),
+                                    (pane * 0.83, 0.09, 1.83),
+                                    ang,
+                                )
+                                for t in range(5):
+                                    a.box(
+                                        "silver",
+                                        at(u, 0.417, 7.45 + 0.307 * t),
+                                        (pane * 0.825, 0.13, 0.051),
+                                        ang,
+                                    )
+                    if (village and normal.y > 0.98 and w > 25) or (
+                        not village and normal.y < -0.98 and w > 9
+                    ):
+                        a.box(
+                            "iron",
+                            at(w / 2, 0.49, 4.903),
+                            (17 if village else 8, 0.385, 1.481),
+                            ang,
+                        )
+                        label(
+                            "MARY BRICKELL VILLAGE" if village else "FRAME ART",
+                            at(w / 2, 0.703, 4.879),
+                            0.89,
+                            ang,
+                            "LED",
+                        )
             for j in range(count):
                 bottom = j * step
                 sep = step * (0.13 if bal else 0.21)
@@ -272,7 +347,7 @@ def build(db):
             else:
                 a.box(
                     "tarmac",
-                    loc(length / 2, 0, -0.127),
+                    loc(length / 2, 0, -0.064),
                     (length + 0.2, 3.47 * r["lanes"] + 0.58, 0.166),
                     t,
                 )
@@ -285,7 +360,7 @@ def build(db):
                                 loc(
                                     4.2 + 8 * j,
                                     (lane - r["lanes"] * 0.5) * 3.47,
-                                    -0.042,
+                                    0.021,
                                 ),
                                 (2.92, 0.105, 0.003),
                                 t,
@@ -339,6 +414,10 @@ def build(db):
                         [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)],
                     )
 
+    for x in (4, 12, 21, 31, 41):
+        tree(x, -155.64, R(4.8, 6))
+    for y in (43, 54, 65, 76):
+        tree(-80.32, y, R(4.8, 6))
     for x in [68.7, 83.4]:
         for y in [27.4, 46.95, 61.7, 76.4, 103, 119, 131, 145]:
             tree(x + R(-0.4, 0.4), y, R(6.31, 9.08))
@@ -347,6 +426,8 @@ def build(db):
             tree(x, y, R(6.1, 9.8))
     for x in (62, 98, 118, 133, 156, 173):
         for y in (-5.8, -25.5):
+            if x == 62 and y == -5.8:
+                continue
             tree(x, y, R(6.6, 9.2))
     for y in (32.24, 44.62):
         for x in (32.81, 14.37, 98.7):

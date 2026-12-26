@@ -132,7 +132,8 @@ for f in deep:
     obj = next(
         o
         for o in scene.objects
-        if o.get("retail_run") == f["run"]
+        if o.get("segment") == f["segment"]
+        and o.get("retail_run") == f["run"]
         and o.get("level") == f["level"]
         and o.get("store") == f["name"]
     )
@@ -193,3 +194,29 @@ for way in [300449063, 300462441, 255188232]:
     }
     assert rim == set(map(tuple, db["landmarks"][str(way)])), (way, rim)
     print("Mapped slab", way, len(rim))
+
+# Test the actual surfaces facing the street, including the opaque part of the frontage.
+# Glazing-only validation would also pass with a full-width window in place of the wall.
+for y, z, finish in [
+    (2.95, 7.8, "satin porcelain"),
+    (5.82, 7.72, "backlit"),
+    (10.3, 7.31, "satin porcelain"),
+    (12.6, 7.58, "vitrine"),
+    (19.88, 7.58, "vitrine"),
+    (2.83, 3.92, "oxide"),
+    (9.8, 1.7, "vitrine"),
+]:
+    hit, pt, _, index, obj, _ = scene.ray_cast(
+        deps, Vector((65.5, y, z)), Vector((-1, 0, 0)), distance=2.35
+    )
+    assert hit and obj.get("retail_run") == "Miami W", (y, z, obj)
+    found = obj.data.materials[obj.data.polygons[index].material_index].name
+    assert ("• " + finish) in found, (y, z, found)
+print("West corner checked against October 2026 frontage sequence")
+# Check from beyond the outer edge of the former gallery. A rail could hide the sign
+# from street level even if the central ray at 1.6 m in front of the glass is clear.
+for z in (6.03, 6.57, 7.71):
+    hit, point, _, _, owner, _ = scene.ray_cast(
+        deps, Vector((68.51, 5.82, z)), Vector((-1, 0, 0)), distance=5.0
+    )
+    assert hit and owner.get("store") == "Apple", (owner, point)

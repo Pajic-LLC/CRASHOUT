@@ -18,6 +18,7 @@ def uid(k):
 
 batches = {}
 records = []
+motion = {}
 counts = collections.Counter()
 
 
@@ -38,6 +39,8 @@ def flush(key):
             )
         for tri in tris:
             f.write("triangle %d %d %d\n" % tri)
+    if key.startswith("metal-flight"):
+        motion[mid] = int(key.split("flight")[-1])
     records.append([mid, key.split("-")[0], len(tris)])
 
 
@@ -323,6 +326,8 @@ for o in bpy.context.scene.objects:
             else:
                 zone = "waterfront"
         group = batch_key + "-" + zone
+        if o.name.startswith("Moving flight | "):
+            group = "metal-flight" + o.name.split()[-1]
         verts, tris = batches.setdefault(group, ({}, []))
         tri = []
         for idx in t.vertices:
@@ -354,6 +359,9 @@ for o in bpy.context.scene.objects:
     obj.to_mesh_clear()
 for key in list(batches):
     flush(key)
+assert sorted(motion.values()) == list(range(10)), motion
 counts.update({"triangles": sum(v[2] for v in records), "batches": len(records)})
 print(counts)
-(out / "scene.json").write_text(json.dumps(dict(meshes=records, counts=counts)))
+(out / "scene.json").write_text(
+    json.dumps(dict(meshes=records, counts=counts, flights=motion))
+)

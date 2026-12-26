@@ -8,7 +8,7 @@ from brickell import ident
 SHA = "21e329cb71cd9d57b90000950464dce403893146796e18f5b405f7089b0943cb"
 
 
-def install(inputs, path, *, layered=False, split_cabin_glass=False):
+def install(inputs, path, *, layered=False, split_cabin_glass=False, body_groups=None):
     inputs["game/m3_preview.hpp"] = b"// M3 preview seating and carrier orientation.\n"
     blob = path.read_bytes()
     if hashlib.sha256(blob).hexdigest() != SHA:
@@ -92,6 +92,8 @@ def install(inputs, path, *, layered=False, split_cabin_glass=False):
     if split_cabin_glass and not layered:
         raise ValueError("Separate M3 glazing requires the layered preview")
 
+    names = []
+
     def visit(i, parent):
         node = g["nodes"][i]
         m = parent @ np.array(node.get("matrix", np.eye(4))).reshape(4, 4).T
@@ -118,6 +120,8 @@ def install(inputs, path, *, layered=False, split_cabin_glass=False):
             is_front = "FrontKit" in node["name"]
             if split_cabin_glass and prim["material"] == 3:
                 glass_groups.append((is_front, len(meshes[is_front]), node["name"], original_uv))
+            if not is_front:
+                names.append(node["name"])
             meshes[is_front].append((pos, normals, uv, idx))
 
     for node in g["scenes"][g.get("scene", 0)]["nodes"]:
@@ -129,6 +133,11 @@ def install(inputs, path, *, layered=False, split_cabin_glass=False):
     if split_cabin_glass:
         from m3_windows import extract
         extract(inputs, g, glass_groups, meshes, origin, scale, bitmap, ident)
+    if body_groups is not None:
+        first = 0
+        for owner, (_, _, _, faces) in zip(names, meshes[0], strict=True):
+            body_groups.append((owner, first, len(faces)))
+            first += len(faces)
     for group, name, idnum, offset in zip(
         meshes, ["compact", "front-assembly"], [1100, 51001], [0, 1.88]
     ):

@@ -207,7 +207,7 @@ ROWS = {
         [(132.3, "H&M", 12, "vein")],
     ],
     "Miami W": [
-        [(9.5, "Apple", 19, "silver"), (26.9, "lululemon", 12, "iron")],
+        [(12.98, "lululemon", 12, "iron"), (26.9, "lululemon", 12, "iron")],
         [(26.9, "Apple", 19, "silver")],
     ],
     "Miami NW": [[(66, "BOSS", 12, "iron")]],
@@ -372,6 +372,7 @@ def construct(label, dest):
                 interior=program,
             )
         )
+        ledger[-1]["segment"] = len(ledger)
         if not name:
             b(surround, 0, 0.54, 2.28, width, 1.02, 4.56)
             for j in range(9):
@@ -414,6 +415,8 @@ def construct(label, dest):
         radius = min(1.78, width * 0.119 + 0.26)
         if deep:
             left_cut, right_cut = shops.returns(line, level, name)
+            if name == "lululemon" and line == "Miami W" and left < 0:
+                left_cut = right_cut = 0.0
             gate = (left_cut - right_cut) * 0.5
             radius = min(1.68, (width - left_cut - right_cut) * 0.24)
             if extra:
@@ -432,11 +435,25 @@ def construct(label, dest):
                     entry=[0, 1.03],
                     access="internal",
                 )
+        if name == "Apple":
+            from west_block import flagship
+
+            flagship(a, ledger[-1], line, sign)
+            ob = a.finish()
+            ob["interior_id"] = program
+            ob["retail_run"] = line
+            ob["store"] = name
+            ob["level"] = level + 1
+            ob["segment"] = len(ledger)
+            return
+        south_corner = name == "lululemon" and line == "Miami W"
         h = (
             3.21
             if name in ("BOSS", "CHANEL", "Apple", "ZARA")
             else rng.choice([3.08, 3.32, 3.51, 3.62])
         )
+        if south_corner:
+            h = 3.23
         if "portal" in ledger[-1]:
             pane("vitrine", gate - radius, gate + radius, 1.05, 0.09, h)
             for i in (-1, 0, 1):
@@ -501,6 +518,8 @@ def construct(label, dest):
         pane("vitrine", gate - radius, gate + radius, 0.495, 2.78 if deep else 0.09, h)
         b(trim, gate, 0.5, 2.75, 2 * radius, 0.107, 0.061)
         if deep:
+            if south_corner:
+                a = Batch(a.name)
 
             def interior(k, u, d, zc, w, l, t, r=0):
                 # Keep islands, service counters and rails in sync with the actor collision.
@@ -559,6 +578,17 @@ def construct(label, dest):
                 )
         else:
             pane("room", gate - radius, gate + radius, 0.04, 0.09, h)
+        if south_corner:
+            from miami_corner import street
+
+            street(a, ledger[-1], sign, left < 0)
+            ob = a.finish()
+            ob["segment"] = len(ledger)
+            ob["interior_id"] = program
+            ob["retail_run"] = line
+            ob["store"] = name
+            ob["level"] = level + 1
+            return
         textile = [
             "denim",
             "oyster",
@@ -990,31 +1020,7 @@ def construct(label, dest):
                 "LED",
                 "Georgia",
             )
-        if name == "Apple" and line == "Miami W":
-            # The illuminated fruit in the avenue transom.
-            for offset in [-0.11, 0.11]:
-                tube(
-                    "backlit",
-                    (gate + offset, 1.127, 3.84),
-                    (gate + offset, 1.154, 3.84),
-                    0.235,
-                    n=30,
-                )
-            tube(
-                "silver",
-                (gate + 0.354, 1.151, 3.91),
-                (gate + 0.354, 1.163, 3.91),
-                0.098,
-                n=24,
-            )
-            tube(
-                "backlit",
-                (gate, 1.148, 4.096),
-                (gate + 0.134, 1.148, 4.233),
-                0.066,
-                0.021,
-            )
-        elif deep and name in ("Häagen-Dazs", "LEVI’S"):
+        if deep and name in ("Häagen-Dazs", "LEVI’S"):
             pass
         elif name == "ZARA" and line != "Garden anchor":
             # The end elevation carries the main sign. Continue the flank glazing.
@@ -1076,6 +1082,7 @@ def construct(label, dest):
                 1.018 if name == "lululemon" else 1.144,
             )
         ob = a.finish()
+        ob["segment"] = len(ledger)
         ob["interior_id"] = program
         ob["retail_run"] = line
         ob["store"] = name

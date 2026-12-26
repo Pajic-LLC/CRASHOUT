@@ -79,7 +79,7 @@ expected = [r for r in data if available(r["run"], r["level"] - 1, r["name"])]
 assert all(("entry" in r) == (r in expected) for r in data)
 assert len(expected) == len(data) == 115
 assert sum(r.get("detail") == "crossings" for r in expected) == 20
-assert sum("portal" in r for r in expected) == 2
+assert sum("portal" in r for r in expected) == 3
 all_bounds = list(collider_bounds(expected))
 for r in expected:
     s, e = line(r).coords
@@ -90,7 +90,11 @@ for r in expected:
             x = (s[0] + e[0]) / 2 + dx * (g + a) - dy * t
             y = (s[1] + e[1]) / 2 + dy * (g + a) + dx * t
             if "portal" in r:
-                x, y = r["portal"][0] + a, r["portal"][1] - t
+                nx, ny = r["approach"]
+                x, y = (
+                    r["portal"][0] + nx * t - ny * a,
+                    r["portal"][1] + ny * t + nx * a,
+                )
             for x0, x1, y0, y1, z0, z1 in all_bounds:
                 assert not (
                     x0 < x < x1

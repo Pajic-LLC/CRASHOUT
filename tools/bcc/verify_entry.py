@@ -5,8 +5,8 @@ from pathlib import Path
 
 
 def verify(folder, plan, route="enter"):
-    if route not in ("enter", "applewalk", "henrywalk"):
-        raise ValueError("Expected enter, applewalk or henrywalk")
+    if route not in ("enter", "luluwalk", "henrywalk"):
+        raise ValueError("Expected enter, luluwalk or henrywalk")
     events = (folder / f"{route}.input").read_text().splitlines()
     ticks = [int(row.split()[0]) for row in events]
     if not ticks or ticks != sorted(ticks):
@@ -23,10 +23,10 @@ def verify(folder, plan, route="enter"):
     def camera(row):
         return [float(row["camera_" + axis]) for axis in "xyz"]
 
-    if route in ("applewalk", "henrywalk"):
+    if route in ("luluwalk", "henrywalk"):
         tenant, run, sign = (
-            ("Apple", "Miami W", -1)
-            if route == "applewalk"
+            ("lululemon", "Miami W", -1)
+            if route == "luluwalk"
             else ("THE HENRY", "Miami E", 1)
         )
         shop = next(
@@ -97,7 +97,7 @@ if __name__ == "__main__":
         / (
             {
                 "enter": "entry.json",
-                "applewalk": "apple-entry.json",
+                "luluwalk": "lululemon-entry.json",
                 "henrywalk": "henry-entry.json",
             }[route]
         )
