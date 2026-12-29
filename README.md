@@ -77,6 +77,10 @@ through the standard VICE CLI. The cache also includes the CLI installation path
 so CMake module caches cannot leak absolute SDK paths between engine checkouts.
 Game builds contain no vendored engine source.
 
+## VICE release resumption
+
+Before resuming engine/game development, run `python tools/vice_release_guard.py`. CI also checks this on every push and pull request. While VICE's validated channel is unpublished, the current immutable pin is preserved. Once a stable target is published, run `python tools/vice_release_guard.py --apply` in a dedicated branch/worktree; review the exact lock change, then rebuild, cook and pass the native macOS ARM64 and Windows x64 save/restart gates before merging the pin update.
+
 ## What is proven
 
 `tools/smoke.py` builds the actual native module, then runs it against VICE's real
