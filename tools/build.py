@@ -70,7 +70,13 @@ def build(vice, smoke=False, initial_phase=0, *, brickell_bundle=None, tyler=Non
         cache = Path(os.environ['LOCALAPPDATA'])
     else:
         cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
-    stage = (cache_root or cache / 'Pajic/CRASHOUT') / digest.hexdigest() / 'project'
+    default_root = cache / 'Pajic/CRASHOUT'
+    if (os.name == 'nt' and os.environ.get('GITHUB_ACTIONS') == 'true' and
+            os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted'):
+        # MSBuild FileTracker cannot open deep .tlog paths below LocalAppData.
+        # Keep the full immutable key, shortening only the disposable CI parent.
+        default_root = Path(os.environ['RUNNER_TEMP']) / 'co'
+    stage = (cache_root or default_root) / digest.hexdigest() / 'project'
     stage.mkdir(parents=True, exist_ok=True)
     for name, content in inputs.items():
         dest = stage / name
