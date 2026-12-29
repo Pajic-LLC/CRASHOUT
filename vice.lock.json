@@ -1,10 +1,10 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "3fa6c6d263b1a5d837f5083b7ce19f465c598dcb",
+  "revision": "9fd0c7deb554e4f9b509b48ebb3afb9932ab388d",
   "baseline": "d238264712a999ecba573872b24ef45b62284865",
   "capability_pr": "https://github.com/Pajic-LLC/VICE/pull/435",
-  "status": "Brickell West Block and escalator gameplay on published VICE main. Dense residency required. Scene accuracy and frame time remain below target.",
+  "status": "DEVELOPMENT-ONLY EXACT-SHA COMPATIBILITY EXPERIMENT against VICE main 9fd0c7deb554e4f9b509b48ebb3afb9932ab388d. Not a stable engine release or production pin promotion.",
   "district_shaders": {
     "vice_surface_v3.hlsl": {
       "sha256": "005eab4419cd4f257046e52dc43d255614d2b902b7af3e119c6da52659f30adb",
