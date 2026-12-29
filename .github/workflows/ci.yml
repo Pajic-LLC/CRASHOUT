@@ -15,6 +15,10 @@ jobs:
           python-version: "3.12"
       - name: Test engine pin validation
         run: python tests/engine_pin.py
+      - name: Test validated VICE release pin guard
+        run: python tests/test_vice_release_guard.py
+      - name: Require the game lock to match any published validated VICE release
+        run: python tools/vice_release_guard.py
       - name: Require a published immutable engine pin
         run: python tools/bootstrap.py --directory "$RUNNER_TEMP/vice-publication" --verify-published
   presentation-contract:
