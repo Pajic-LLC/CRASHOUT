@@ -15,6 +15,8 @@ jobs:
           python-version: "3.12"
       - name: Test engine pin validation
         run: python tests/engine_pin.py
+      - name: Check Hellcat authored chassis mass
+        run: python tests/hellcat_mass.py
       - name: Test validated VICE release pin guard
         run: python tests/test_vice_release_guard.py
       - name: Require the game lock to match any published validated VICE release
