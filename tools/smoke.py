@@ -100,7 +100,7 @@ def smoke(vice, cache_root=None):
         assert resumed_fact['parent_state']=='included'
         assert resume['causal_history']['history_id'] == done['causal_history']['history_id']
         assert {e['id'] for e in events}.issubset({e['id'] for e in continued})
-    invalid = build(vice, True, initial_phase=99)
+    invalid = build(vice, True, initial_phase=99, cache_root=cache_root)
     with tempfile.TemporaryDirectory(prefix='crashout-invalid-') as temp:
         rejected = Path(temp) / 'must-not-exist.vworldc'
         process = subprocess.run([str(vice),'runtime','simulate',invalid['game_executable'],'1',str(rejected)], capture_output=True, text=True, timeout=60)
