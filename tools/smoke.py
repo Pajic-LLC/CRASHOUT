@@ -21,7 +21,7 @@ def payload(owner, n):
     d = next(p for p in owner['component_payloads'] if p['type'] == ident(n))
     return {f['id']: f['value'] for f in d['fields']}
 
-def smoke(vice):
+def smoke(vice, cache_root=None):
     nodes=[shlex.split(line)[1] for line in (ROOT/'assets/character/protagonist/character.vrig').read_text().splitlines() if line.startswith('node ')]
     feet=json.loads((ROOT/'sources/foot-bindings.json').read_text())
     for side,binding in zip(['l','r'],feet):
@@ -30,7 +30,7 @@ def smoke(vice):
     assert re.search(r'foot_nodes\[2\]=\{'+','.join(str(f['node']) for f in feet)+r'\}',generated)
     before = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
               for name in json.loads((ROOT / 'build-inputs.json').read_text())['files']}
-    staged = build(vice, True)
+    staged = build(vice, True, cache_root=cache_root)
     exe = staged['game_executable']
     evidence = {}
     with tempfile.TemporaryDirectory(prefix='crashout-smoke-') as temp:
@@ -100,7 +100,7 @@ def smoke(vice):
         assert resumed_fact['parent_state']=='included'
         assert resume['causal_history']['history_id'] == done['causal_history']['history_id']
         assert {e['id'] for e in events}.issubset({e['id'] for e in continued})
-    invalid = build(vice, True, initial_phase=99)
+    invalid = build(vice, True, initial_phase=99, cache_root=cache_root)
     with tempfile.TemporaryDirectory(prefix='crashout-invalid-') as temp:
         rejected = Path(temp) / 'must-not-exist.vworldc'
         process = subprocess.run([str(vice),'runtime','simulate',invalid['game_executable'],'1',str(rejected)], capture_output=True, text=True, timeout=60)
@@ -116,8 +116,10 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--vice',type=Path,required=True)
     parser.add_argument('--output',type=Path)
+    parser.add_argument('--cache-root',type=Path,
+                        help='Short external staging/cache root for constrained CI paths')
     a=parser.parse_args()
-    result=smoke(a.vice.resolve())
+    result=smoke(a.vice.resolve(), a.cache_root.resolve() if a.cache_root else None)
     text=json.dumps(result,indent=2)+'\n'
     if a.output:
         a.output.parent.mkdir(parents=True,exist_ok=True)

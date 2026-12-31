@@ -7,6 +7,7 @@ static const uint VICE_VIRTUAL_TEXTURE_INDEX_MASK = 0x7fffffffu;
 static const uint VICE_VIRTUAL_TEXTURE_TILE_EXTENT = 128u;
 static const uint VICE_VIRTUAL_TABLE_WIDTH = 1024u;
 static const uint VICE_RESOURCE_UNASSIGNED = 0xffffffffu;
+static const uint VICE_MATERIAL_OPAQUE_FOLIAGE_FLAG = 0x100u;
 
 struct ViceLight {
     float4 position_or_direction;
@@ -76,6 +77,16 @@ cbuffer SceneFrame : register(b0, space0) {
     column_major float4x4 point_shadow_face_1_4;
     column_major float4x4 point_shadow_face_1_5;
     float4 ambient_occlusion_metadata;
+    float4 sun_shadow_parameters;
+    float4 sun_shadow_quality_parameters;
+    float4 cloud_shadow_parameters;
+    float4 cloud_shadow_animation;
+    float4 cloud_shadow_camera;
+    float4 weather_layer_parameters[5];
+    float4 weather_layer_shape[5];
+    float4 weather_layer_origin[5];
+    float4 weather_environment_parameters;
+    float4 weather_planet_center;
 };
 
 struct ViceInstanceModel { column_major float4x4 transform; };
@@ -115,6 +126,9 @@ Texture2D<float4> environment_brdf_2 : register(t24, space2);
 Texture2D<float> ray_ambient_occlusion_visibility_texture : register(t25, space2);
 Texture2D<float4> ray_reflection_radiance_texture : register(t26, space2);
 Texture2D<float4> ray_diffuse_gi_radiance_texture : register(t27, space2);
+Texture2D<float4> atmosphere_transmittance_lut : register(t34, space2);
+Texture2D<float4> atmosphere_multiscatter_lut : register(t35, space2);
+Texture2D<float4> scene_cloud_volume : register(t33, space2);
 SamplerState shadow_sampler : register(s0, space2);
 SamplerState environment_sampler : register(s1, space2);
 
@@ -183,6 +197,17 @@ uint4 vice_virtual_record(uint table_texture_index, uint record_index) {
     );
 }
 
+
+float4 vice_virtual_read_tile(uint slot, uint2 local_texel) {
+    return material_textures[NonUniformResourceIndex(slot)].Load(int3(local_texel, 0));
+}
+
+void vice_virtual_mark_demand(uint page_index) {
+    uint previous;
+    InterlockedOr(virtual_texture_feedback[page_index], 1u, previous);
+}
+
+// VICE_VIRTUAL_SAMPLER_BEGIN: resource-independent address and filtering code.
 uint vice_next_mip_extent(uint extent) {
     return extent > 1u ? (extent + 1u) / 2u : 1u;
 }
@@ -196,21 +221,18 @@ uint2 vice_virtual_mip_extent(uint width, uint height, uint mip_level) {
     return extent;
 }
 
-uint vice_virtual_page_index(uint4 descriptor, uint mip_level, uint tile_x, uint tile_y) {
-    uint page = descriptor.w;
-    uint2 extent = descriptor.xy;
+// Return the exact level extent and the level's first page-table record once
+// per bilinear footprint. Stored mip extents round up for odd dimensions.
+uint vice_virtual_mip_layout(uint4 descriptor, uint mip_level, out uint2 extent) {
+    uint base = descriptor.w;
+    extent = descriptor.xy;
     for (uint mip = 0u; mip < mip_level; ++mip) {
-        const uint columns = (extent.x + VICE_VIRTUAL_TEXTURE_TILE_EXTENT - 1u) /
-            VICE_VIRTUAL_TEXTURE_TILE_EXTENT;
-        const uint rows = (extent.y + VICE_VIRTUAL_TEXTURE_TILE_EXTENT - 1u) /
-            VICE_VIRTUAL_TEXTURE_TILE_EXTENT;
-        page += columns * rows;
-        extent.x = vice_next_mip_extent(extent.x);
-        extent.y = vice_next_mip_extent(extent.y);
+        const uint2 tiles = (extent + VICE_VIRTUAL_TEXTURE_TILE_EXTENT - 1u) /
+                            VICE_VIRTUAL_TEXTURE_TILE_EXTENT;
+        base += tiles.x * tiles.y;
+        extent = uint2(vice_next_mip_extent(extent.x), vice_next_mip_extent(extent.y));
     }
-    const uint columns = (extent.x + VICE_VIRTUAL_TEXTURE_TILE_EXTENT - 1u) /
-        VICE_VIRTUAL_TEXTURE_TILE_EXTENT;
-    return page + tile_y * columns + tile_x;
+    return base;
 }
 
 uint vice_wrap_virtual_texel(int coordinate, uint extent) {
@@ -220,27 +242,16 @@ uint vice_wrap_virtual_texel(int coordinate, uint extent) {
     return (uint)wrapped;
 }
 
-float4 vice_load_virtual_texel(
-    uint4 descriptor,
-    uint page_table_texture,
-    uint desired_mip,
-    int2 desired_texel
-) {
-    const uint2 desired_extent = vice_virtual_mip_extent(descriptor.x, descriptor.y, desired_mip);
-    const uint2 wrapped_texel = uint2(
-        vice_wrap_virtual_texel(desired_texel.x, desired_extent.x),
-        vice_wrap_virtual_texel(desired_texel.y, desired_extent.y)
-    );
-    const uint2 desired_tile = wrapped_texel / VICE_VIRTUAL_TEXTURE_TILE_EXTENT;
-    const uint page_index = vice_virtual_page_index(
-        descriptor, desired_mip, desired_tile.x, desired_tile.y
-    );
+uint4 vice_virtual_lookup_page(uint page_table_texture, uint desired_mip, uint page_index) {
     const uint4 page = vice_virtual_record(page_table_texture, page_index);
     if (page.y > desired_mip) {
-        uint previous;
-        InterlockedOr(virtual_texture_feedback[page_index], 1u, previous);
+        vice_virtual_mark_demand(page_index);
     }
-    const uint2 resolved_extent = vice_virtual_mip_extent(descriptor.x, descriptor.y, page.y);
+    return page;
+}
+
+float4 vice_load_virtual_page_texel(uint4 page, uint2 wrapped_texel,
+                                    uint2 desired_extent, uint2 resolved_extent) {
     const float2 normalized_center =
         (float2(wrapped_texel) + 0.5) / float2(desired_extent);
     const uint2 resolved_texel = min(
@@ -249,42 +260,54 @@ float4 vice_load_virtual_texel(
     );
     const uint2 resolved_origin = page.zw * VICE_VIRTUAL_TEXTURE_TILE_EXTENT;
     const uint2 local_texel = resolved_texel - resolved_origin;
-    return material_textures[
-        NonUniformResourceIndex(page.x)
-    ].Load(int3(local_texel, 0));
+    return vice_virtual_read_tile(page.x, local_texel);
 }
 
 float4 vice_sample_virtual_mip(uint4 descriptor, uint page_table_texture,
-                              uint desired_mip, float2 uv, bool linear_filter) {
-    const uint2 desired_extent = vice_virtual_mip_extent(
-        descriptor.x, descriptor.y, desired_mip
-    );
-    const float2 texel_position = uv * float2(desired_extent) - 0.5;
-    if (!linear_filter) {
-        return vice_load_virtual_texel(descriptor, page_table_texture, desired_mip,
-            (int2)floor(texel_position + 0.5));
-    }
-    const int2 first_texel = (int2)floor(texel_position);
-    const float2 blend = frac(texel_position);
+                               uint desired_mip, float2 uv, bool linear_filter) {
+    uint2 extent;
+    const uint base = vice_virtual_mip_layout(descriptor, desired_mip, extent);
+    const uint columns = (extent.x + VICE_VIRTUAL_TEXTURE_TILE_EXTENT - 1u) /
+                         VICE_VIRTUAL_TEXTURE_TILE_EXTENT;
+    const float2 pos = uv * float2(extent) - 0.5;
+    const int2 first = linear_filter ? (int2)floor(pos) : (int2)floor(pos + 0.5);
+    const uint2 lo = uint2(vice_wrap_virtual_texel(first.x, extent.x),
+                           vice_wrap_virtual_texel(first.y, extent.y));
+    const uint2 tile0 = lo / VICE_VIRTUAL_TEXTURE_TILE_EXTENT;
+    const uint4 p00 = vice_virtual_lookup_page(page_table_texture, desired_mip,
+                                               base + tile0.y * columns + tile0.x);
+    const uint2 ext00 = p00.y == desired_mip ? extent : vice_virtual_mip_extent(descriptor.x, descriptor.y, p00.y);
+    const float4 a = vice_load_virtual_page_texel(p00, lo, extent, ext00);
+    if (!linear_filter) return a;
 
-    const float4 top_left = vice_load_virtual_texel(
-        descriptor, page_table_texture, desired_mip, first_texel
-    );
-    const float4 top_right = vice_load_virtual_texel(
-        descriptor, page_table_texture, desired_mip, first_texel + int2(1, 0)
-    );
-    const float4 bottom_left = vice_load_virtual_texel(
-        descriptor, page_table_texture, desired_mip, first_texel + int2(0, 1)
-    );
-    const float4 bottom_right = vice_load_virtual_texel(
-        descriptor, page_table_texture, desired_mip, first_texel + int2(1, 1)
-    );
-    return lerp(
-        lerp(top_left, top_right, blend.x),
-        lerp(bottom_left, bottom_right, blend.x),
-        blend.y
-    );
+    // Resolve each distinct page in the four-tap footprint once. Check the
+    // endpoints *after* wrapping: a border tap can wrap even inside one tile.
+    const uint2 hi = uint2(vice_wrap_virtual_texel(first.x + 1, extent.x),
+                           vice_wrap_virtual_texel(first.y + 1, extent.y));
+    const uint2 tile1 = hi / VICE_VIRTUAL_TEXTURE_TILE_EXTENT;
+    const bool cross_x = tile0.x != tile1.x;
+    const bool cross_y = tile0.y != tile1.y;
+    uint4 p10 = p00, p01 = p00, p11;
+    [branch] if (cross_x) p10 = vice_virtual_lookup_page(page_table_texture, desired_mip,
+                                                         base + tile0.y * columns + tile1.x);
+    [branch] if (cross_y) p01 = vice_virtual_lookup_page(page_table_texture, desired_mip,
+                                                         base + tile1.y * columns + tile0.x);
+    [branch] if (cross_x && cross_y) {
+        p11 = vice_virtual_lookup_page(page_table_texture, desired_mip, base + tile1.y * columns + tile1.x);
+    } else {
+        p11 = cross_x ? p10 : p01;
+    }
+    const uint2 ext10 = p10.y == p00.y ? ext00 : vice_virtual_mip_extent(descriptor.x, descriptor.y, p10.y);
+    const uint2 ext01 = p01.y == p00.y ? ext00 : vice_virtual_mip_extent(descriptor.x, descriptor.y, p01.y);
+    const uint2 ext11 = p11.y == p00.y ? ext00 : vice_virtual_mip_extent(descriptor.x, descriptor.y, p11.y);
+    const float4 b = vice_load_virtual_page_texel(p10, uint2(hi.x, lo.y), extent, ext10);
+    const float4 c = vice_load_virtual_page_texel(p01, uint2(lo.x, hi.y), extent, ext01);
+    const float4 d = vice_load_virtual_page_texel(p11, hi, extent, ext11);
+    const float2 blend = frac(pos);
+    return lerp(lerp(a, b, blend.x), lerp(c, d, blend.x), blend.y);
 }
+
+// VICE_VIRTUAL_SAMPLER_END
 
 float4 vice_sample_material_texture(
     uint encoded_texture_index,
@@ -392,10 +415,126 @@ float3 vice_aerial_radiance(float3 view_direction) {
     sky *= 0.35 + 0.65 * (1.0 - extinction);
     const float horizon = exp(-altitude / horizon_falloff);
     sky += sun_color * sun_intensity * horizon * float3(0.018, 0.011, 0.006);
+    const float sun_glow = pow(saturate(mu), 8.0) * mie_strength;
+    sky += sun_color * sun_intensity * sun_glow * float3(0.045, 0.028, 0.012);
+    const float solar_horizon_visibility = smoothstep(-0.12, 0.04, sun_direction.y);
+    sky *= solar_horizon_visibility;
     const float sun_height = saturate(sun_direction.y * 0.5 + 0.5);
+    const float sun_scale = saturate(sun_intensity / 4.2);
     const float3 ground = max(atmosphere_ground_albedo.rgb, 0.0) *
-        sun_color * (0.12 + sun_intensity * 0.07 * sun_height);
+        sun_color * (0.12 * sun_scale + sun_intensity * 0.07 * sun_height) * solar_horizon_visibility;
     return max(lerp(ground, sky, smoothstep(-0.08, 0.025, view_direction.y)), 0.0);
+}
+
+float vice_height_fog_optical_depth(float camera_height, float surface_height, float distance) {
+    const float density = max(atmosphere_parameters.w, 0.0);
+    if (density <= 0.0 || distance <= 0.0001) return 0.0;
+    const float falloff = atmosphere_ground_albedo.w;
+    if (falloff <= 0.000001) return density * distance;
+    const float camera_relative_height = camera_height - atmosphere_sun_color.w;
+    const float scaled = falloff * (surface_height - camera_height);
+    if (abs(scaled) < 0.0001) return density * exp(-falloff * camera_relative_height) * distance;
+    return density * exp(-falloff * camera_relative_height) * (1.0 - exp(-scaled)) / scaled * distance;
+}
+
+float3 vice_pbr_atmosphere_lut_sample(
+    Texture2D<float4> lut, float altitude_m, float zenith_mu
+) {
+    uint width, height;
+    lut.GetDimensions(width, height);
+    const float2 p = float2(saturate(zenith_mu * 0.5 + 0.5),
+        saturate(altitude_m / 80000.0)) * float2(max(width, 1u) - 1u, max(height, 1u) - 1u);
+    const int2 a = int2(floor(p));
+    const int2 b = min(a + 1, int2(max((int)width - 1, 0), max((int)height - 1, 0)));
+    const float2 f = frac(p);
+    const float3 c00 = lut.Load(int3(a, 0)).rgb;
+    const float3 c10 = lut.Load(int3(b.x, a.y, 0)).rgb;
+    const float3 c01 = lut.Load(int3(a.x, b.y, 0)).rgb;
+    const float3 c11 = lut.Load(int3(b, 0)).rgb;
+    return lerp(lerp(c00, c10, f.x), lerp(c01, c11, f.x), f.y);
+}
+
+// Camera-relative spherical-atmosphere transport for opaque scene surfaces.
+// This analytic per-pixel path shares the terrain LUT's Rayleigh/Mie/ozone
+// coefficients and uses the local radial up vector at both segment endpoints.
+void vice_planetary_opaque_aerial_transport(
+    float3 camera_relative,
+    float distance_to_camera,
+    out float3 transmittance,
+    out float3 in_scattering
+) {
+    const float radius = max(weather_environment_parameters.w, 100000.0);
+    const float camera_radius = length(weather_planet_center.xyz);
+    const float camera_altitude = max(camera_radius - radius, 0.0);
+    const float3 point_from_centre = camera_relative - weather_planet_center.xyz;
+    const float point_altitude = max(length(point_from_centre) - radius, 0.0);
+    const float3 ray = normalize(camera_relative);
+    const float3 camera_up = normalize(-weather_planet_center.xyz);
+    const float3 local_up = normalize(point_from_centre);
+    const float3 sun_direction = normalize(atmosphere_sun_direction_intensity.xyz);
+    const float turbidity = clamp((1.0 + 7.0 * saturate(weather_environment_parameters.y)) / 2.0, 0.25, 8.0);
+    if (cloud_shadow_camera.w >= 0.5) {
+        const float3 from_camera = vice_pbr_atmosphere_lut_sample(
+            atmosphere_transmittance_lut, camera_altitude, dot(ray, camera_up));
+        const float3 to_point = vice_pbr_atmosphere_lut_sample(
+            atmosphere_transmittance_lut, point_altitude, dot(ray, local_up));
+        transmittance = saturate(from_camera / max(to_point, 0.0001));
+        const float mean_altitude = max(0.5 * (camera_altitude + point_altitude), 0.0);
+        const float rayleigh_density = exp(-mean_altitude / 8500.0);
+        const float mie_density = exp(-mean_altitude / 1200.0) * turbidity;
+        const float ozone_delta = (mean_altitude - 25000.0) / 15000.0;
+        const float ozone_density = exp(-0.5 * ozone_delta * ozone_delta);
+        const float3 beta_rayleigh = float3(5.8e-6, 1.35e-5, 3.31e-5) * rayleigh_density;
+        const float3 beta_mie = float3(2.1e-5, 2.1e-5, 2.1e-5) * mie_density;
+        const float3 beta_ozone = float3(0.72, 1.0, 0.18) * (6.5e-7 * ozone_density);
+        const float3 extinction = beta_rayleigh + beta_mie + beta_ozone;
+        const float mu = clamp(dot(ray, sun_direction), -1.0, 1.0);
+        const float rayleigh_phase = (3.0 / (16.0 * VICE_PI)) * (1.0 + mu * mu);
+        const float mie_g = 0.76;
+        const float mie_denominator = max(1.0 + mie_g * mie_g - 2.0 * mie_g * mu, 0.0001);
+        const float mie_phase = ((1.0 - mie_g * mie_g) / (4.0 * VICE_PI)) /
+            pow(mie_denominator, 1.5);
+        const float3 scattering = (beta_rayleigh * rayleigh_phase + beta_mie * mie_phase) /
+            max(extinction, float3(1.0e-8, 1.0e-8, 1.0e-8));
+        const float solar_visibility = smoothstep(-0.06, 0.025, dot(sun_direction, local_up));
+        const float3 multiple = vice_pbr_atmosphere_lut_sample(
+            atmosphere_multiscatter_lut, camera_altitude, dot(sun_direction, camera_up));
+        in_scattering =
+            scattering * max(atmosphere_sun_color.rgb, 0.0) *
+                max(atmosphere_sun_direction_intensity.w, 0.0) *
+                (1.0 - transmittance) * solar_visibility +
+            multiple * max(atmosphere_sun_color.rgb, 0.0) *
+                (1.0 - transmittance) * max(atmosphere_sun_direction_intensity.w, 0.0) * solar_visibility;
+    } else {
+        const float mean_altitude = max(0.5 * (camera_altitude + point_altitude), 0.0);
+        const float rayleigh_density = exp(-mean_altitude / 8500.0);
+        const float mie_density = exp(-mean_altitude / 1200.0) * turbidity;
+        const float ozone_delta = (mean_altitude - 25000.0) / 15000.0;
+        const float ozone_density = exp(-0.5 * ozone_delta * ozone_delta);
+        const float3 beta_rayleigh = float3(5.8e-6, 1.35e-5, 3.31e-5) * rayleigh_density;
+        const float3 beta_mie = float3(2.1e-5, 2.1e-5, 2.1e-5) * mie_density;
+        const float3 beta_ozone = float3(0.72, 1.0, 0.18) * (6.5e-7 * ozone_density);
+        const float3 extinction = beta_rayleigh + beta_mie + beta_ozone;
+        transmittance = exp(-min(extinction * distance_to_camera, 80.0));
+        const float mu = clamp(dot(ray, sun_direction), -1.0, 1.0);
+        const float rayleigh_phase = (3.0 / (16.0 * VICE_PI)) * (1.0 + mu * mu);
+        const float mie_g = 0.76;
+        const float mie_denominator = max(1.0 + mie_g * mie_g - 2.0 * mie_g * mu, 0.0001);
+        const float mie_phase = ((1.0 - mie_g * mie_g) / (4.0 * VICE_PI)) /
+            pow(mie_denominator, 1.5);
+        const float3 scattering = beta_rayleigh * rayleigh_phase + beta_mie * mie_phase;
+        const float solar_visibility = smoothstep(-0.06, 0.025, dot(sun_direction, local_up));
+        const float3 source = max(atmosphere_sun_color.rgb, 0.0) *
+            max(atmosphere_sun_direction_intensity.w, 0.0) * scattering /
+            max(extinction, float3(1.0e-8, 1.0e-8, 1.0e-8));
+        in_scattering = source * (1.0 - transmittance) * solar_visibility;
+    }
+}
+
+float vice_specular_occlusion(float visibility, float normal_view, float roughness) {
+    return saturate(
+        pow(max(normal_view + visibility, 0.0), exp2(-16.0 * roughness - 1.0)) - 1.0 + visibility
+    );
 }
 
 float3 vice_box_project_direction(
@@ -453,14 +592,251 @@ float directional_shadow_split(uint cascade_index) {
     return shadow_cascade_splits.w;
 }
 
-float directional_shadow_cascade_visibility(uint cascade_index, float3 world_position, float3 world_normal) {
+float vice_cloud_hash(float2 p) {
+    p = p - floor(p / 32.0) * 32.0;
+    return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
+}
+
+float vice_cloud_value_noise(float2 p) {
+    const float2 cell = floor(p);
+    float2 f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+    const float a = vice_cloud_hash(cell);
+    const float b = vice_cloud_hash(cell + float2(1.0, 0.0));
+    const float c = vice_cloud_hash(cell + float2(0.0, 1.0));
+    const float d = vice_cloud_hash(cell + float2(1.0, 1.0));
+    return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+}
+
+float vice_cloud_density(float2 world_xz) {
+    const float2 p = world_xz * max(cloud_shadow_parameters.w, 0.000001);
+    const float n0 = vice_cloud_value_noise(p);
+    const float n1 = vice_cloud_value_noise(p * 2.0 + float2(19.7, -11.3));
+    const float n2 = vice_cloud_value_noise(p * 4.0 + float2(-7.1, 31.9));
+    const float density = n0 * 0.58 + n1 * 0.29 + n2 * 0.13;
+    const float coverage = pow(saturate(cloud_shadow_parameters.x), 1.6);
+    const float threshold = lerp(1.0, 0.0, coverage);
+    return smoothstep(threshold - 0.05, threshold + 0.05, density);
+}
+
+float vice_weather_cloud_hash3(float3 p) {
+    p = p - floor(p / 32.0) * 32.0;
+    float3 q = frac(p * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return frac((q.x + q.y) * q.z);
+}
+
+float vice_weather_cloud_noise3(float3 p) {
+    const float3 cell = floor(p);
+    float3 f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+    const float c000 = vice_weather_cloud_hash3(cell);
+    const float c100 = vice_weather_cloud_hash3(cell + float3(1.0, 0.0, 0.0));
+    const float c010 = vice_weather_cloud_hash3(cell + float3(0.0, 1.0, 0.0));
+    const float c110 = vice_weather_cloud_hash3(cell + float3(1.0, 1.0, 0.0));
+    const float c001 = vice_weather_cloud_hash3(cell + float3(0.0, 0.0, 1.0));
+    const float c101 = vice_weather_cloud_hash3(cell + float3(1.0, 0.0, 1.0));
+    const float c011 = vice_weather_cloud_hash3(cell + float3(0.0, 1.0, 1.0));
+    const float c111 = vice_weather_cloud_hash3(cell + float3(1.0, 1.0, 1.0));
+    return lerp(
+        lerp(lerp(c000, c100, f.x), lerp(c010, c110, f.x), f.y),
+        lerp(lerp(c001, c101, f.x), lerp(c011, c111, f.x), f.y),
+        f.z
+    );
+}
+
+float vice_weather_cloud_vertical_profile(float height, uint type) {
+    const float bottom = smoothstep(0.015, 0.22, height);
+    const float top = 1.0 - smoothstep(0.76, 1.0, height);
+    if (type == 0u) return bottom * top * 0.88 + 0.12 * top;
+    if (type == 1u) return bottom * top;
+    if (type == 2u) return smoothstep(0.04, 0.30, height) *
+        (1.0 - smoothstep(0.76, 1.0, height));
+    if (type == 3u) return smoothstep(0.01, 0.18, height) *
+        (1.0 - smoothstep(0.86, 1.0, height));
+    return smoothstep(0.0, 0.32, height) *
+        (1.0 - smoothstep(0.88, 1.0, height));
+}
+
+// Altitude of a camera-relative position above the planet surface. With a
+// planet body this is radial from the planet centre; otherwise global +Y is up.
+float vice_weather_altitude_at(float3 relative_position) {
+    const float radius = max(weather_environment_parameters.w, 100000.0);
+    if (weather_planet_center.w > 0.5) {
+        return length(relative_position - weather_planet_center.xyz) - radius;
+    }
+    return relative_position.y + cloud_shadow_camera.x +
+        dot(relative_position.xz, relative_position.xz) / (2.0 * radius);
+}
+
+float3 vice_weather_local_up(float3 relative_position) {
+    if (weather_planet_center.w > 0.5) {
+        const float3 radial = relative_position - weather_planet_center.xyz;
+        const float radial_length = length(radial);
+        return radial_length > 0.001 ? radial / radial_length : float3(0.0, 1.0, 0.0);
+    }
+    return float3(0.0, 1.0, 0.0);
+}
+
+// Distances from `origin` (camera-relative) along `direction` where the cloud
+// altitude equals `altitude`. Returns sorted roots and their count.
+int vice_weather_shell_roots(
+    float3 origin, float3 direction, float altitude, out float first, out float second
+) {
+    const float radius = max(weather_environment_parameters.w, 100000.0);
+    first = -1.0;
+    second = -1.0;
+    if (weather_planet_center.w > 0.5) {
+        const float3 centre = weather_planet_center.xyz - origin;
+        const float shell_radius = radius + altitude;
+        const float b = dot(direction, centre);
+        const float c = dot(centre, centre) - shell_radius * shell_radius;
+        const float discriminant = b * b - c;
+        if (discriminant < 0.0) return 0;
+        const float root = sqrt(discriminant);
+        first = b - root;
+        second = b + root;
+        return 2;
+    }
+    const float curvature = (1.0 - direction.y * direction.y) / (2.0 * radius);
+    const float offset = origin.y + cloud_shadow_camera.x - altitude;
+    if (curvature < 1.0e-9) {
+        if (abs(direction.y) < 1.0e-6) return 0;
+        first = -offset / direction.y;
+        return 1;
+    }
+    const float discriminant = direction.y * direction.y - 4.0 * curvature * offset;
+    if (discriminant < 0.0) return 0;
+    const float root = sqrt(discriminant);
+    const float r0 = (-direction.y - root) / (2.0 * curvature);
+    const float r1 = (-direction.y + root) / (2.0 * curvature);
+    first = min(r0, r1);
+    second = max(r0, r1);
+    return 2;
+}
+
+float vice_weather_cloud_density(float3 relative_position, float receiver_height, uint layer_index) {
+    const float4 parameters = weather_layer_parameters[layer_index];
+    const float4 shape = weather_layer_shape[layer_index];
+    const float coverage = saturate(parameters.x);
+    const float density = saturate(parameters.y);
+    if (coverage <= 0.0001 || density <= 0.0001 ||
+        receiver_height < parameters.z || receiver_height > parameters.w) return 0.0;
+    const float normalized_height = saturate(
+        (receiver_height - parameters.z) / max(parameters.w - parameters.z, 1.0)
+    );
+    const float feature = max(shape.x, 50.0);
+    const float3 p = (relative_position + weather_layer_origin[layer_index].xyz) / feature;
+    float coverage_mask = 1.0;
+    if (coverage < 0.999) {
+        const float base_shape = vice_weather_cloud_noise3(p * 0.72 + float3(7.1, 19.3, 2.7));
+        const float erosion = vice_weather_cloud_noise3(p * 4.2 + float3(11.3, 47.1, 29.7));
+        const float shape_value = saturate(base_shape * 0.78 - erosion * 0.22);
+        const float threshold = 1.0 - pow(coverage, 1.6);
+        coverage_mask = smoothstep(threshold - 0.16, threshold + 0.14, shape_value);
+    }
+    const float type_profile = vice_weather_cloud_vertical_profile(
+        normalized_height, (uint)clamp(shape.y, 0.0, 4.0)
+    );
+    return coverage_mask * type_profile * density;
+}
+
+// Cloud shadow along the sun ray from a camera-relative receiver. Works for
+// receivers below, inside or above a layer.
+float vice_weather_cloud_shadow_visibility(float3 world_position) {
+    const float sun_length = length(atmosphere_sun_direction_intensity.xyz);
+    if (!(sun_length > 0.000001)) return 1.0;
+    const float3 sun_direction = atmosphere_sun_direction_intensity.xyz / sun_length;
+    const float3 local_up = vice_weather_local_up(world_position);
+    if (dot(sun_direction, local_up) <= 0.025) return 1.0;
+    const float receiver_height = vice_weather_altitude_at(world_position);
+    float optical_depth = 0.0;
+    [unroll] for (uint layer = 0u; layer < 5u; ++layer) {
+        const float4 parameters = weather_layer_parameters[layer];
+        if (parameters.x <= 0.0001 || parameters.y <= 0.0001) continue;
+        if (receiver_height >= parameters.w) continue;
+        float b0, b1, t0, t1;
+        const int base_count = vice_weather_shell_roots(
+            world_position, sun_direction, parameters.z, b0, b1
+        );
+        const int top_count = vice_weather_shell_roots(
+            world_position, sun_direction, parameters.w, t0, t1
+        );
+        float start = 0.0;
+        if (receiver_height < parameters.z) {
+            start = -1.0;
+            if (base_count > 0 && b0 > 0.0) start = b0;
+            else if (base_count > 1 && b1 > 0.0) start = b1;
+            if (start < 0.0) continue;
+        }
+        float end = 1.0e30;
+        if (base_count > 0 && b0 > start + 0.01) end = min(end, b0);
+        if (base_count > 1 && b1 > start + 0.01) end = min(end, b1);
+        if (top_count > 0 && t0 > start + 0.01) end = min(end, t0);
+        if (top_count > 1 && t1 > start + 0.01) end = min(end, t1);
+        if (end > 1.0e29 || end <= start) continue;
+        const float layer_length = end - start;
+        // Two samples per layer keep thick layers stable.
+        [unroll] for (int tap = 0; tap < 2; ++tap) {
+            const float distance = start + layer_length * (tap == 0 ? 0.3 : 0.7);
+            const float3 sample_position = world_position + sun_direction * distance;
+            optical_depth += vice_weather_cloud_density(
+                sample_position, vice_weather_altitude_at(sample_position), layer
+            ) * layer_length * 0.00045;
+        }
+        if (optical_depth > 12.0) break;
+    }
+    return exp(-min(optical_depth, 80.0));
+}
+
+float vice_cloud_shadow_visibility(float3 world_position) {
+    if (cloud_shadow_camera.z >= 0.5) {
+        return vice_weather_cloud_shadow_visibility(world_position);
+    }
+    if (cloud_shadow_camera.y < 0.5 || cloud_shadow_parameters.y <= 0.001) return 1.0;
+    const float sun_length = length(atmosphere_sun_direction_intensity.xyz);
+    if (!(sun_length > 0.000001)) return 1.0;
+    const float3 sun_direction = atmosphere_sun_direction_intensity.xyz / sun_length;
+    const float3 local_up = vice_weather_local_up(world_position);
+    if (dot(sun_direction, local_up) <= 0.04) return 1.0;
+    const float receiver_height = vice_weather_altitude_at(world_position);
+    const float cloud_height = cloud_shadow_parameters.z;
+    if (receiver_height >= cloud_height) return 1.0;
+    float ray_distance = (cloud_height - receiver_height) / sun_direction.y;
+    if (weather_planet_center.w > 0.5) {
+        float s0, s1;
+        const int hits = vice_weather_shell_roots(
+            world_position, sun_direction, cloud_height, s0, s1
+        );
+        ray_distance = -1.0;
+        if (hits > 0 && s0 > 0.0) ray_distance = s0;
+        else if (hits > 1 && s1 > 0.0) ray_distance = s1;
+    }
+    if (ray_distance <= 0.0 || ray_distance > 180000.0) return 1.0;
+    const float2 cloud_xz = world_position.xz + cloud_shadow_animation.zw +
+        sun_direction.xz * ray_distance + cloud_shadow_animation.xy;
+    const float density = vice_cloud_density(cloud_xz);
+    return saturate(1.0 - density * saturate(cloud_shadow_parameters.y));
+}
+
+float directional_shadow_cascade_visibility(
+    uint cascade_index,
+    float3 world_position,
+    float3 world_normal
+) {
     const float4x4 shadow_matrix = directional_shadow_matrix(cascade_index);
     const float4 shadow_position = mul(shadow_matrix, float4(world_position, 1.0));
     if (abs(shadow_position.w) < 0.000001) return 1.0;
+
     const float3 projected = shadow_position.xyz / shadow_position.w;
     if (projected.z < 0.0 || projected.z > 1.0) return 1.0;
-    const float2 uv = float2(projected.x * 0.5 + 0.5, projected.y * -0.5 + 0.5);
+
+    const float2 uv = float2(
+        projected.x * 0.5 + 0.5,
+        projected.y * -0.5 + 0.5
+    );
     if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0) return 1.0;
+
     // Compare each tap on the receiver plane. A fixed normalized bias across
     // wide cascades can shift contact shadows by several tenths of a metre.
     const float3 depth_axis = shadow_matrix[2].xyz;
@@ -493,19 +869,94 @@ float directional_shadow_cascade_visibility(uint cascade_index, float3 world_pos
     return visibility / 9.0;
 }
 
+float directional_shadow_cascade_visibility_contact(uint cascade_index, float3 world_position, float3 world_normal) {
+    const float4x4 shadow_matrix = directional_shadow_matrix(cascade_index);
+    const float4 shadow_position = mul(shadow_matrix, float4(world_position, 1.0));
+    if (abs(shadow_position.w) < 0.000001) return 1.0;
+    const float3 projected = shadow_position.xyz / shadow_position.w;
+    if (projected.z < 0.0 || projected.z > 1.0) return 1.0;
+    const float2 uv = float2(projected.x * 0.5 + 0.5, projected.y * -0.5 + 0.5);
+    if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0) return 1.0;
+    const float3 depth_axis = shadow_matrix[2].xyz;
+    const float depth_per_metre = max(length(depth_axis), 0.000001);
+    const float3 normal = normalize(world_normal);
+    const float n_depth = dot(normal, depth_axis / depth_per_metre);
+    const float safe_depth = n_depth < 0.0 ? min(n_depth, -.25) : max(n_depth, .25);
+    const float3 x_axis = shadow_matrix[0].xyz;
+    const float3 y_axis = shadow_matrix[1].xyz;
+    const float2 depth_per_uv = (-2.0 * depth_per_metre / safe_depth) *
+        float2(dot(normal, x_axis) / max(dot(x_axis, x_axis), 0.000001),
+              -dot(normal, y_axis) / max(dot(y_axis, y_axis), 0.000001));
+    const float texel = shadow_metadata.z * (1.0 + .25 * cascade_index);
+    const float texel_metres = 2.0 * shadow_metadata.z / max(length(x_axis), 0.000001);
+    const float bias = depth_per_metre * max(.006, .42 * texel_metres);
+    const uint blocker_samples = clamp((uint)round(sun_shadow_parameters.w), 1u, 12u);
+    const float shadow_texel = max(shadow_metadata.z, 0.0000001);
+    const float search_radius = max(max(sun_shadow_parameters.y, 0.5),
+        sun_shadow_parameters.z) * shadow_texel;
+    float blocker_depth_sum = 0.0;
+    uint blocker_count = 0u;
+    [loop]
+    for (uint sample_index = 0u; sample_index < blocker_samples; ++sample_index) {
+        const float angle = (float(sample_index) + 0.5) * 2.39996323;
+        const float radius = sqrt((float(sample_index) + 0.5) /
+            float(blocker_samples)) * search_radius;
+        const float2 tap = clamp(uv + float2(cos(angle), sin(angle)) * radius,
+            .5 * shadow_metadata.z, 1.0 - .5 * shadow_metadata.z);
+        const float compare_depth = projected.z + dot(depth_per_uv, tap - uv) - bias;
+        const float stored_depth = directional_shadow_depth(cascade_index, tap);
+        if (compare_depth > stored_depth) {
+            blocker_depth_sum += stored_depth - dot(depth_per_uv, tap - uv);
+            ++blocker_count;
+        }
+    }
+    if (blocker_count == 0u) return 1.0;
+
+    const float average_blocker_depth = blocker_depth_sum / float(blocker_count);
+    const float blocker_receiver_distance = max(
+        (projected.z - average_blocker_depth - bias) / depth_per_metre, 0.0
+    );
+    const float physical_penumbra_metres = blocker_receiver_distance *
+        tan(clamp(sun_shadow_parameters.x, 0.00001, 0.2));
+    const float penumbra_texels = clamp(
+        physical_penumbra_metres / max(texel_metres, 0.00001),
+        0.2,
+        max(sun_shadow_parameters.z, 0.2)
+    );
+    const float filter_radius = penumbra_texels * shadow_texel;
+    const uint filter_samples = clamp((uint)round(sun_shadow_quality_parameters.x), 4u, 16u);
+    float visibility = 0.0;
+    [loop]
+    for (uint sample_index = 0u; sample_index < filter_samples; ++sample_index) {
+        const float angle = (float(sample_index) + 0.5) * 2.39996323;
+        const float radius = sqrt((float(sample_index) + 0.5) /
+            float(filter_samples)) * filter_radius;
+        const float2 tap = clamp(uv + float2(cos(angle), sin(angle)) * radius,
+            .5 * shadow_metadata.z, 1.0 - .5 * shadow_metadata.z);
+        const float stored_depth = directional_shadow_depth(cascade_index, tap);
+        const float compare_depth = projected.z + dot(depth_per_uv, tap - uv) - bias;
+        visibility += compare_depth <= stored_depth ? 1.0 : 0.0;
+    }
+    return visibility / float(filter_samples);
+}
+
 float directional_shadow_visibility(float3 world_position, float3 world_normal) {
     if (shadow_metadata.x < 0.5) return 1.0;
     const float world_depth = max(dot(world_position - camera_position.xyz, shadow_camera_forward.xyz), 0.0);
     if (world_depth > shadow_cascade_splits.w) return 1.0;
     const uint cascade_index = directional_shadow_cascade(world_depth);
-    const float primary_visibility = directional_shadow_cascade_visibility(cascade_index, world_position, world_normal);
+    const float primary_visibility = sun_shadow_quality_parameters.y > 0.5
+        ? directional_shadow_cascade_visibility_contact(cascade_index, world_position, world_normal)
+        : directional_shadow_cascade_visibility(cascade_index, world_position, world_normal);
     if (cascade_index + 1 >= VICE_SHADOW_CASCADE_COUNT) return primary_visibility;
     const float split_far = directional_shadow_split(cascade_index);
     const float split_near = cascade_index == 0 ? 0.0 : directional_shadow_split(cascade_index - 1);
     const float transition_width = max((split_far - split_near) * VICE_SHADOW_TRANSITION_FRACTION, 0.0001);
     const float blend = saturate((world_depth - (split_far - transition_width)) / transition_width);
     if (blend <= 0.0) return primary_visibility;
-    const float secondary_visibility = directional_shadow_cascade_visibility(cascade_index + 1, world_position, world_normal);
+    const float secondary_visibility = sun_shadow_quality_parameters.y > 0.5
+        ? directional_shadow_cascade_visibility_contact(cascade_index + 1, world_position, world_normal)
+        : directional_shadow_cascade_visibility(cascade_index + 1, world_position, world_normal);
     return lerp(primary_visibility, secondary_visibility, blend);
 }
 
@@ -632,6 +1083,8 @@ float3 evaluate_light(
     float3 albedo,
     float metallic_value,
     float roughness_value,
+    bool thin_foliage,
+    float3 leaf_transmission,
     out float3 reflected_specular
 ) {
     reflected_specular = 0.0;
@@ -654,8 +1107,15 @@ float3 evaluate_light(
             attenuation *= smoothstep(outer, inner, dot(-to_light, light.parameters.yzw));
         }
     }
-    const float normal_light = saturate(dot(normal, to_light));
-    if (normal_light <= 0.0 || attenuation <= 0.0) return float3(0.0, 0.0, 0.0);
+    const float incidence = dot(normal, to_light);
+    const float normal_light = saturate(incidence);
+    if (attenuation <= 0.0 || (!thin_foliage && normal_light <= 0.0)) return float3(0.0, 0.0, 0.0);
+    const float3 radiance = light.color_intensity.rgb * light.color_intensity.w * attenuation;
+    if (normal_light <= 0.0) {
+        // Same diffuse thin-sheet BTDF as the existing V3 modeled foliage.
+        // The caller applies the original directional/point shadow visibility.
+        return leaf_transmission * radiance * (saturate(-incidence) / VICE_PI);
+    }
     const float3 half_vector = normalize(view_direction + to_light);
     const float normal_view = saturate(dot(normal, view_direction));
     const float half_view = saturate(dot(half_vector, view_direction));
@@ -666,8 +1126,7 @@ float3 evaluate_light(
     const float distribution = distribution_ggx(normal, half_vector, alpha);
     const float3 specular = distribution * visibility_smith_ggx(normal_view, normal_light, alpha) * fresnel;
     const float3 kd = (1.0 - fresnel) * (1.0 - saturate(metallic_value));
-    const float3 diffuse = kd * albedo / VICE_PI;
-    const float3 radiance = light.color_intensity.rgb * light.color_intensity.w * attenuation;
+    const float3 diffuse = (thin_foliage ? max(kd * albedo - leaf_transmission, 0.0) : kd * albedo) / VICE_PI;
     reflected_specular = specular * radiance * normal_light;
     return diffuse * radiance * normal_light;
 }
@@ -766,12 +1225,27 @@ float3 vice_environment_source_0(
     // until the stochastic bounce has enough information to replace it.
     const float gi_reliability = smoothstep(2.0, 18.0, gi_sample.a);
     // Traced visibility is directional. Only attenuate the untraced fallback.
+    // Keep the AO multiply in this assignment so the ray-AO source contract
+    // still sees untraced specular scaled by visibility. Specular occlusion
+    // then replaces that raw AO factor with the horizon term.
+    const float specular_visibility = vice_specular_occlusion(
+        ray_ambient_occlusion, normal_view, roughness_value
+    );
+    const float specular_scale = ray_ambient_occlusion > 1.0e-4
+        ? specular_visibility / ray_ambient_occlusion
+        : 0.0;
     const float3 raster_specular = environment_specular_0.SampleLevel(
         environment_sampler, vice_environment_uv(projected, metadata.y),
         saturate(roughness_value) * metadata.z
-    ).rgb * metadata.x * ray_ambient_occlusion;
+    ).rgb * metadata.x * ray_ambient_occlusion * specular_scale;
     float traced_weight;
-    const float3 specular = vice_runtime_reflection_specular(pixel_position, raster_specular, traced_weight);
+    float3 specular = vice_runtime_reflection_specular(pixel_position, raster_specular, traced_weight);
+    // SSR publishes enable value 2. Traced reflections keep the original replacement.
+    if (ambient_occlusion_metadata.y >= 1.5) {
+        const float ssr_fade = 1.0 - smoothstep(0.28, 0.48, roughness_value);
+        specular = lerp(raster_specular, specular, ssr_fade);
+        traced_weight *= ssr_fade;
+    }
     fallback_weights = 1.0 - float2(gi_reliability, traced_weight);
     const float2 brdf = environment_brdf_0.Sample(
         environment_sampler, float2(saturate(normal_view), saturate(roughness_value))
@@ -780,9 +1254,13 @@ float3 vice_environment_source_0(
     const float3 kd = (1.0 - f0) * (1.0 - saturate(metallic_value));
     const float3 diffuse_response = kd * albedo * occlusion * metadata.w;
     diffuse_gi = max(gi_sample.rgb, 0.0) * diffuse_response * gi_reliability;
+    const float weather_ambient = saturate(weather_environment_parameters.z);
     diffuse_environment = raster_diffuse_irradiance * ray_ambient_occlusion * diffuse_response * (1.0 - gi_reliability);
+    diffuse_environment *= weather_ambient;
     specular_environment = specular * fresnel * metadata.w;
+    specular_environment *= lerp(0.58, weather_ambient, 0.78);
     fallback_specular = raster_specular * fresnel * metadata.w * fallback_weights.y;
+    fallback_specular *= lerp(0.58, weather_ambient, 0.78);
     // The ray buffers are scene-linear radiance. Reconstructed hits already
     // include the lights and environment that illuminated the previous frame.
     return diffuse_gi + diffuse_environment + specular_environment;
@@ -817,6 +1295,7 @@ ViceProbeLighting vice_local_probe_lighting(
         const float3 diffuse = irradiance.SampleLevel(
             environment_sampler, vice_environment_uv(normal, metadata.y), 0.0).rgb * (metadata.x / VICE_PI);
         lighting.diffuse = diffuse * diffuse_response;
+        lighting.diffuse *= saturate(weather_environment_parameters.z);
     }
     [branch] if (residual.y > 0.0) {
         const float3 projected = vice_box_project_direction(
@@ -824,7 +1303,8 @@ ViceProbeLighting vice_local_probe_lighting(
         const float3 specular = radiance.SampleLevel(
             environment_sampler, vice_environment_uv(projected, metadata.y), roughness * metadata.z).rgb;
         const float2 brdf = lut.SampleLevel(environment_sampler, float2(nv, roughness), 0.0).rg;
-        lighting.specular = specular * (f0 * brdf.x + brdf.y) * metadata.x;
+        lighting.specular = specular * (f0 * brdf.x + brdf.y) * metadata.x *
+            lerp(0.58, saturate(weather_environment_parameters.z), 0.78);
     }
     return lighting;
 }
@@ -869,7 +1349,18 @@ float4 vice_gpu_pbr_fs(VertexOut input, bool front_face : SV_IsFrontFace) : SV_T
     const float roughness = saturate(material.roughness * orm.g);
     const float alpha = roughness * roughness;
     const float roughness_value = sqrt(sqrt(saturate(alpha * alpha + normal_variance)));
-    const float metallic_value = saturate(material.metallic * orm.b);
+    const bool thin_foliage = material.reserved.z != VICE_RESOURCE_UNASSIGNED &&
+        (material.reserved.z & VICE_MATERIAL_OPAQUE_FOLIAGE_FLAG) != 0u;
+    const float metallic_value = thin_foliage ? 0.0 : saturate(material.metallic * orm.b);
+    // Explicit V6 optical thickness, the same pigment and attenuation model
+    // as vice_thin_foliage_fs. Ordinary V4 material blue remains metallic.
+    float3 leaf_transmission = 0.0;
+    [branch] if (thin_foliage) {
+        const float optical_depth = lerp(.40, 2.15, saturate(orm.b));
+        leaf_transmission = min(.96 * saturate(base_sample.rgb),
+            .55 * sqrt(saturate(base_sample.rgb)) * exp(-optical_depth * float3(1.35, .67, 2.10)));
+    }
+    const float3 diffuse_albedo = thin_foliage ? max(base_sample.rgb - leaf_transmission, 0.0) : base_sample.rgb;
     const float occlusion = saturate(orm.r);
     const float ray_ambient_occlusion = vice_ray_ambient_occlusion_visibility(input.position.xy);
     const float3 f0 = lerp(float3(0.04, 0.04, 0.04), base_sample.rgb, metallic_value);
@@ -894,20 +1385,23 @@ float4 vice_gpu_pbr_fs(VertexOut input, bool front_face : SV_IsFrontFace) : SV_T
         float3 specular_sample;
         const float3 direct_sample = evaluate_light(
             lights[index], input.world_position, normal, view_direction, base_sample.rgb,
-            metallic_value, roughness_value, specular_sample
+            metallic_value, roughness_value, thin_foliage, leaf_transmission, specular_sample
         );
         // A shadow lookup cannot change a light with no direct contribution.
         [branch] if (lighting_view != 6 && all(direct_sample + specular_sample == 0.0)) continue;
         float visibility = 1.0;
-        if (shadow_metadata.x >= 0.5 && index == shadow_light_index &&
+        if (index == shadow_light_index &&
             lights[index].position_or_direction.w < 0.5) {
-            if (shadow_camera_forward.w > 0.5) {
-                visibility = saturate(
-                    directional_shadow_map.Load(int3(int2(input.position.xy), 0))
-                );
-            } else {
-                visibility = directional_shadow_visibility(input.world_position, input.world_normal);
+            if (shadow_metadata.x >= 0.5) {
+                if (shadow_camera_forward.w > 0.5) {
+                    visibility = saturate(
+                        directional_shadow_map.Load(int3(int2(input.position.xy), 0))
+                    );
+                } else {
+                    visibility = directional_shadow_visibility(input.world_position, input.world_normal);
+                }
             }
+            visibility *= vice_cloud_shadow_visibility(input.world_position);
         } else if (lights[index].position_or_direction.w >= 0.5) {
             if (point_shadow_metadata_0.x >= 0.5 && index == (uint)point_shadow_metadata_0.y) {
                 visibility = point_shadow_visibility(0, input.world_position);
@@ -928,7 +1422,7 @@ float4 vice_gpu_pbr_fs(VertexOut input, bool front_face : SV_IsFrontFace) : SV_T
     float2 fallback_weights;
     float3 fallback_specular;
     vice_environment_source_0(
-        input.model_position, normal, reflection_direction, f0, base_sample.rgb, metallic_value,
+        input.model_position, normal, reflection_direction, f0, diffuse_albedo, metallic_value,
         normal_view, roughness_value, occlusion, ray_ambient_occlusion, input.position.xy,
         diffuse_gi, diffuse_environment, specular_environment, fallback_weights, fallback_specular
     );
@@ -938,7 +1432,7 @@ float4 vice_gpu_pbr_fs(VertexOut input, bool front_face : SV_IsFrontFace) : SV_T
         environment_probe_half_extents_2, environment_tertiary_metadata.w);
     const float local_weight = max(weight_1, weight_2);
     [branch] if (local_weight > 0.0) {
-        const float3 diffuse_response = (1.0 - f0) * (1.0 - metallic_value) * base_sample.rgb * occlusion;
+        const float3 diffuse_response = (1.0 - f0) * (1.0 - metallic_value) * diffuse_albedo * occlusion;
         float3 diffuse = 0.0;
         float3 specular = 0.0;
         [branch] if (weight_1 > 0.0) {
@@ -968,6 +1462,30 @@ float4 vice_gpu_pbr_fs(VertexOut input, bool front_face : SV_IsFrontFace) : SV_T
         specular_environment += local_weight * (
             specular * (visibility * fallback_weights.y) - fallback_specular);
     }
+    [branch] if (thin_foliage) {
+        // The opaque receiver's traced GI samples the visible hemisphere;
+        // use the opposite irradiance lobe only for its separately allocated
+        // transmitted diffuse share. Preserve contact AO and the same local
+        // probe weighting; never reuse front specular/GI as back lighting.
+        float3 back_irradiance = environment_irradiance_0.SampleLevel(
+            environment_sampler, vice_environment_uv(-normal, environment_metadata.y), 0.0
+        ).rgb * (environment_metadata.x * environment_metadata.w / VICE_PI);
+        [branch] if (local_weight > 0.0) {
+            float3 local_back = 0.0;
+            [branch] if (weight_1 > 0.0) {
+                local_back += weight_1 * environment_irradiance_1.SampleLevel(environment_sampler,
+                    vice_environment_uv(-normal, environment_secondary_metadata.y), 0.0).rgb *
+                    (environment_secondary_metadata.x / VICE_PI);
+            }
+            [branch] if (weight_2 > 0.0) {
+                local_back += weight_2 * environment_irradiance_2.SampleLevel(environment_sampler,
+                    vice_environment_uv(-normal, environment_tertiary_metadata.y), 0.0).rgb *
+                    (environment_tertiary_metadata.x / VICE_PI);
+            }
+            back_irradiance = lerp(back_irradiance, local_back / (weight_1 + weight_2), local_weight);
+        }
+        diffuse_environment += back_irradiance * ((1.0 - f0) * leaf_transmission * occlusion * ray_ambient_occlusion);
+    }
     const float3 environment = diffuse_gi + diffuse_environment + specular_environment;
     if (lighting_view == 7) return float4(diffuse_gi, 1.0);
     if (lighting_view == 8) return float4(diffuse_environment, 1.0);
@@ -994,12 +1512,34 @@ float4 vice_gpu_pbr_fs(VertexOut input, bool front_face : SV_IsFrontFace) : SV_T
         const float3 camera_relative = input.world_position - camera_position.xyz;
         const float distance_to_camera = length(camera_relative);
         if (distance_to_camera > 0.0001) {
-            const float density = max(atmosphere_parameters.w, 0.0);
-            const float transmittance = exp(-density * distance_to_camera);
-            const float3 aerial_radiance = vice_aerial_radiance(normalize(camera_relative));
-            surface = surface * transmittance + aerial_radiance * (1.0 - transmittance);
+            if (weather_planet_center.w > 0.5) {
+                float3 transmittance;
+                float3 in_scattering;
+                vice_planetary_opaque_aerial_transport(
+                    camera_relative, distance_to_camera, transmittance, in_scattering
+                );
+                surface = surface * transmittance + in_scattering;
+            } else {
+                const float optical_depth = vice_height_fog_optical_depth(
+                    camera_position.y, input.world_position.y, distance_to_camera
+                );
+                const float transmittance = exp(-optical_depth);
+                const float3 aerial_radiance = vice_aerial_radiance(normalize(camera_relative));
+                surface = surface * transmittance + aerial_radiance * (1.0 - transmittance);
+            }
         }
     }
 
+    if (cloud_shadow_camera.z >= 0.5) {
+        uint cloud_width = 1u;
+        uint cloud_height = 1u;
+        scene_cloud_volume.GetDimensions(cloud_width, cloud_height);
+        const int2 pixel = clamp(int2(input.position.xy), int2(0, 0),
+            int2(max((int)cloud_width - 1, 0), max((int)cloud_height - 1, 0)));
+        const float4 cloud = scene_cloud_volume.Load(int3(pixel, 0));
+        // Cloud radiance is already premultiplied by depth visibility in the
+        // full-resolution composite. Apply it after PBR/SSR/SSGI lighting.
+        surface = max(cloud.rgb, 0.0) + surface * (1.0 - saturate(cloud.a));
+    }
     return float4(surface, base_sample.a);
 }

@@ -15,9 +15,9 @@ jobs:
           python-version: "3.12"
       - name: Test engine pin validation
         run: python tests/engine_pin.py
-      - name: Test validated VICE release pin guard
+      - name: Test VICE pin guard
         run: python tests/test_vice_release_guard.py
-      - name: Require the game lock to match any published validated VICE release
+      - name: Require an immutable VICE pin for this game's release state
         run: python tools/vice_release_guard.py
       - name: Require a published immutable engine pin
         run: python tools/bootstrap.py --directory "$RUNNER_TEMP/vice-publication" --verify-published
@@ -46,21 +46,50 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
+      - name: Provision macOS shader compilers
+        if: runner.os == 'macOS'
+        shell: python
+        run: |
+          import os, pathlib, shutil, subprocess, sys
+          def locate(variable, name):
+              value = os.environ.get(variable) or shutil.which(name)
+              return pathlib.Path(value).resolve() if value else None
+          dxc = locate('VICE_DXC', 'dxc')
+          if dxc is None:
+              subprocess.run(['brew', 'install', 'SharkyRawr/dxc/directx-shader-compiler'], check=True)
+              dxc = locate('VICE_DXC', 'dxc')
+          msc = locate('VICE_METAL_SHADER_CONVERTER', 'metal-shaderconverter')
+          if dxc is None or not dxc.is_file():
+              raise SystemExit('DXC is required to cook CRASHOUT materials on macOS')
+          if msc is None or not msc.is_file():
+              raise SystemExit('Metal Shader Converter is required to cook CRASHOUT materials on macOS')
+          env = pathlib.Path(os.environ['GITHUB_ENV'])
+          with env.open('a', encoding='utf-8') as stream:
+              stream.write(f'VICE_DXC={dxc}\n')
+              stream.write(f'VICE_METAL_SHADER_CONVERTER={msc}\n')
+          print(dxc)
+          print(msc)
       - name: Build pinned public VICE dependency
         shell: python
         run: |
           import os, pathlib, subprocess, sys
           dependency=pathlib.Path(os.environ['RUNNER_TEMP'])/'crashout-dependency'
-          subprocess.run([sys.executable,'tools/bootstrap.py','--directory',str(dependency)],check=True)
+          args=[sys.executable,'tools/bootstrap.py','--directory',str(dependency)]
+          if sys.platform == 'darwin':
+              args += ['--dxc', os.environ['VICE_DXC'],
+                       '--metal-shader-converter', os.environ['VICE_METAL_SHADER_CONVERTER']]
+          subprocess.run(args, check=True)
       - name: Build game and execute save/restart loop
         shell: python
         run: |
           import os, pathlib, subprocess, sys
-          build=pathlib.Path(os.environ['RUNNER_TEMP'])/'crashout-dependency/build/tools/vice_cli'
+          temp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          build=temp/'crashout-dependency/build/tools/vice_cli'
+          cache=temp/'crashout-cache'
           choices=[build/'Release/vice.exe',build/'vice',build/'vice.exe']
           vice=next(p for p in choices if p.is_file())
-          subprocess.run([sys.executable,'tools/smoke.py','--vice',str(vice),'--output','evidence/first-block.json'],check=True)
-          subprocess.run([sys.executable,'tools/build.py','--vice',str(vice)],check=True)
+          subprocess.run([sys.executable,'tools/smoke.py','--vice',str(vice),'--cache-root',str(cache),'--output','evidence/first-block.json'],check=True)
+          subprocess.run([sys.executable,'tools/build.py','--vice',str(vice),'--cache-root',str(cache)],check=True)
       - name: Preserve authoritative inspection evidence
         if: always()
         uses: actions/upload-artifact@v4
