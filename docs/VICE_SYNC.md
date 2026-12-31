@@ -8,3 +8,9 @@
 4. Retain the exact engine and consumer commits and their checks with the pin change. Revert the lock through a reviewed commit to restore the prior verified build if needed.
 
 Production Brickell and the older default game build are tested independently. Historical showcase and prototype branches are not release targets. The lock does not enable engine feature flags.
+
+## Non-release development pins
+
+A lock may record `"channel": "dev"` when CRASHOUT needs an immutable VICE `main` SHA for measurement before VICE publishes `release/validated-engine.json`. Mark that lock `NON-RELEASE` in `status` and keep the exact 40-character revision. This is a development reference only.
+
+Release gating stays unchanged. `tools/vice_release_guard.py` still requires the game lock to match a published validated VICE revision once that channel is published. A `channel: "dev"` pin is not a validated release and is not a production promotion.

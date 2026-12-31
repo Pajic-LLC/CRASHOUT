@@ -1,21 +1,25 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "3fa6c6d263b1a5d837f5083b7ce19f465c598dcb",
+  "revision": "ef624eb0e0989f669b2adb3b2ec5df6a986cec9c",
   "baseline": "d238264712a999ecba573872b24ef45b62284865",
   "capability_pr": "https://github.com/Pajic-LLC/VICE/pull/435",
-  "status": "Brickell West Block and escalator gameplay on published VICE main. Dense residency required. Scene accuracy and frame time remain below target.",
+  "channel": "dev",
+  "status": "NON-RELEASE development pin of published VICE main ef624eb0e0989f669b2adb3b2ec5df6a986cec9c for real-world perf testing. Not a validated engine release. VICE release/validated-engine.json revision is null.",
+  "note": "Leon approved this SHA as an integration-ready development reference with green VICE CI, including a real Mac pass. Do not treat or merge this lock as a production or validated-release pin.",
   "district_shaders": {
     "vice_surface_v3.hlsl": {
-      "sha256": "005eab4419cd4f257046e52dc43d255614d2b902b7af3e119c6da52659f30adb",
+      "sha256": "3a82dada2aca87b0534e34ea2c0e20f946c13c42c5475aa0b88079b2f92bc9fb",
       "migrate_from": [
+        "005eab4419cd4f257046e52dc43d255614d2b902b7af3e119c6da52659f30adb",
         "47fa91271e26a5900c247ca279cd56e41cfadefe5c6e47931c5379efc6e25291",
         "60e49c28fb9e67b2fa7c995cedd24c06463a29522ee1b01a930a8ce28f3067c0"
       ]
     },
     "vice_gpu_pbr_surface.hlsl": {
-      "sha256": "efa198c3ce6c6916a56fafccb043adb25e7364bdead4323572d7b1f421f83a79",
+      "sha256": "f7e3ba239c909716c42b3d4aa50973d559ce6a44e146cb66788a599aea7c78dc",
       "migrate_from": [
+        "efa198c3ce6c6916a56fafccb043adb25e7364bdead4323572d7b1f421f83a79",
         "ff8ed56a5c5e2b1ece93ec752afa98260471a7508f3221f06721833b5ff4db69",
         "c3ee28aa89fdb8a42f5001c8cc85ce213df0c85df9b3ce4432211dd41936a4c0",
         "b19904aaa811ffcff66b744d448d367a322b06cf6da92add5e7c102c6e27ab4e"
