@@ -5,3 +5,4 @@ game_name "CRASHOUT - Briskell | WASD move/drive | E enter/exit | F talk | C clo
 game_target "crashout"
 assets "assets"
 startup_world "worlds/first_block.vworld"
+astronomy 1798747200 25.77 -80.19

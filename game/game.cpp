@@ -73,8 +73,7 @@ Vector3 rotate(Quaternion q,Vector3 v) {auto p=multiply(multiply(q,{v.x,v.y,v.z,
 
 void set_brickell_look(Context &context, bool night) {
   using namespace brickell_lighting;
-  if (context.set_camera_environment(id(4), night ? brickell_lighting::night : day) != Result::success)
-    return;
+  // Global painted skies are removed; the engine sky owns day and night.
   auto apply = [&](const Light &light, float intensity, bool enabled) {
     LightControl control;
     std::copy_n(light.rotation, 4, control.rotation);
@@ -83,7 +82,7 @@ void set_brickell_look(Context &context, bool night) {
     control.enabled = enabled;
     return context.control_light(light.entity, control) == Result::success;
   };
-  bool applied = apply(sun, night ? 0.0F : sun.intensity, !night);
+  bool applied = true; // Authored directional sun removed; celestial light owns surfaces.
   for (const auto &lamp : lamps)
     applied = apply(lamp, lamp.intensity * (night ? 1.0F : .18F), true) && applied;
   for (const auto &window : windows)
