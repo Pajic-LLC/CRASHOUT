@@ -59,53 +59,6 @@ jobs:
               subprocess.run(['brew', 'install', 'SharkyRawr/dxc/directx-shader-compiler'], check=True)
               dxc = locate('VICE_DXC', 'dxc')
           msc = locate('VICE_METAL_SHADER_CONVERTER', 'metal-shaderconverter')
-          if msc is None:
-              for candidate in (
-                  pathlib.Path('/usr/local/bin/metal-shaderconverter'),
-                  pathlib.Path.home() / '.local/opt/metal-shaderconverter/bin/metal-shaderconverter',
-              ):
-                  if candidate.is_file():
-                      msc = candidate.resolve()
-                      break
-          if msc is None:
-              # GitHub macOS runners do not ship Apple's converter, and Apple's
-              # package download requires a developer login. The public 1.1 CLI
-              # also segfaults on VICE's explicit root-signature conversions, so
-              # CI builds a small wrapper around the pinned 4.0 library.
-              import hashlib, shutil as shutil_mod, urllib.request, zipfile
-              archive = pathlib.Path(os.environ['RUNNER_TEMP']) / 'metal-shaderconverter-4.zip'
-              urllib.request.urlretrieve(
-                  'https://github.com/double-buffer/shader-compilers-bin/releases/download/v2026-08-27/macos_MetalShaderConverter_4_0_beta_arm64.zip',
-                  archive,
-              )
-              digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-              if digest != 'e5854105c1065ca73f1041a9d7dc4347fbeb52e45782a87cdf45161357d0fe69':
-                  raise SystemExit(f'Metal Shader Converter archive hash mismatch: {digest}')
-              extract = pathlib.Path(os.environ['RUNNER_TEMP']) / 'metal-shaderconverter'
-              with zipfile.ZipFile(archive) as bundle:
-                  bundle.extract('lib/libmetalirconverter.dylib', extract)
-                  for name in bundle.namelist():
-                      if name.startswith('include/metal_irconverter/'):
-                          bundle.extract(name, extract)
-              dylib = extract / 'lib/libmetalirconverter.dylib'
-              library = hashlib.sha256(dylib.read_bytes()).hexdigest()
-              if library != '1af7a62b73330e56e7e47ad7cf3582b3b79b5cdee1c8fef9ab1387fb15b71d2e':
-                  raise SystemExit(f'Metal Shader Converter library hash mismatch: {library}')
-              tool_dir = extract / 'bin'
-              tool_dir.mkdir(parents=True, exist_ok=True)
-              shutil_mod.copy2(dylib, tool_dir / 'libmetalirconverter.dylib')
-              msc = tool_dir / 'metal-shaderconverter'
-              subprocess.run([
-                  'clang', '-fobjc-arc', '-O2',
-                  '-I', str(extract / 'include'),
-                  'tools/ci/metal_shaderconverter.m',
-                  str(tool_dir / 'libmetalirconverter.dylib'),
-                  '-framework', 'Foundation',
-                  '-Wl,-rpath,@executable_path',
-                  '-o', str(msc),
-              ], check=True)
-              msc.chmod(0o755)
-              subprocess.run([str(msc), '--version'], check=True)
           if dxc is None or not dxc.is_file():
               raise SystemExit('DXC is required to cook CRASHOUT materials on macOS')
           if msc is None or not msc.is_file():
