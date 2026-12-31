@@ -1,4 +1,4 @@
-"""Tests for the read-only validated VICE lock guard and explicit updater."""
+"""Tests for the VICE lock guard: unreleased main tracking and released-game gating."""
 import json
 from pathlib import Path
 import sys
@@ -12,6 +12,7 @@ from vice_release_guard import (
     ENGINE_URL,
     PinError,
     check_lock,
+    game_is_released,
     updated_lock,
     validate_channel,
     validate_lock,
@@ -42,6 +43,17 @@ LOCK = {
     "status": "Keep game-specific details.",
     "district_shaders": {"fixture": {"sha256": "0123456789abcdef"}},
 }
+UNRELEASED_LOCK = {
+    **LOCK,
+    "released": False,
+    "channel": "main",
+    "status": "Unreleased game tracking published VICE main by exact SHA.",
+}
+RELEASED_LOCK = {
+    **LOCK,
+    "released": True,
+    "channel": "validated",
+}
 
 
 class VICEReleaseGuardTests(unittest.TestCase):
@@ -51,37 +63,38 @@ class VICEReleaseGuardTests(unittest.TestCase):
         self.assertIsNone(version)
         self.assertEqual(validate_lock(LOCK), SHA_OLD)
 
-    def test_unpublished_channel_accepts_explicit_non_release_dev_pin(self):
-        lock = {
-            **LOCK,
-            "channel": "dev",
-            "status": "NON-RELEASE development pin for measurement.",
-        }
+    def test_unreleased_game_tracking_main_passes_without_validated_release(self):
         target, version = validate_channel(CHANNEL_UNPUBLISHED)
         self.assertIsNone(target)
-        self.assertEqual(validate_lock(lock), SHA_OLD)
-        self.assertEqual(check_lock(lock, target, version), "unpublished")
+        self.assertFalse(game_is_released(UNRELEASED_LOCK))
+        self.assertEqual(validate_lock(UNRELEASED_LOCK), SHA_OLD)
+        self.assertEqual(check_lock(UNRELEASED_LOCK, target, version), "tracking-main")
 
-    def test_published_matching_lock_passes(self):
-        lock = {**LOCK, "revision": SHA_NEW, "engine_version": "0.2.0"}
+    def test_unreleased_game_tracking_main_passes_when_validated_release_differs(self):
         target, version = validate_channel(CHANNEL_RELEASED)
+        self.assertEqual(target, SHA_NEW)
+        self.assertEqual(check_lock(UNRELEASED_LOCK, target, version), "tracking-main")
+
+    def test_published_matching_lock_passes_for_released_game(self):
+        lock = {**RELEASED_LOCK, "revision": SHA_NEW, "engine_version": "0.2.0"}
+        target, version = validate_channel(CHANNEL_RELEASED)
+        self.assertTrue(game_is_released(lock))
         self.assertEqual(check_lock(lock, target, version), "aligned")
 
-    def test_stale_revision_fails_closed(self):
+    def test_released_game_stale_revision_fails_closed(self):
+        with self.assertRaisesRegex(PinError, "validated VICE is"):
+            check_lock(RELEASED_LOCK, SHA_NEW, "0.2.0")
+
+    def test_released_game_requires_published_validated_release(self):
+        with self.assertRaisesRegex(PinError, "published validated VICE release"):
+            check_lock(RELEASED_LOCK, None, None)
+
+    def test_legacy_lock_without_release_flag_still_uses_validated_gating(self):
         with self.assertRaisesRegex(PinError, "validated VICE is"):
             check_lock(LOCK, SHA_NEW, "0.2.0")
 
-    def test_dev_channel_does_not_bypass_published_release_gate(self):
-        lock = {
-            **LOCK,
-            "channel": "dev",
-            "status": "NON-RELEASE development pin for measurement.",
-        }
-        with self.assertRaisesRegex(PinError, "validated VICE is"):
-            check_lock(lock, SHA_NEW, "0.2.0")
-
-    def test_version_drift_fails_closed(self):
-        lock = {**LOCK, "revision": SHA_NEW, "engine_version": "0.1.9"}
+    def test_version_drift_fails_closed_for_released_game(self):
+        lock = {**RELEASED_LOCK, "revision": SHA_NEW, "engine_version": "0.1.9"}
         with self.assertRaisesRegex(PinError, "engine version drift"):
             check_lock(lock, SHA_NEW, "0.2.0")
 
@@ -143,6 +156,10 @@ class VICEReleaseGuardTests(unittest.TestCase):
             {**LOCK, "revision": "main"},
             {**LOCK, "repository": "https://example.invalid/VICE.git"},
             {**LOCK, "version": True},
+            {**UNRELEASED_LOCK, "channel": "dev"},
+            {**UNRELEASED_LOCK, "released": True},
+            {**RELEASED_LOCK, "released": False},
+            {**LOCK, "released": "no"},
         ):
             with self.subTest(bad=bad), self.assertRaises(PinError):
                 validate_lock(bad)

@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
-"""Keep this game pinned to VICE's published validated release, never a floating branch.
+"""Keep this game on an immutable VICE pin.
+
+Unreleased games track the latest Pajic-LLC/VICE main commit by exact SHA.
+Released games pin VICE's published validated release. Never follow a floating
+branch name in the lock.
 
 Default mode is read-only and is used by CI. --apply is an explicit, local
-lockfile update command. It never builds the game or claims native compatibility.
+lockfile update command for a released game. It never builds the game or
+claims native compatibility.
 """
 
 import argparse
@@ -19,6 +24,7 @@ ENGINE_URL = "https://github.com/Pajic-LLC/VICE.git"
 CHANNEL_URL = "https://raw.githubusercontent.com/Pajic-LLC/VICE/main/release/validated-engine.json"
 FULL_SHA = re.compile(r"[0-9a-f]{40}")
 SEMVER = re.compile(r"(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)")
+LOCK_CHANNELS = {"main", "validated"}
 
 
 class PinError(ValueError):
@@ -80,6 +86,14 @@ def validate_channel(channel):
     return revision, engine_version
 
 
+def game_is_released(lock):
+    if not isinstance(lock, dict):
+        return True
+    if lock.get("released") is False or lock.get("channel") == "main":
+        return False
+    return True
+
+
 def validate_lock(lock):
     if not isinstance(lock, dict) or type(lock.get("version")) is not int or lock["version"] != 1:
         raise PinError("expected VICE lock schema version 1")
@@ -92,13 +106,24 @@ def validate_lock(lock):
         version = lock["engine_version"]
         if not isinstance(version, str) or SEMVER.fullmatch(version) is None:
             raise PinError("locked engine_version must be canonical X.Y.Z")
+    if "released" in lock and type(lock["released"]) is not bool:
+        raise PinError("lock released flag must be a boolean")
+    channel = lock.get("channel")
+    if channel is not None and channel not in LOCK_CHANNELS:
+        raise PinError('lock channel must be "main" or "validated"')
+    if lock.get("released") is False and channel not in (None, "main"):
+        raise PinError('an unreleased game must track VICE main with channel "main"')
+    if lock.get("released") is True and channel == "main":
+        raise PinError("a released game must pin a validated VICE release")
     return revision
 
 
 def check_lock(lock, target_revision, target_version):
     current = validate_lock(lock)
+    if not game_is_released(lock):
+        return "tracking-main"
     if target_revision is None:
-        return "unpublished"
+        raise PinError("released game requires a published validated VICE release")
     if current != target_revision:
         raise PinError(
             f"game lock is {current}, but validated VICE is {target_revision}; "
@@ -157,14 +182,23 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         lock = read_json(LOCK_PATH)
+        current_revision = validate_lock(lock)
+        if not game_is_released(lock):
+            if args.apply:
+                raise PinError(
+                    "unreleased games track the latest VICE main SHA; "
+                    "bump vice.lock.json to that exact commit in a dedicated branch"
+                )
+            print(
+                f"Unreleased game tracking VICE main; preserving pinned revision {current_revision}."
+            )
+            return 0
         channel = fetch_channel()
         target_revision, target_version = validate_channel(channel)
-        current_revision = validate_lock(lock)
         if target_revision is None:
             if args.apply:
                 raise PinError("VICE has not published a validated release yet; no lock was changed")
-            print(f"VICE validated release is not published; preserving pinned revision {current_revision}.")
-            return 0
+            raise PinError("released game requires a published validated VICE release")
         if args.apply:
             replacement = updated_lock(lock, target_revision, target_version)
             if replacement != lock:

@@ -77,9 +77,11 @@ through the standard VICE CLI. The cache also includes the CLI installation path
 so CMake module caches cannot leak absolute SDK paths between engine checkouts.
 Game builds contain no vendored engine source.
 
-## VICE release resumption
+## VICE engine pin
 
-Before resuming engine/game development, run `python tools/vice_release_guard.py`. CI also checks this on every push and pull request. While VICE's validated channel is unpublished, the current immutable pin is preserved. A lock marked `"channel": "dev"` is a NON-RELEASE development reference for measurement; it is not a validated engine release. Once a stable target is published, run `python tools/vice_release_guard.py --apply` in a dedicated branch/worktree; review the exact lock change, then rebuild, cook and pass the native macOS ARM64 and Windows x64 save/restart gates before merging the pin update.
+CRASHOUT is unreleased. Every unreleased Pajic game tracks the latest `Pajic-LLC/VICE` `main` commit by exact SHA, and that pin is bumped promptly as `main` moves. Only a released game uses validated-release pinning.
+
+Before resuming engine/game development, run `python tools/vice_release_guard.py`. CI also checks this on every push and pull request. While CRASHOUT remains unreleased, keep `"released": false`, `"channel": "main"`, and the exact VICE `main` SHA in `vice.lock.json`. After the game is released, pin the validated VICE release and run `python tools/vice_release_guard.py --apply` in a dedicated branch/worktree; review the exact lock change, then rebuild, cook and pass the native macOS ARM64 and Windows x64 save/restart gates before merging the pin update.
 
 ## What is proven
 

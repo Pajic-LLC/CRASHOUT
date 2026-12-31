@@ -4,9 +4,10 @@
   "revision": "ef624eb0e0989f669b2adb3b2ec5df6a986cec9c",
   "baseline": "d238264712a999ecba573872b24ef45b62284865",
   "capability_pr": "https://github.com/Pajic-LLC/VICE/pull/435",
-  "channel": "dev",
-  "status": "NON-RELEASE development pin of published VICE main ef624eb0e0989f669b2adb3b2ec5df6a986cec9c for real-world perf testing. Not a validated engine release. VICE release/validated-engine.json revision is null.",
-  "note": "Leon approved this SHA as an integration-ready development reference with green VICE CI, including a real Mac pass. Do not treat or merge this lock as a production or validated-release pin.",
+  "released": false,
+  "channel": "main",
+  "status": "Unreleased game tracking published VICE main ef624eb0e0989f669b2adb3b2ec5df6a986cec9c by exact SHA. Bump promptly as VICE main moves.",
+  "note": "CRASHOUT is unreleased, so it pins the latest Pajic-LLC/VICE main commit. Released games pin a validated VICE release. VICE release/validated-engine.json is unused while this game remains unreleased.",
   "district_shaders": {
     "vice_surface_v3.hlsl": {
       "sha256": "3a82dada2aca87b0534e34ea2c0e20f946c13c42c5475aa0b88079b2f92bc9fb",
