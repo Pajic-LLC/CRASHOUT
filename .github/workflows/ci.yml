@@ -59,6 +59,35 @@ jobs:
               subprocess.run(['brew', 'install', 'SharkyRawr/dxc/directx-shader-compiler'], check=True)
               dxc = locate('VICE_DXC', 'dxc')
           msc = locate('VICE_METAL_SHADER_CONVERTER', 'metal-shaderconverter')
+          if msc is None:
+              for candidate in (
+                  pathlib.Path('/usr/local/bin/metal-shaderconverter'),
+                  pathlib.Path.home() / '.local/opt/metal-shaderconverter/bin/metal-shaderconverter',
+              ):
+                  if candidate.is_file():
+                      msc = candidate.resolve()
+                      break
+          if msc is None:
+              # GitHub macOS runners do not ship Apple's converter, and Apple's
+              # package download requires a developer login. CI cooks with a
+              # pinned public copy of the CLI.
+              import hashlib, urllib.request, zipfile
+              archive = pathlib.Path(os.environ['RUNNER_TEMP']) / 'metal-shaderconverter.zip'
+              urllib.request.urlretrieve(
+                  'https://github.com/MethanePowered/MetalShaderConverterBinary/raw/cfed9ebffb64e1d784853edb8cdeea32456a75a0/binaries/MacOS.zip',
+                  archive,
+              )
+              digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+              if digest != '7e87a5994765537fb23a37a1199f0785f1a267ceae7b64b586bc908edd41b7ee':
+                  raise SystemExit(f'Metal Shader Converter archive hash mismatch: {digest}')
+              extract = pathlib.Path(os.environ['RUNNER_TEMP']) / 'metal-shaderconverter'
+              with zipfile.ZipFile(archive) as bundle:
+                  bundle.extract('bin/metal-shaderconverter', extract)
+              msc = (extract / 'bin/metal-shaderconverter').resolve()
+              msc.chmod(0o755)
+              binary = hashlib.sha256(msc.read_bytes()).hexdigest()
+              if binary != '97a5dfe2888736d56e03d8b879310d779890507e4878bda7c49bfd19dc13fb5e':
+                  raise SystemExit(f'Metal Shader Converter binary hash mismatch: {binary}')
           if dxc is None or not dxc.is_file():
               raise SystemExit('DXC is required to cook CRASHOUT materials on macOS')
           if msc is None or not msc.is_file():
