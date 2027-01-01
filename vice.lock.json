@@ -1,12 +1,12 @@
 {
   "version": 1,
   "repository": "https://github.com/Pajic-LLC/VICE.git",
-  "revision": "46a0a1c1ba529603c9b12054165c8382a8feacaa",
+  "revision": "f26535bb5ae79f5d315c8721872e193099ede05c",
   "baseline": "d238264712a999ecba573872b24ef45b62284865",
   "capability_pr": "https://github.com/Pajic-LLC/VICE/pull/435",
   "released": false,
   "channel": "main",
-  "status": "Unreleased game tracking published VICE main 46a0a1c1ba529603c9b12054165c8382a8feacaa by exact SHA. Bump promptly as VICE main moves.",
+  "status": "Unreleased game tracking published VICE main f26535bb5ae79f5d315c8721872e193099ede05c by exact SHA. Bump promptly as VICE main moves.",
   "note": "CRASHOUT is unreleased, so it pins the latest Pajic-LLC/VICE main commit. Released games pin a validated VICE release. VICE release/validated-engine.json is unused while this game remains unreleased.",
   "district_shaders": {
     "vice_surface_v3.hlsl": {
