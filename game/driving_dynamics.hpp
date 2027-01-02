@@ -24,7 +24,10 @@ struct Handling {
         for(int i=0;i<count;++i) step(dt/count,speed,accel,brake_reverse,right,handbrake);
         return {power_,rack_,brake_};
     }
+    bool reverse_selected() const noexcept {return direction_ < 0;}
+    bool service_brake() const noexcept {return service_brake_;}
 private:
+    bool service_brake_ = false;
     float rack_=0,power_=0,brake_=0,side_=0,yaw_=0,slip_=0,shift_wait_=0;
     int direction_=1;
     static float finite(float v) noexcept {return std::isfinite(v)?v:0.f;}
@@ -81,6 +84,7 @@ private:
             // Engine drag when the driver lifts rather than instant braking or infinite coast.
             service=.042f*smooth(.15f,5.f,v);
         }
+        service_brake_=service>.025F && (accel>.025F || brake_reverse>.025F);
         if(hand){ requested=0; service=std::max(service,.88f); shift_wait_=0; }
         // Opposing trigger always commands braking before reversing the driven wheels.
         if(service>.09f || requested*power_<0) power_=0;

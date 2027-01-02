@@ -64,10 +64,12 @@ public:
       gain_[i] += (desired-gain_[i])*rate;
       context.control_audio(speaker,gain_[i],1.F,gain_[i]>.004F);
     }
-    // Engine sound follows the authoritative car speed and changes pitch under load.
+#if !__has_include("motor_layers.hpp")
+    // Legacy districts without an installed bank.
     const float velocity = std::hypot(car.linear_velocity.x,car.linear_velocity.z);
     context.control_audio(id(2), seated ? .31F : .09F,
                           std::clamp(.67F+velocity*.048F,.67F,1.48F),true);
+#endif
   }
 
 private:
